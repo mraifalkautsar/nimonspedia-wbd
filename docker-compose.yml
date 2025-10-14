@@ -1,8 +1,32 @@
 services:
   php:
     build:
-      context: .
-      dockerfile: Dockerfile
-    # TODO
+      context: . 
+      dockerfile: Dockerfile 
+    container_name: nimonspedia-php
+    ports:
+      - "8000:80"
+    volumes:
+      - ./uploads:/var/www/html/uploads 
+    depends_on:
+      - db 
+    environment:
+      - DB_HOST=db # dont change
+      - DB_USER=nimons_user
+      - DB_PASSWORD=nimons_password
+      - DB_NAME=nimonspedia_db
+
   db:
-# TODO
+    image: mysql:8.0 
+    container_name: nimonspedia-db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: pass # Change this
+      MYSQL_DATABASE: nimonspedia_db
+      MYSQL_USER: nimons_user
+      MYSQL_PASSWORD: nimons_password 
+    volumes:
+      - db-data:/var/lib/mysql 
+
+volumes:
+  db-data:
