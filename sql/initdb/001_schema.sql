@@ -1,0 +1,80 @@
+CREATE TABLE users (
+    user_id SERIAL PRIMARY KEY,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    password TEXT NOT NULL,
+    role TEXT CHECK (role IN ('BUYER', 'SELLER')) NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    address TEXT,
+    balance BIGINT DEFAULT 0,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE stores (
+    store_id SERIAL PRIMARY KEY,
+    user_id INT UNIQUE NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    store_name VARCHAR(150) UNIQUE NOT NULL,
+    store_description TEXT,
+    store_logo_path TEXT,
+    balance BIGINT DEFAULT 0,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE products (
+    product_id SERIAL PRIMARY KEY,
+    store_id INT NOT NULL REFERENCES stores(store_id) ON DELETE CASCADE,
+    product_name VARCHAR(255) NOT NULL,
+    description TEXT,
+    price BIGINT NOT NULL,
+    stock INT DEFAULT 0,
+    main_image_path TEXT,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW(),
+    deleted_at TIMESTAMP NULL
+);
+
+CREATE TABLE cart_items (
+    cart_item_id SERIAL PRIMARY KEY,
+    buyer_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    product_id INT NOT NULL REFERENCES products(product_id) ON DELETE CASCADE,
+    quantity INT NOT NULL DEFAULT 1,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW(),
+    UNIQUE (buyer_id, product_id)
+);
+
+CREATE TABLE categories (
+    category_id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL UNIQUE
+);
+
+CREATE TABLE category_item (
+    category_id INT NOT NULL REFERENCES categories(category_id) ON DELETE CASCADE,
+    product_id INT NOT NULL REFERENCES products(product_id) ON DELETE CASCADE,
+    PRIMARY KEY (category_id, product_id)
+);
+
+CREATE TABLE orders (
+    order_id SERIAL PRIMARY KEY,
+    buyer_id INT REFERENCES users(user_id) ON DELETE SET NULL,
+    store_id INT REFERENCES stores(store_id) ON DELETE SET NULL,
+    total_price BIGINT NOT NULL,
+    shipping_address TEXT NOT NULL,
+    status TEXT CHECK (status IN ('waiting_approval','approved','rejected','on_delivery','received'))
+        DEFAULT 'waiting_approval' NOT NULL,
+    reject_reason TEXT DEFAULT NULL,
+    confirmed_at TIMESTAMP DEFAULT NULL,
+    delivery_time TIMESTAMP DEFAULT NULL,
+    received_at TIMESTAMP DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE order_items (
+    order_item_id SERIAL PRIMARY KEY,
+    order_id INT NOT NULL REFERENCES orders(order_id) ON DELETE CASCADE,
+    product_id INT REFERENCES products(product_id) ON DELETE SET NULL,
+    quantity INT NOT NULL,
+    price_at_order BIGINT NOT NULL,
+    subtotal BIGINT NOT NULL
+);
