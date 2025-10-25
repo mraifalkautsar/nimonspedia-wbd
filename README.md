@@ -1,2 +1,5 @@
-This is the README file for the project.
-Follow the instructions on the specifications provided.
+# How to Run
+
+1. install docker
+2. install docker compose
+3. ```docker-compose up --build```

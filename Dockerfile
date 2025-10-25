@@ -1,16 +1,19 @@
-FROM php:8.3-apache
+FROM php:8.2-fpm
 
-# install PHP extensions
-RUN docker-php-ext-install mysqli pdo pdo_mysql
+RUN apt-get update && apt-get install -y \
+    libpng-dev libjpeg-dev libpq-dev libonig-dev libzip-dev zip unzip git \
+    && docker-php-ext-configure gd --with-jpeg \
+    && docker-php-ext-install -j$(nproc) gd pdo_mysql pdo_pgsql mbstring zip pcntl exif \
+    && pecl install xdebug-3.1.6 || true \
+    && docker-php-ext-enable xdebug || true \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Apache rewrite module
-RUN a2enmod rewrite
+WORKDIR /var/www/html
 
-# configuration files
-COPY ./php/php.ini /usr/local/etc/php/php.ini
+# user permissions
+RUN usermod -u 1000 www-data
 
-# application files
-COPY ./php/src /var/www/html/
+# expose fastcgi port
+EXPOSE 9000
 
-# permissions
-RUN chown -R www-data:www-data /var/www/html/uploads
+CMD ["php-fpm"]
