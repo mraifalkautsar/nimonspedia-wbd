@@ -1,5 +1,5 @@
 <?php
-namespace App\Modules\Product;
+namespace Modules\Product;
 
 class Product
 {

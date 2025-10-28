@@ -1,5 +1,5 @@
 <?php
-namespace App\Modules\Cart;
+namespace Modules\Cart;
 
 class CartController
 {

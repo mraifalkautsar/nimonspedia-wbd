@@ -1,5 +1,5 @@
 <?php
-namespace App\Modules\Category;
+namespace Modules\Category;
 
 class CategoryItem
 {
