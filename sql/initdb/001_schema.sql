@@ -24,7 +24,7 @@ CREATE TABLE stores (
 CREATE TABLE products (
     product_id SERIAL PRIMARY KEY,
     store_id INT NOT NULL REFERENCES stores(store_id) ON DELETE CASCADE,
-    product_name VARCHAR(255) NOT NULL,
+    product_name VARCHAR(200) NOT NULL,
     description TEXT,
     price BIGINT NOT NULL,
     stock INT DEFAULT 0,
@@ -78,3 +78,14 @@ CREATE TABLE order_items (
     price_at_order BIGINT NOT NULL,
     subtotal BIGINT NOT NULL
 );
+
+-- seed categorie
+INSERT INTO categories (name) VALUES
+('Elektronik'),
+('Fashion Pria'),
+('Fashion Wanita'),
+('Handphone & Tablet'),
+('Olahraga'),
+('Otomotif'),
+('Buku'),
+('Komputer & Laptop');
