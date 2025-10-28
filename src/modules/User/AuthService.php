@@ -1,5 +1,5 @@
 <?php
-namespace App\Modules\User;
+namespace Modules\User;
 
 class AuthService
 {

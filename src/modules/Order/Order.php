@@ -1,5 +1,5 @@
 <?php
-namespace App\Modules\Order;
+namespace Modules\Order;
 
 class Order
 {

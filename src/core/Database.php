@@ -1,5 +1,5 @@
 <?php
-namespace App\Core;
+namespace Core;
 class Database
 {
     // Database connection

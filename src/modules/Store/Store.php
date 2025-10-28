@@ -1,5 +1,5 @@
 <?php
-namespace App\Modules\Store;
+namespace Modules\Store;
 
 class Store
 {
