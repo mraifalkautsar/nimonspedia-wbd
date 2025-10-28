@@ -1,49 +1,70 @@
 <?php
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path' => '/',
+    'domain' => '',
+    'secure' => false,
+    'httponly' => true,
+    'samesite' => 'Lax',
+]);
 session_start();
+
+spl_autoload_register(function ($class) {
+    $base = __DIR__ . '/../src/';
+    $class = ltrim($class, '\\');
+    $parts = explode('\\', $class);
+    $candidates = [];
+    $candidates[] = $base . str_replace('\\', '/', $class) . '.php';
+
+    if (count($parts) > 0) {
+        $p = $parts;
+        $p[0] = lcfirst($p[0]);
+        $candidates[] = $base . implode('/', $p) . '.php';
+    }
+
+    $candidates[] = $base . strtolower(str_replace('\\', '/', $class) . '.php');
+
+    foreach ($candidates as $file) {
+        if (file_exists($file)) {
+            require_once $file;
+            return;
+        }
+    }
+});
+
 require_once __DIR__ . '/../config/config.php';
 
-$uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-$method = $_SERVER['REQUEST_METHOD'];
-
-$uri = rtrim($uri, '/');
-if ($uri === '') {
-    $uri = '/';
+if (!class_exists(\Core\Database::class)) {
+    require_once __DIR__ . '/../src/core/Database.php';
 }
 
-$routes = [
-    '/' => ['Controllers\\AuthController', ($method === 'POST' ? 'login' : 'showLogin')],
-    '/login' => ['Controllers\\AuthController', ($method === 'POST' ? 'login' : 'showLogin')],
-];
+$pdo = \Core\Database::getInstance();
 
-if (isset($routes[$uri])) {
-    [$class, $action] = $routes[$uri];
-    $parts = explode('\\', $class);
-    $controllerFile = __DIR__ . '/../src/Controllers/' . end($parts) . '.php';
-
-    if (!file_exists($controllerFile)) {
-        http_response_code(500);
-        echo "Controller file missing: " . htmlspecialchars($controllerFile);
-        exit;
-    }
-
-    require_once $controllerFile;
-
-    if (!class_exists($class)) {
-        http_response_code(500);
-        echo "Controller class not found: " . htmlspecialchars($class);
-        exit;
-    }
-
-    $ctrl = new $class();
-    if (!method_exists($ctrl, $action)) {
-        http_response_code(500);
-        echo "Action not found: " . htmlspecialchars($action);
-        exit;
-    }
-
-    $ctrl->{$action}();
-    exit;
+if (!class_exists(\Core\Router::class)) {
+    require_once __DIR__ . '/../src/core/Router.php';
 }
 
-http_response_code(404);
-echo "Not found";
+$router = new \Core\Router();
+
+
+// Auth routes
+$router->get('/', ['modules\\User\\UserController', 'showLogin']);
+$router->get('/login', ['modules\\User\\UserController', 'showLogin']);
+$router->post('/login', ['modules\\User\\UserController', 'login']);
+$router->get('/signup', ['modules\\User\\UserController', 'showSignup']);
+$router->post('/signup', ['modules\\User\\UserController', 'signup']);
+$router->get('/logout', ['modules\\User\\UserController', 'logout']);
+
+
+// Profile routes (Buyer)
+$router->get('/profile', ['modules\\User\\UserController', 'showProfile']);
+$router->post('/profile/update', ['modules\\User\\UserController', 'updateProfile']);
+$router->post('/profile/change-password', ['modules\\User\\UserController', 'changePassword']);
+
+
+// Dashboard / product discover (example)
+$router->get('/dashboard', ['modules\\User\\UserController', 'dashboard']);
+$router->get('/products', ['modules\\Product\\ProductController', 'discover']);
+
+
+$router->resolve();

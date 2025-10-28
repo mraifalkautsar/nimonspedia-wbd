@@ -1,0 +1,104 @@
+<?php require_once __DIR__ . "/../layouts/_header.php"; ?>
+
+<?php if (!empty($flash)) : ?>
+  <?php if ($flash['success']) : ?>
+    <div class="toast toast-success"><?= htmlspecialchars($flash['message']) ?></div>
+  <?php else : ?>
+    <div class="toast toast-error"><?= htmlspecialchars($flash['message']) ?></div>
+  <?php endif; ?>
+<?php endif; ?>
+
+<div class="profile-container">
+  <h2>Profil Saya</h2>
+
+  <form method="POST" action="/profile/update" id="profileForm">
+    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
+    <div class="form-group">
+      <label for="name">Nama</label>
+      <input type="text" id="name" name="name" value="<?= htmlspecialchars($user['name'] ?? '') ?>" required>
+    </div>
+    <div class="form-group">
+      <label for="email">Email (tidak dapat diubah)</label>
+      <input type="email" id="email" name="email" value="<?= htmlspecialchars($user['email'] ?? '') ?>" readonly>
+    </div>
+    <div class="form-group">
+      <label for="address">Alamat</label>
+      <input type="text" id="address" name="address" value="<?= htmlspecialchars($user['address'] ?? '') ?>" required>
+    </div>
+
+    <button type="button" id="profileSave">Simpan Perubahan</button>
+    <span id="profileSaving" style="display:none">Menyimpan…</span>
+  </form>
+
+  <hr>
+
+  <h3>Ubah Password</h3>
+  <form method="POST" action="/profile/change-password" id="changePwdForm">
+    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
+    <div class="form-group">
+      <label for="old_password">Password Lama</label>
+      <input type="password" id="old_password" name="old_password" required>
+      <button type="button" class="toggle-password" data-target="old_password"></button>
+    </div>
+    <div class="form-group">
+      <label for="new_password">Password Baru</label>
+      <input type="password" id="new_password" name="new_password" required>
+      <button type="button" class="toggle-password" data-target="new_password"></button>
+      <small>Minimal 8 karakter, huruf besar, huruf kecil, angka, simbol.</small>
+    </div>
+    <div class="form-group">
+      <label for="confirm_password">Konfirmasi Password Baru</label>
+      <input type="password" id="confirm_password" name="confirm_password" required>
+      <button type="button" class="toggle-password" data-target="confirm_password"></button>
+    </div>
+
+    <button type="button" id="changePwdBtn">Ubah Password</button>
+    <span id="changePwdLoading" style="display:none">Mengubah…</span>
+  </form>
+</div>
+
+<?php require_once __DIR__ . "/../layouts/_footer.php"; ?>
+
+<script>
+document.getElementById('profileSave').addEventListener('click', function(){
+  if (!confirm('Simpan perubahan profil?')) return;
+  const submitBtn = this;
+  const saving = document.getElementById('profileSaving');
+  submitBtn.disabled = true;
+  saving.style.display = 'inline';
+  document.getElementById('profileForm').submit();
+});
+
+document.getElementById('changePwdBtn').addEventListener('click', function(){
+  const oldp = document.getElementById('old_password').value;
+  const newp = document.getElementById('new_password').value;
+  const conf = document.getElementById('confirm_password').value;
+  if (!oldp || !newp || !conf){ alert('Semua field wajib diisi.'); return; }
+  if (newp !== conf){ alert('Password baru dan konfirmasi tidak cocok.'); return; }
+  function validatePassword(p){
+    if (p.length < 8) return 'Password harus minimal 8 karakter.';
+    if (!/[A-Z]/.test(p)) return 'Password harus mengandung huruf besar.';
+    if (!/[a-z]/.test(p)) return 'Password harus mengandung huruf kecil.';
+    if (!/[0-9]/.test(p)) return 'Password harus mengandung angka.';
+    if (!/[^A-Za-z0-9]/.test(p)) return 'Password harus mengandung simbol.';
+    return null;
+  }
+  const err = validatePassword(newp);
+  if (err){ alert(err); return; }
+
+  if (!confirm('Yakin ingin mengubah password?')) return;
+  const btn = this;
+  const loading = document.getElementById('changePwdLoading');
+  btn.disabled = true;
+  loading.style.display = 'inline';
+  document.getElementById('changePwdForm').submit();
+});
+
+document.addEventListener('click', function(e){
+  if (e.target.matches('.toggle-password')){
+    const target = document.getElementById(e.target.dataset.target);
+    if (!target) return;
+    target.type = target.type === 'password' ? 'text' : 'password';
+  }
+});
+</script>
