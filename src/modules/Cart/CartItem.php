@@ -28,7 +28,6 @@ class CartItem
         $pdo = Database::getInstance();
 
         if ($this->cart_item_id === null) {
-            // INSERT new item
             $stmt = $pdo->prepare(
                 "INSERT INTO cart_items (buyer_id, product_id, quantity) VALUES (:buyer_id, :product_id, :quantity)",
             );
@@ -43,7 +42,6 @@ class CartItem
             }
             return $result;
         } else {
-            // UPDATE existing item
             $stmt = $pdo->prepare(
                 "UPDATE cart_items SET buyer_id = :buyer_id, product_id = :product_id, quantity = :quantity WHERE cart_item_id = :cart_item_id",
             );
