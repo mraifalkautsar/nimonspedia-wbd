@@ -2,6 +2,7 @@
 namespace Modules\Order;
 
 use Core\Database;
+use PDO;
 
 class Order
 {
@@ -35,22 +36,54 @@ class Order
     public function save(): bool
     {
         $pdo = Database::getInstance();
-        $stmt = $pdo->prepare(
-            "INSERT INTO orders (buyer_id, store_id, total_price, shipping_address, status)
-             VALUES (:buyer_id, :store_id, :total_price, :shipping_address, :status)",
-        );
-        $result = $stmt->execute([
-            "buyer_id" => $this->buyer_id,
-            "store_id" => $this->store_id,
-            "total_price" => $this->total_price,
-            "shipping_address" => $this->shipping_address,
-            "status" => $this->status,
-        ]);
+        if ($this->order_id === null) {
+            $stmt = $pdo->prepare(
+                "INSERT INTO orders (buyer_id, store_id, total_price, shipping_address, status)
+                 VALUES (:buyer_id, :store_id, :total_price, :shipping_address, :status)",
+            );
+            $result = $stmt->execute([
+                "buyer_id" => $this->buyer_id,
+                "store_id" => $this->store_id,
+                "total_price" => $this->total_price,
+                "shipping_address" => $this->shipping_address,
+                "status" => $this->status,
+            ]);
 
-        if ($result) {
-            $this->order_id = (int) $pdo->lastInsertId();
+            if ($result) {
+                $this->order_id = (int) $pdo->lastInsertId();
+            }
+            return $result;
+        } else {
+            $stmt = $pdo->prepare(
+                "UPDATE orders SET
+                    status = :status,
+                    reject_reason = :reject_reason,
+                    confirmed_at = :confirmed_at,
+                    delivery_time = :delivery_time,
+                    received_at = :received_at,
+                    updated_at = NOW()
+                 WHERE order_id = :order_id",
+            );
+            return $stmt->execute([
+                "status" => $this->status,
+                "reject_reason" => $this->reject_reason,
+                "confirmed_at" => $this->confirmed_at,
+                "delivery_time" => $this->delivery_time,
+                "received_at" => $this->received_at,
+                "order_id" => $this->order_id,
+            ]);
         }
+    }
 
-        return $result;
+    public static function findById(int $orderId): ?Order
+    {
+        $pdo = Database::getInstance();
+        $stmt = $pdo->prepare(
+            "SELECT * FROM orders WHERE order_id = :order_id",
+        );
+        $stmt->execute(["order_id" => $orderId]);
+        $data = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $data ? new self($data) : null;
     }
 }
