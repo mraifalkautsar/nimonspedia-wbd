@@ -51,7 +51,7 @@ class UserController
         $flash = $_SESSION['profile_flash'] ?? null;
         unset($_SESSION['profile_flash']);
 
-        $this->render('profile/profile.php', [
+        $this->render('auth/profile.php', [
             'csrf' => $csrf,
             'user' => $_SESSION['user'],
             'flash' => $flash,
