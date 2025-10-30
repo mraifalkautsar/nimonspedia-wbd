@@ -2,6 +2,7 @@
 namespace Modules\Store;
 
 use Core\Database;
+use PDO;
 
 class Store
 {
@@ -24,6 +25,22 @@ class Store
         $this->balance = (int) $data["balance"];
         $this->created_at = $data["created_at"];
         $this->updated_at = $data["updated_at"];
+    }
+
+    public static function findById(int $storeId): ?Store
+    {
+        $pdo = Database::getInstance();
+        $stmt = $pdo->prepare(
+            "SELECT * FROM stores WHERE store_id = :store_id",
+        );
+        $stmt->execute(["store_id" => $storeId]);
+        $data = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$data) {
+            return null;
+        }
+
+        return new self($data);
     }
 
     public static function updateBalance(int $storeId, int $amountToAdd): bool
