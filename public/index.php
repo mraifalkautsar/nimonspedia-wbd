@@ -66,6 +66,20 @@ $router->post('/profile/change-password', ['modules\\User\\UserController', 'cha
 $router->get('/dashboard', ['modules\\User\\UserController', 'dashboard']);
 $router->get('/products', ['Modules\\Product\\ProductController', 'index']);
 
-
+$router->get('/seller/products', ['modules\\Seller\\ProductController', 'showProductsPage']);
+$router->get('/seller/product/add', ['modules\\Seller\\ProductController', 'showAddPage']);
+$router->get('/seller/product/edit/{id}', ['modules\\Seller\\ProductController', 'showEditPage']);
+$router->get('/api/seller/products', ['modules\\Seller\\ProductController', 'handleGetProducts']);
+$router->post('/api/seller/product/add', ['modules\\Seller\\ProductController', 'handleCreateProduct']);
+$router->post('/api/seller/product/update/{id}', ['modules\\Seller\\ProductController', 'handleUpdateProduct']);
+// $router->put('/api/seller/product/update/{id}', ['modules\\Seller\\ProductController', 'handleUpdateProduct']);
+// $router->delete('/api/seller/product/delete/{id}', ['modules\\Seller\\ProductController', 'handleDeleteProduct']);
+$router->post('/api/seller/product/delete/{id}', ['modules\\Seller\\ProductController', 'handleDeleteProduct']); 
+$router->get('/seller/orders', ['modules\\Seller\\OrderController', 'showOrdersPage']);
+$router->get('/api/seller/orders', ['modules\\Seller\\OrderController', 'handleGetOrders']);
+$router->get('/api/seller/order/{id}', ['modules\\Seller\\OrderController', 'handleGetOrderDetail']);
+$router->post('/api/seller/order/{id}/approve', ['modules\\Seller\\OrderController', 'handleApproveOrder']);
+$router->post('/api/seller/order/{id}/reject', ['modules\\Seller\\OrderController', 'handleRejectOrder']);
+$router->post('/api/seller/order/{id}/delivery', ['modules\\Seller\\OrderController', 'handleSetDelivery']);
 
 $router->resolve();
