@@ -99,7 +99,7 @@ function download_image($url, $product_name) {
     if ($success) {
         echo "Successfully downloaded '" . $product_name . "'.
 ";
-        return "/uploads/images/" . $image_name;
+        return "public/uploads/images/" . $image_name;
     } else {
         echo "Failed to download '" . $product_name . "'.
 ";
