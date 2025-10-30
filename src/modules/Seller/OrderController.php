@@ -1,6 +1,6 @@
 <?php
 namespace Modules\Seller;
-use Models\OrderModel;
+use OrderModel;
 use PDO;
 
 class OrderController {
@@ -9,9 +9,9 @@ class OrderController {
      * API: Mengambil daftar order berdasarkan filter
      * Route: GET /api/seller/orders
      */
-    public function handleGetOrders(PDO $pdo) {
+    public function handleGetOrders() {
         header('Content-Type: application/json');
-
+        $pdo = \Core\Database::getInstance();
         try {
             // Validasi session & role
             if (session_status() !== PHP_SESSION_ACTIVE) {
@@ -76,8 +76,9 @@ class OrderController {
      * API: Mengambil detail order
      * Route: GET /api/seller/order/{id}
      */
-    public function handleGetOrderDetail(PDO $pdo, $order_id) {
+    public function handleGetOrderDetail($order_id) {
         header('Content-Type: application/json');
+        $pdo = \Core\Database::getInstance();
 
         try {
             // Validasi session & role
@@ -134,9 +135,9 @@ class OrderController {
      * API: Approve order (waiting_approval -> approved)
      * Route: POST /api/seller/order/{id}/approve
      */
-    public function handleApproveOrder(PDO $pdo, $order_id) {
+    public function handleApproveOrder( $order_id) {
         header('Content-Type: application/json');
-
+        $pdo = \Core\Database::getInstance();
         try {
             // Validasi session & role
             if (session_status() !== PHP_SESSION_ACTIVE) {
@@ -192,9 +193,9 @@ class OrderController {
      * API: Reject order dengan alasan
      * Route: POST /api/seller/order/{id}/reject
      */
-    public function handleRejectOrder(PDO $pdo, $order_id) {
+    public function handleRejectOrder($order_id) {
         header('Content-Type: application/json');
-
+        $pdo = \Core\Database::getInstance();
         try {
             // Validasi session & role
             if (session_status() !== PHP_SESSION_ACTIVE) {
@@ -266,9 +267,9 @@ class OrderController {
      * API: Set delivery time dan ubah status ke on_delivery
      * Route: POST /api/seller/order/{id}/delivery
      */
-    public function handleSetDelivery(PDO $pdo, $order_id) {
+    public function handleSetDelivery($order_id) {
         header('Content-Type: application/json');
-
+        $pdo = \Core\Database::getInstance();
         try {
             // Validasi session & role
             if (session_status() !== PHP_SESSION_ACTIVE) {
@@ -364,7 +365,7 @@ class OrderController {
             exit;
         }
 
-        require_once __DIR__ . '/../Views/seller/orders.php';
+        require_once __DIR__ . '/../../Views/seller/orders.php';
     }
 }
 ?>
