@@ -35,7 +35,7 @@ class ProductController {
 
             // Panggil model untuk mengambil semua produk
             $model = new ProductModel();
-            $products = $model->getAllByStore($pdo, $store_id);
+            $products = $model->getAllByStore($store_id);
 
             // Kirim response sukses
             http_response_code(200);
@@ -195,7 +195,7 @@ class ProductController {
 
             // Panggil model untuk update
             $model = new ProductModel();
-            $model->update($pdo, $product_id, $data);
+            $model->update( $product_id, $data);
 
             // Kirim response sukses
             http_response_code(200);
@@ -259,7 +259,7 @@ class ProductController {
 
             // Panggil model untuk soft delete
             $model = new ProductModel();
-            $success = $model->softDelete($pdo, $product_id);
+            $success = $model->softDelete($product_id);
 
             if ($success) {
                 http_response_code(200);

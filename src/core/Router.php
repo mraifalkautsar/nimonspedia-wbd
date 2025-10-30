@@ -16,7 +16,7 @@ class Router
 
     public function resolve(): void
     {
-        $path = $_SERVER["REQUEST_URI"] ?? "/";
+        $path = parse_url($_SERVER["REQUEST_URI"], PHP_URL_PATH) ?? "/";
         $method = strtolower($_SERVER["REQUEST_METHOD"]);
 
         $callback = $this->routes[$method][$path] ?? false;
