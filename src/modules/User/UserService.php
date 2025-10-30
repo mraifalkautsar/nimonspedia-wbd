@@ -254,6 +254,6 @@ class UserService
         @chmod($path, 0644);
 
         // return web-accessible path (ensure uploads dir is served at /uploads)
-        return '/uploads/' . $filename;
+        return 'public/uploads/images' . $filename;
     }
 }
