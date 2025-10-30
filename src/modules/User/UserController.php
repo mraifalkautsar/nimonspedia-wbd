@@ -26,14 +26,14 @@ class UserController
         ]);
     }
 
-    public function showSignup(): void
+    public function showRegister(): void
     {
         $csrf = $this->generateCsrfToken();
-        $error = $_SESSION['signup_error'] ?? '';
+        $error = $_SESSION['register_error'] ?? '';
         $type = $_GET['type'] ?? 'buyer';
-        unset($_SESSION['signup_error']);
+        unset($_SESSION['register_error']);
 
-        $this->render('auth/signup.php', [
+        $this->render('auth/register.php', [
             'csrf' => $csrf,
             'error' => $error,
             'type' => $type,
@@ -164,13 +164,13 @@ class UserController
         exit;
     }
 
-public function signup(): void
+public function register(): void
     {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             if ($this->isAjax()) {
                 $this->jsonResponse(['success' => false, 'errors' => ['Method not allowed']], 405);
             }
-            header('Location: /signup', true, 303);
+            header('Location: /register', true, 303);
             exit;
         }
 
@@ -180,8 +180,8 @@ public function signup(): void
             if ($this->isAjax()) {
                 $this->jsonResponse(['success' => false, 'errors' => [$msg]], 403);
             }
-            $_SESSION['signup_error'] = $msg;
-            header('Location: /signup', true, 303);
+            $_SESSION['register_error'] = $msg;
+            header('Location: /register', true, 303);
             exit;
         }
 
@@ -200,8 +200,8 @@ public function signup(): void
             if ($this->isAjax()) {
                 $this->jsonResponse(['success' => false, 'errors' => $msgArr], 400);
             }
-            $_SESSION['signup_error'] = implode('; ', $msgArr);
-            header('Location: /signup', true, 303);
+            $_SESSION['register_error'] = implode('; ', $msgArr);
+            header('Location: /register', true, 303);
             exit;
         }
 
