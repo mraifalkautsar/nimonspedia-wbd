@@ -11,7 +11,7 @@
 
     <div class="auth-header">
       <h2>Masuk ke nimonspedia</h2>
-      <a href="/signup" class="signup-link">Daftar</a>
+      <a href="/register" class="register-link">Daftar</a>
     </div>
 
     <form method="POST" action="/login" class="auth-form" novalidate id="loginForm">
@@ -42,22 +42,83 @@
 
 <?php require_once __DIR__ . "/../layouts/_footer.php"; ?>
 
+<script src="/assets/js/xhttp.js"></script>
+<script src="/assets/js/utils.js"></script>
 <script>
-document.addEventListener('click', function(e){
-  if (e.target.matches('.toggle-password')){
-    const target = document.getElementById(e.target.dataset.target);
-    if (!target) return;
-    if (target.type === 'password') target.type = 'text'; else target.type = 'password';
-  }
-});
+// pastikan XHttp class sudah didefinisikan (include xhttp.js)
+const api = new XHttp();
 
 const loginForm = document.getElementById('loginForm');
 if (loginForm){
   loginForm.addEventListener('submit', function(e){
+    e.preventDefault();
+    clearError('loginErrors');
+
     const submit = document.getElementById('loginSubmit');
     const loading = document.getElementById('loginLoading');
     submit.disabled = true;
     loading.style.display = 'inline';
+
+    // client-side validation
+    const email = (document.getElementById('email').value || '').trim();
+    const password = document.getElementById('password').value || '';
+
+    if (!email || !password) {
+      showError('loginErrors', ['Email dan password wajib diisi.']);
+      submit.disabled = false;
+      loading.style.display = 'none';
+      return;
+    }
+    const emailOk = /^[^@]+@[^@]+\.[^@]+$/.test(email);
+    if (!emailOk) {
+      showError('loginErrors', ['Format email tidak valid.']);
+      submit.disabled = false;
+      loading.style.display = 'none';
+      return;
+    }
+
+    // optional: enforce same password policy as server (gives consistent UX)
+    const pwErr = (function(p){
+      if (p.length < 8) return 'Password harus minimal 8 karakter.';
+      if (!/[A-Z]/.test(p)) return 'Password harus mengandung huruf besar.';
+      if (!/[a-z]/.test(p)) return 'Password harus mengandung huruf kecil.';
+      if (!/[0-9]/.test(p)) return 'Password harus mengandung angka.';
+      if (!/[^A-Za-z0-9]/.test(p)) return 'Password harus mengandung simbol.';
+      return null;
+    })(password);
+    if (pwErr) {
+      showError('loginErrors', [pwErr]);
+      submit.disabled = false;
+      loading.style.display = 'none';
+      return;
+    }
+
+    // send as FormData so server still receives as normal POST
+    api.postForm('/login', loginForm, { timeout: 15000 })
+      .then(resp => {
+        if (resp && resp.data && resp.data.success) {
+          // redirect
+          const redirect = resp.data.redirect || '/products';
+          window.location.href = redirect;
+          return;
+        }
+        // server may have redirected (responseURL)
+        if (resp && resp.responseURL) {
+          window.location.href = resp.responseURL;
+          return;
+        }
+        showError('loginErrors', ['Terjadi kesalahan, coba lagi.']);
+      })
+      .catch(err => {
+        let msgs = ['Terjadi kesalahan. Silakan coba lagi.'];
+        if (err && err.data && err.data.errors) msgs = err.data.errors;
+        else if (err && err.message) msgs = [err.message];
+        showError('loginErrors', msgs);
+      })
+      .finally(() => {
+        submit.disabled = false;
+        loading.style.display = 'none';
+      });
   });
 }
 </script>

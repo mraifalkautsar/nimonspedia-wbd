@@ -51,8 +51,8 @@ $router = new \Core\Router();
 $router->get('/', ['modules\\User\\UserController', 'showLogin']);
 $router->get('/login', ['modules\\User\\UserController', 'showLogin']);
 $router->post('/login', ['modules\\User\\UserController', 'login']);
-$router->get('/signup', ['modules\\User\\UserController', 'showSignup']);
-$router->post('/signup', ['modules\\User\\UserController', 'signup']);
+$router->get('/register', ['modules\\User\\UserController', 'showRegister']);
+$router->post('/register', ['modules\\User\\UserController', 'register']);
 $router->get('/logout', ['modules\\User\\UserController', 'logout']);
 
 
