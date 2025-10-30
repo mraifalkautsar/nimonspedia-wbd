@@ -41,8 +41,8 @@ class OrderController {
 
             // Panggil model
             $model = new OrderModel();
-            $orders = $model->getOrdersByStore($pdo, $store_id, $status, $search, $limit, $offset);
-            $total = $model->countOrdersByStore($pdo, $store_id, $status, $search);
+            $orders = $model->getOrdersByStore($store_id, $status, $search, $limit, $offset);
+            $total = $model->countOrdersByStore($store_id, $status, $search);
 
             // Kirim response sukses
             http_response_code(200);
@@ -103,7 +103,7 @@ class OrderController {
 
             // Panggil model
             $model = new OrderModel();
-            $details = $model->getOrderDetails($pdo, $order_id, $store_id);
+            $details = $model->getOrderDetails($order_id, $store_id);
 
             if (!$details) {
                 http_response_code(404);
@@ -161,7 +161,7 @@ class OrderController {
 
             // Panggil model
             $model = new OrderModel();
-            $success = $model->approveOrder($pdo, $order_id, $store_id);
+            $success = $model->approveOrder($order_id, $store_id);
 
             if ($success) {
                 http_response_code(200);
@@ -235,7 +235,7 @@ class OrderController {
 
             // Panggil model
             $model = new OrderModel();
-            $success = $model->rejectOrder($pdo, $order_id, $store_id, $reason);
+            $success = $model->rejectOrder($order_id, $store_id, $reason);
 
             if ($success) {
                 http_response_code(200);
@@ -323,7 +323,7 @@ class OrderController {
 
             // Panggil model
             $model = new OrderModel();
-            $success = $model->setOrderDelivery($pdo, $order_id, $store_id, $delivery_time);
+            $success = $model->setOrderDelivery($order_id, $store_id, $delivery_time);
 
             if ($success) {
                 http_response_code(200);
