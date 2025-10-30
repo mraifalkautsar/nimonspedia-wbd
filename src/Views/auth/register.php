@@ -25,12 +25,12 @@
       <div id="commonFields">
         <div class="form-group">
           <label for="name">Nama</label>
-          <input type="text" id="name" name="name" placeholder="Shannon" required>
+          <input type="text" id="name" name="name" placeholder="Shannon" required value="<?= htmlspecialchars($name ?? '') ?>">
         </div>
 
         <div class="form-group">
           <label for="email">Email</label>
-          <input type="email" id="email" name="email" placeholder="shannon@gmail.com" required>
+          <input type="email" id="email" name="email" placeholder="shannon@gmail.com" required value="<?= htmlspecialchars($email ?? '') ?>">
         </div>
 
         <div class="form-group">
@@ -52,19 +52,19 @@
 
         <div class="form-group">
           <label for="address">Alamat</label>
-          <input type="text" id="address" name="address" placeholder="Jl. Ganesa..." required>
+          <input type="text" id="address" name="address" placeholder="Jl. Ganesa..." required value="<?= htmlspecialchars($address ?? '') ?>">
         </div>
       </div>
 
       <div id="sellerFields" style="display: <?= $type === 'seller' ? 'block' : 'none' ?>;">
         <div class="form-group">
           <label for="store_name">Nama Toko</label>
-          <input type="text" id="store_name" name="store_name" placeholder="WBD" maxlength="100">
+          <input type="text" id="store_name" name="store_name" placeholder="WBD" maxlength="100" value="<?= htmlspecialchars($store_name ?? '') ?>" <?= $type === 'seller' ? 'required' : '' ?>>
         </div>
 
         <div class="form-group">
           <label for="store_description">Deskripsi Toko</label>
-          <textarea id="store_description" name="store_description" rows="3"></textarea>
+          <textarea id="store_description" name="store_description" rows="3" <?= $type === 'seller' ? 'required' : '' ?>><?= htmlspecialchars($store_description ?? '') ?></textarea>
         </div>
 
         <div class="form-group">
@@ -90,6 +90,31 @@
 const api = new XHttp();
 
 const registerForm = document.getElementById('registerForm');
+const userTypeRadios = document.querySelectorAll('input[name="user_type"]');
+const sellerFields = document.getElementById('sellerFields');
+const storeNameInput = document.getElementById('store_name');
+const storeDescriptionTextarea = document.getElementById('store_description');
+
+function toggleSellerFields() {
+  const isSeller = document.querySelector('input[name="user_type"]:checked').value === 'seller';
+  if (isSeller) {
+    sellerFields.style.display = 'block';
+    storeNameInput.setAttribute('required', 'required');
+    storeDescriptionTextarea.setAttribute('required', 'required');
+  } else {
+    sellerFields.style.display = 'none';
+    storeNameInput.removeAttribute('required');
+    storeDescriptionTextarea.removeAttribute('required');
+  }
+}
+
+userTypeRadios.forEach(radio => {
+  radio.addEventListener('change', toggleSellerFields);
+});
+
+// Initial call to set visibility based on pre-selected radio button (e.g., after server-side validation)
+toggleSellerFields();
+
 if (registerForm){
   registerForm.addEventListener('submit', function(e){
     e.preventDefault();
