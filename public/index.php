@@ -62,9 +62,10 @@ $router->post('/profile/update', ['modules\\User\\UserController', 'updateProfil
 $router->post('/profile/change-password', ['modules\\User\\UserController', 'changePassword']);
 
 
-// Dashboard / product discover (example)
+// Dashboard / product discover
 $router->get('/dashboard', ['modules\\User\\UserController', 'dashboard']);
-$router->get('/products', ['modules\\Product\\ProductController', 'discover']);
+$router->get('/products', ['Modules\\Product\\ProductController', 'index']);
+
 
 
 $router->resolve();
