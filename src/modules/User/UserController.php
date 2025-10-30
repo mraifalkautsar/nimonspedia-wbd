@@ -130,13 +130,14 @@ class UserController
             exit;
         }
 
-        $auth = $this->UserService();
+        $auth = $this->userService();
         $user = $auth->authenticate($email, $password);
 
         if (!$user) {
             $msg = 'Email atau password salah.';
             if ($this->isAjax()) {
                 $this->jsonResponse(['success' => false, 'errors' => [$msg]], 401);
+                return;
             }
             $_SESSION['auth_error'] = $msg;
             header('Location: /login', true, 303);
@@ -145,19 +146,19 @@ class UserController
 
         session_regenerate_id(true);
         $_SESSION['user'] = [
-            'user_id' => $user['user_id'],
-            'email' => $user['email'],
-            'role' => $user['role'],
-            'name' => $user['name'] ?? '',
+            'user_id' => $user->user_id,
+            'email' => $user->email,
+            'role' => $user->role,
+            'name' => $user->name ?? '',
         ];
         $_SESSION['auth_success'] = 'Berhasil masuk.';
 
-        // jika AJAX => kembalikan JSON berisi redirect
-        $role = strtoupper($user['role'] ?? 'BUYER');
+        $role = strtoupper($user->role ?? 'BUYER');
         $redirect = $role === 'SELLER' ? '/seller/dashboard' : '/products';
 
         if ($this->isAjax()) {
             $this->jsonResponse(['success' => true, 'redirect' => $redirect]);
+            return;
         }
 
         header('Location: ' . $redirect, true, 303);
@@ -186,7 +187,7 @@ public function register(): void
         }
 
         $type = $_POST['user_type'] ?? 'buyer';
-        $auth = $this->UserService();
+        $auth = $this->userService();
 
         if ($type === 'seller') {
             $file = $_FILES['logo'] ?? null;
@@ -199,6 +200,7 @@ public function register(): void
             $msgArr = $res['errors'] ?? ['Terjadi kesalahan.'];
             if ($this->isAjax()) {
                 $this->jsonResponse(['success' => false, 'errors' => $msgArr], 400);
+                return;
             }
             $_SESSION['register_error'] = implode('; ', $msgArr);
             header('Location: /register', true, 303);
@@ -208,17 +210,18 @@ public function register(): void
         $user = $res['user'];
         session_regenerate_id(true);
         $_SESSION['user'] = [
-            'user_id' => $user['user_id'],
-            'email' => $user['email'],
-            'role' => $user['role'],
-            'name' => $user['name'] ?? '',
+            'user_id' => $user->user_id,
+            'email'   => $user->email,
+            'role'    => $user->role,
+            'name'    => $user->name ?? '',
         ];
         $_SESSION['auth_success'] = 'Akun berhasil dibuat.';
 
-        $redirect = strtoupper($user['role']) === 'SELLER' ? '/seller/dashboard' : '/products';
+        $redirect = strtoupper($user->role) === 'SELLER' ? '/seller/dashboard' : '/products';
 
         if ($this->isAjax()) {
             $this->jsonResponse(['success' => true, 'redirect' => $redirect]);
+            return;
         }
 
         header('Location: ' . $redirect, true, 303);
