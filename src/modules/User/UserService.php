@@ -4,8 +4,9 @@ namespace Modules\User;
 use PDO;
 use PDOException;
 use Exception;
+use Modules\User\User;
 
-class AuthService
+class UserService
 {
     private PDO $pdo;
     private string $uploadDir;
@@ -19,33 +20,24 @@ class AuthService
         }
     }
 
-    public function findByEmail(string $email): ?array
+    public function findByEmail(string $email): ?User
     {
-        $email = mb_strtolower(trim($email));
-        $stmt = $this->pdo->prepare('SELECT * FROM users WHERE email = :email LIMIT 1');
-        $stmt->execute(['email' => $email]);
-        $row = $stmt->fetch();
-        return $row ?: null;
+        return User::findByEmail($email);
     }
 
-    public function authenticate(string $email, string $password): ?array
+    public function authenticate(string $email, string $password): ?User
     {
         $user = $this->findByEmail($email);
         if (!$user) {
             return null;
         }
-        if (!password_verify($password, $user['password'])) {
+        if (!password_verify($password, $user->password)) {
             return null;
         }
         // Optional: rehash password if algorithm/options changed
-        if (password_needs_rehash($user['password'], PASSWORD_DEFAULT)) {
+        if (password_needs_rehash($user->password, PASSWORD_DEFAULT)) {
             $newHash = password_hash($password, PASSWORD_DEFAULT);
-            try {
-                $stmt = $this->pdo->prepare('UPDATE users SET password = :hash WHERE user_id = :id');
-                $stmt->execute(['hash' => $newHash, 'id' => $user['user_id']]);
-            } catch (PDOException $e) {
-                error_log('Password rehash failed: ' . $e->getMessage());
-            }
+            User::updatePassword($user->user_id, $newHash);
         }
         return $user;
     }
@@ -101,15 +93,13 @@ class AuthService
         $hash = password_hash($password, PASSWORD_DEFAULT);
 
         try {
-            $stmt = $this->pdo->prepare('INSERT INTO users (email, password, role, name, address) VALUES (:email, :password, :role, :name, :address) RETURNING user_id, email, role, name, address, created_at');
-            $stmt->execute([
+            $user = User::create([
                 'email' => $email,
                 'password' => $hash,
                 'role' => 'BUYER',
                 'name' => $name,
                 'address' => $address,
             ]);
-            $user = $stmt->fetch();
             return ['success' => true, 'user' => $user];
         } catch (PDOException $e) {
             // Postgres unique_violation
@@ -157,15 +147,13 @@ class AuthService
         try {
             $this->pdo->beginTransaction();
 
-            $stmt = $this->pdo->prepare('INSERT INTO users (email, password, role, name) VALUES (:email, :password, :role, :name) RETURNING user_id, email, role, name, created_at');
-            $stmt->execute([
+            $user = User::create([
                 'email' => $email,
                 'password' => $hash,
                 'role' => 'SELLER',
                 'name' => $name,
+                'address' => null, // Address is not required for sellers
             ]);
-            $user = $stmt->fetch();
-            $userId = $user['user_id'];
 
             $logoPath = null;
             if ($file && isset($file['tmp_name']) && is_uploaded_file($file['tmp_name'])) {
@@ -178,7 +166,7 @@ class AuthService
 
             $stmt2 = $this->pdo->prepare('INSERT INTO stores (user_id, store_name, store_description, store_logo_path) VALUES (:user_id, :store_name, :store_description, :logo) RETURNING store_id, store_name, store_logo_path');
             $stmt2->execute([
-                'user_id' => $userId,
+                'user_id' => $user->user_id,
                 'store_name' => $store_name,
                 'store_description' => $safeDescription,
                 'logo' => $logoPath,
@@ -204,14 +192,11 @@ class AuthService
 
     public function changePassword(int $userId, string $oldPassword, string $newPassword): array
     {
-        // fetch current password
-        $stmt = $this->pdo->prepare('SELECT password FROM users WHERE user_id = :id');
-        $stmt->execute(['id' => $userId]);
-        $row = $stmt->fetch();
-        if (!$row) {
+        $user = User::findById($userId);
+        if (!$user) {
             return ['success' => false, 'errors' => ['User tidak ditemukan.']];
         }
-        if (!password_verify($oldPassword, $row['password'])) {
+        if (!password_verify($oldPassword, $user->password)) {
             return ['success' => false, 'errors' => ['Password lama tidak cocok.']];
         }
         $pwErr = self::validatePasswordPolicy($newPassword);
@@ -221,8 +206,7 @@ class AuthService
 
         $hash = password_hash($newPassword, PASSWORD_DEFAULT);
         try {
-            $stmt = $this->pdo->prepare('UPDATE users SET password = :hash WHERE user_id = :id');
-            $stmt->execute(['hash' => $hash, 'id' => $userId]);
+            User::updatePassword($userId, $hash);
             return ['success' => true];
         } catch (PDOException $e) {
             error_log('changePassword DB error: ' . $e->getMessage());
