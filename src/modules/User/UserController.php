@@ -16,13 +16,9 @@ class UserController
     {
         $csrf = $this->generateCsrfToken();
         $error = $_SESSION['auth_error'] ?? '';
-        $success = $_SESSION['auth_success'] ?? '';
-        unset($_SESSION['auth_error'], $_SESSION['auth_success']);
-
         $this->render('auth/login.php', [
             'csrf' => $csrf,
             'error' => $error,
-            'success' => $success,
         ]);
     }
 
@@ -151,8 +147,6 @@ class UserController
             'role' => $user->role,
             'name' => $user->name ?? '',
         ];
-        $_SESSION['auth_success'] = 'Berhasil masuk.';
-
         $role = strtoupper($user->role ?? 'BUYER');
         $redirect = $role === 'SELLER' ? '/seller/dashboard' : '/products';
 
@@ -215,7 +209,6 @@ public function register(): void
             'role'    => $user->role,
             'name'    => $user->name ?? '',
         ];
-        $_SESSION['auth_success'] = 'Akun berhasil dibuat.';
 
         $redirect = strtoupper($user->role) === 'SELLER' ? '/seller/dashboard' : '/products';
 
