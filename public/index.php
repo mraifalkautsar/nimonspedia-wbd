@@ -81,5 +81,6 @@ $router->get('/api/seller/order/{id}', ['modules\\Seller\\OrderController', 'han
 $router->post('/api/seller/order/{id}/approve', ['modules\\Seller\\OrderController', 'handleApproveOrder']);
 $router->post('/api/seller/order/{id}/reject', ['modules\\Seller\\OrderController', 'handleRejectOrder']);
 $router->post('/api/seller/order/{id}/delivery', ['modules\\Seller\\OrderController', 'handleSetDelivery']);
+$router->get('/seller/dashboard', ['modules\\Seller\\DashboardController', 'showDashboardPage']);
 
 $router->resolve();

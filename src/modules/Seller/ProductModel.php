@@ -1,5 +1,5 @@
 <?php
-namespace Models;
+namespace Modules\Seller;
 use PDO;
 
 class ProductModel {
