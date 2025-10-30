@@ -112,4 +112,12 @@ class CartItem
             $row["updated_at"],
         );
     }
+    public static function deleteByBuyerId(int $buyerId): bool
+    {
+        $pdo = Database::getInstance();
+        $stmt = $pdo->prepare(
+            "DELETE FROM cart_items WHERE buyer_id = :buyer_id",
+        );
+        return $stmt->execute(["buyer_id" => $buyerId]);
+    }
 }
