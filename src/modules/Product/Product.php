@@ -60,4 +60,83 @@ class Product
             "product_id" => $productId,
         ]);
     }
+
+    public static function search(
+        ?string $keyword,
+        ?int $categoryId,
+        ?int $minPrice,
+        ?int $maxPrice,
+        int $page,
+        int $limit,
+    ): array {
+        $pdo = Database::getInstance();
+        $offset = ($page - 1) * $limit;
+
+        $sql = "
+            SELECT p.*, s.store_name
+            FROM products p
+            JOIN stores s ON p.store_id = s.store_id
+        ";
+        $countSql = "
+            SELECT COUNT(DISTINCT p.product_id)
+            FROM products p
+            JOIN stores s ON p.store_id = s.store_id
+        ";
+
+        if ($categoryId) {
+            $joinClause = " JOIN category_items ci ON p.product_id = ci.product_id";
+            $sql .= $joinClause;
+            $countSql .= $joinClause;
+        }
+
+        $where = ["p.deleted_at IS NULL"];
+        $params = [];
+
+        if ($keyword) {
+            $where[] = "p.product_name LIKE :keyword";
+            $params[":keyword"] = "%$keyword%";
+        }
+        if ($categoryId) {
+            $where[] = "ci.category_id = :category_id";
+            $params[":category_id"] = $categoryId;
+        }
+        if ($minPrice !== null) {
+            $where[] = "p.price >= :min_price";
+            $params[":min_price"] = $minPrice;
+        }
+        if ($maxPrice !== null) {
+            $where[] = "p.price <= :max_price";
+            $params[":max_price"] = $maxPrice;
+        }
+
+        if (count($where) > 0) {
+            $whereClause = " WHERE " . implode(" AND ", $where);
+            $sql .= $whereClause;
+            $countSql .= $whereClause;
+        }
+        
+        $countStmt = $pdo->prepare($countSql);
+        $countStmt->execute($params);
+        $total = (int) $countStmt->fetchColumn();
+
+        $sql .= " ORDER BY p.updated_at DESC LIMIT :limit OFFSET :offset";
+        $params[":limit"] = $limit;
+        $params[":offset"] = $offset;
+
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        $productsData = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $products = [];
+        foreach ($productsData as $data) {
+            $products[] = ["product" => new self($data), "store_name" => $data["store_name"]];
+        }
+
+        return [
+            "data" => $products,
+            "total" => $total,
+            "page" => $page,
+            "limit" => $limit,
+        ];
+    }
 }
