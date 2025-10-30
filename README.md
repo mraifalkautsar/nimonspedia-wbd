@@ -1,12 +1,27 @@
 # How to Run
 
-1. install docker
-2. install docker compose
+## Running the docker
+1. Install docker
+2. Install docker-compose
 3. ```docker-compose up --build```
 
-How to seed:
-1. run the docker first
+## Running the seeder manually
+1. Run the docker first
 2. ```docker exec nimonspedia-php php /var/www/html/src/scripts/seeder.php```
+
+## Loading the database dump
+To load the database dump, follow these steps:
+
+1.  Ensure your Docker containers are running (`docker-compose up -d`).
+2.  Copy the `database_dump.sql` file into the `nimonspedia-db` container:
+    ```bash
+    docker cp sql/database_dump.sql nimonspedia-db:/sql/database_dump.sql
+    ```
+3.  Execute the `psql` command inside the database container to restore the dump:
+    ```bash
+    docker exec -it nimonspedia-db psql -U nimons_user -d nimonspedia_db -f /sql/database_dump.sql
+    ```
+    You will be prompted for the password, which is `nimons_password`.
 
 # Architecture
 
@@ -20,5 +35,3 @@ Here, we use MVC architecture, simply put
 
 The flow on browser request is like this:
 Browser -> HTTP request to public/index.php (router) → Controller (authentication/validate/load models) → Choose between render View (HTML) or redirect or return JSON → Browser.
-
-(butuh feedback buat architecture-nya)
