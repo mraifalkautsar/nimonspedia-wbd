@@ -5,10 +5,10 @@ class UserController
 {
     private const VIEWS_PATH = __DIR__ . '/../../Views/';
 
-    private function authService(): AuthService
+    private function userService(): UserService
     {
         $pdo = \Core\Database::getInstance();
-        return new AuthService($pdo, __DIR__ . '/../../../public/uploads');
+        return new UserService($pdo, __DIR__ . '/../../../public/uploads');
     }
 
     // GET
@@ -78,13 +78,20 @@ class UserController
     public function login(): void
     {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            if ($this->isAjax()) {
+                $this->jsonResponse(['success' => false, 'errors' => ['Method not allowed']], 405);
+            }
             header('Location: /login', true, 303);
             exit;
         }
 
-        $token = $_POST['csrf_token'] ?? '';
+        $token = $this->getRequestCsrfToken();
         if (!isset($_SESSION['csrf']) || !hash_equals((string)$_SESSION['csrf'], (string)$token)) {
-            $_SESSION['auth_error'] = 'Terjadi masalah keamanan. Silakan muat ulang halaman dan coba lagi.';
+            $msg = 'Terjadi masalah keamanan. Silakan muat ulang halaman dan coba lagi.';
+            if ($this->isAjax()) {
+                $this->jsonResponse(['success' => false, 'errors' => [$msg]], 403);
+            }
+            $_SESSION['auth_error'] = $msg;
             header('Location: /login', true, 303);
             exit;
         }
@@ -93,31 +100,45 @@ class UserController
         $password = $_POST['password'] ?? '';
 
         if (empty($email) || empty($password)) {
-            $_SESSION['auth_error'] = 'Email dan password wajib diisi.';
+            $msg = 'Email dan password wajib diisi.';
+            if ($this->isAjax()) {
+                $this->jsonResponse(['success' => false, 'errors' => [$msg]], 400);
+            }
+            $_SESSION['auth_error'] = $msg;
             header('Location: /login', true, 303);
             exit;
         }
 
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $_SESSION['auth_error'] = 'Format email tidak valid.';
+            $msg = 'Format email tidak valid.';
+            if ($this->isAjax()) {
+                $this->jsonResponse(['success' => false, 'errors' => [$msg]], 400);
+            }
+            $_SESSION['auth_error'] = $msg;
             header('Location: /login', true, 303);
             exit;
         }
 
         // optional: enforce password policy on login too
-        $pwErr = \Modules\User\AuthService::validatePasswordPolicy($password) ?? null;
+        $pwErr = \Modules\User\UserService::validatePasswordPolicy($password) ?? null;
         if ($pwErr) {
-            // don't reveal too much detail, but use the same user-friendly messages
+            if ($this->isAjax()) {
+                $this->jsonResponse(['success' => false, 'errors' => [$pwErr]], 400);
+            }
             $_SESSION['auth_error'] = $pwErr;
             header('Location: /login', true, 303);
             exit;
         }
 
-        $auth = $this->authService();
+        $auth = $this->UserService();
         $user = $auth->authenticate($email, $password);
 
         if (!$user) {
-            $_SESSION['auth_error'] = 'Email atau password salah.';
+            $msg = 'Email atau password salah.';
+            if ($this->isAjax()) {
+                $this->jsonResponse(['success' => false, 'errors' => [$msg]], 401);
+            }
+            $_SESSION['auth_error'] = $msg;
             header('Location: /login', true, 303);
             exit;
         }
@@ -131,31 +152,41 @@ class UserController
         ];
         $_SESSION['auth_success'] = 'Berhasil masuk.';
 
-        // redirect per role
-        if (strtoupper($user['role']) === 'SELLER') {
-            header('Location: /seller/dashboard', true, 303);
-            exit;
+        // jika AJAX => kembalikan JSON berisi redirect
+        $role = strtoupper($user['role'] ?? 'BUYER');
+        $redirect = $role === 'SELLER' ? '/seller/dashboard' : '/products';
+
+        if ($this->isAjax()) {
+            $this->jsonResponse(['success' => true, 'redirect' => $redirect]);
         }
-        header('Location: /products', true, 303);
+
+        header('Location: ' . $redirect, true, 303);
         exit;
     }
 
-    public function signup(): void
+public function signup(): void
     {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            if ($this->isAjax()) {
+                $this->jsonResponse(['success' => false, 'errors' => ['Method not allowed']], 405);
+            }
             header('Location: /signup', true, 303);
             exit;
         }
 
-        $token = $_POST['csrf_token'] ?? '';
+        $token = $this->getRequestCsrfToken();
         if (!isset($_SESSION['csrf']) || !hash_equals((string)$_SESSION['csrf'], (string)$token)) {
-            $_SESSION['signup_error'] = 'Terjadi masalah keamanan. Silakan muat ulang halaman dan coba lagi.';
+            $msg = 'Terjadi masalah keamanan. Silakan muat ulang halaman dan coba lagi.';
+            if ($this->isAjax()) {
+                $this->jsonResponse(['success' => false, 'errors' => [$msg]], 403);
+            }
+            $_SESSION['signup_error'] = $msg;
             header('Location: /signup', true, 303);
             exit;
         }
 
         $type = $_POST['user_type'] ?? 'buyer';
-        $auth = $this->authService();
+        $auth = $this->UserService();
 
         if ($type === 'seller') {
             $file = $_FILES['logo'] ?? null;
@@ -165,7 +196,11 @@ class UserController
         }
 
         if (!$res['success']) {
-            $_SESSION['signup_error'] = implode('; ', $res['errors'] ?? ['Terjadi kesalahan.']);
+            $msgArr = $res['errors'] ?? ['Terjadi kesalahan.'];
+            if ($this->isAjax()) {
+                $this->jsonResponse(['success' => false, 'errors' => $msgArr], 400);
+            }
+            $_SESSION['signup_error'] = implode('; ', $msgArr);
             header('Location: /signup', true, 303);
             exit;
         }
@@ -180,13 +215,16 @@ class UserController
         ];
         $_SESSION['auth_success'] = 'Akun berhasil dibuat.';
 
-        if (strtoupper($user['role']) === 'SELLER') {
-            header('Location: /seller/dashboard', true, 303);
-            exit;
+        $redirect = strtoupper($user['role']) === 'SELLER' ? '/seller/dashboard' : '/products';
+
+        if ($this->isAjax()) {
+            $this->jsonResponse(['success' => true, 'redirect' => $redirect]);
         }
-        header('Location: /products', true, 303);
+
+        header('Location: ' . $redirect, true, 303);
         exit;
     }
+
 
     public function updateProfile(): void
     {
@@ -213,21 +251,18 @@ class UserController
             exit;
         }
 
-        try {
-            $stmt = \Core\Database::getInstance()->prepare('UPDATE users SET name = :name, address = :address WHERE user_id = :id');
-            $stmt->execute(['name' => $name, 'address' => $address, 'id' => $_SESSION['user']['user_id']]);
+        $updated = User::updateProfile($_SESSION['user']['user_id'], $name, $address);
 
+        if ($updated) {
             // update session copy
             $_SESSION['user']['name'] = $name;
             $_SESSION['profile_flash'] = ['success' => true, 'message' => 'Profil berhasil diperbarui.'];
-            header('Location: /profile', true, 303);
-            exit;
-        } catch (\PDOException $e) {
-            error_log('profile update error: ' . $e->getMessage());
+        } else {
             $_SESSION['profile_flash'] = ['success' => false, 'message' => 'Terjadi kesalahan saat menyimpan. Coba lagi nanti.'];
-            header('Location: /profile', true, 303);
-            exit;
         }
+
+        header('Location: /profile', true, 303);
+        exit;
     }
 
     public function changePassword(): void
@@ -263,7 +298,7 @@ class UserController
             exit;
         }
 
-        $auth = $this->authService();
+        $auth = $this->UserService();
         $res = $auth->changePassword($_SESSION['user']['user_id'], $old, $new);
         if (!$res['success']) {
             $_SESSION['profile_flash'] = ['success' => false, 'message' => implode('; ', $res['errors'] ?? ['Terjadi kesalahan'])];
@@ -319,4 +354,33 @@ class UserController
         }
         return (string)$_SESSION['csrf'];
     }
-}
+
+    private function isAjax(): bool
+    {
+        $xhr = $_SERVER['HTTP_X_REQUESTED_WITH'] ?? '';
+        $accept = $_SERVER['HTTP_ACCEPT'] ?? '';
+        return strtolower($xhr) === 'xmlhttprequest' || stripos($accept, 'application/json') !== false;
+    }
+    
+    private function getRequestCsrfToken(): string
+    {
+        if (!empty($_SERVER['HTTP_X_CSRF_TOKEN'])) {
+            return (string) $_SERVER['HTTP_X_CSRF_TOKEN'];
+        }
+        if (!empty($_SERVER['HTTP_X_CSRFTOKEN'])) { // alternate header name
+            return (string) $_SERVER['HTTP_X_CSRFTOKEN'];
+        }
+        return (string) ($_POST['csrf_token'] ?? '');
+    }
+
+    /**
+     * Kirim JSON response dan exit.
+     */
+    private function jsonResponse(array $data, int $status = 200): void
+    {
+        http_response_code($status);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($data);
+        exit;
+    }
+    }

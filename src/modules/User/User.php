@@ -43,6 +43,20 @@ class User
         return new self($data);
     }
 
+    public static function findByEmail(string $email): ?User
+    {
+        $pdo = Database::getInstance();
+        $stmt = $pdo->prepare("SELECT * FROM users WHERE email = :email");
+        $stmt->execute(["email" => $email]);
+        $data = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$data) {
+            return null;
+        }
+
+        return new self($data);
+    }
+
     public static function getBalance(int $userId): int
     {
         $pdo = Database::getInstance();
@@ -63,6 +77,53 @@ class User
         );
         return $stmt->execute([
             "balance" => $newBalance,
+            "user_id" => $userId,
+        ]);
+    }
+
+    public static function updateProfile(int $userId, string $name, string $address): bool
+    {
+        $pdo = Database::getInstance();
+        $stmt = $pdo->prepare(
+            "UPDATE users SET name = :name, address = :address, updated_at = NOW() WHERE user_id = :user_id",
+        );
+        return $stmt->execute([
+            "name" => $name,
+            "address" => $address,
+            "user_id" => $userId,
+        ]);
+    }
+
+    public static function create(array $data): ?User
+    {
+        $pdo = Database::getInstance();
+        $stmt = $pdo->prepare(
+            'INSERT INTO users (email, password, role, name, address) VALUES (:email, :password, :role, :name, :address) RETURNING *'
+        );
+        $stmt->execute([
+            'email' => $data['email'],
+            'password' => $data['password'],
+            'role' => $data['role'],
+            'name' => $data['name'],
+            'address' => $data['address'],
+        ]);
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$user) {
+            return null;
+        }
+
+        return new self($user);
+    }
+
+    public static function updatePassword(int $userId, string $newPassword): bool
+    {
+        $pdo = Database::getInstance();
+        $stmt = $pdo->prepare(
+            "UPDATE users SET password = :password, updated_at = NOW() WHERE user_id = :user_id"
+        );
+        return $stmt->execute([
+            "password" => $newPassword,
             "user_id" => $userId,
         ]);
     }
