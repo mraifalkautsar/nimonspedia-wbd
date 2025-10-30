@@ -1,6 +1,5 @@
 <?php
 namespace Modules\Seller;
-use ProductModel;
 use PDO;
 
 class ProductController {

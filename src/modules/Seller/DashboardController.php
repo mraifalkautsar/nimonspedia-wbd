@@ -1,6 +1,5 @@
 <?php
 namespace Modules\Seller;
-use DashboardModel;
 use PDO;
 
 class DashboardController {
