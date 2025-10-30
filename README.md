@@ -4,6 +4,10 @@
 2. install docker compose
 3. ```docker-compose up --build```
 
+How to seed:
+1. run the docker first
+2. ```docker exec nimonspedia-php php /var/www/html/src/scripts/seeder.php```
+
 # Architecture
 
 Here, we use MVC architecture, simply put
