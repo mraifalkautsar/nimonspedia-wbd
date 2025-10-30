@@ -115,6 +115,7 @@ class UserController
             exit;
         }
 
+        
         // optional: enforce password policy on login too
         $pwErr = \Modules\User\UserService::validatePasswordPolicy($password) ?? null;
         if ($pwErr) {
@@ -140,15 +141,36 @@ class UserController
             exit;
         }
 
-        session_regenerate_id(true);
-        $_SESSION['user'] = [
-            'user_id' => $user->user_id,
-            'email' => $user->email,
-            'role' => $user->role,
-            'name' => $user->name ?? '',
-        ];
+       session_regenerate_id(true);
+
+        $_SESSION['user_id'] = $user->user_id;
+        $_SESSION['email'] = $user->email;
+        $_SESSION['role'] = $user->role;
+        $_SESSION['name'] = $user->name ?? '';
+        
         $role = strtoupper($user->role ?? 'BUYER');
-        $redirect = $role === 'SELLER' ? '/seller/dashboard' : '/products';
+        $redirect = '/products'; 
+
+        if ($role === 'SELLER') {
+            $pdo = \Core\Database::getInstance();
+            $stmt = $pdo->prepare("SELECT store_id FROM stores WHERE user_id = ?");
+            $stmt->execute([$user->user_id]);
+            $store = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+            if ($store) {
+                $_SESSION['store_id'] = $store['store_id'];
+                $redirect = '/seller/dashboard'; 
+            } else {
+                $msg = 'Akun seller Anda tidak terkait dengan toko manapun.';
+                if ($this->isAjax()) {
+                    $this->jsonResponse(['success' => false, 'errors' => [$msg]], 401);
+                    return;
+                }
+                $_SESSION['auth_error'] = $msg;
+                header('Location: /login', true, 303);
+                exit;
+            }
+        }
 
         if ($this->isAjax()) {
             $this->jsonResponse(['success' => true, 'redirect' => $redirect]);
