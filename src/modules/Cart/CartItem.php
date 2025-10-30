@@ -10,17 +10,23 @@ class CartItem
     public int $buyer_id;
     public int $product_id;
     public int $quantity;
+    public ?string $created_at;
+    public ?string $updated_at;
 
     public function __construct(
         int $buyerId,
         int $productId,
         int $quantity,
         ?int $cartItemId = null,
+        ?string $createdAt = null,
+        ?string $updatedAt = null,
     ) {
         $this->buyer_id = $buyerId;
         $this->product_id = $productId;
         $this->quantity = $quantity;
         $this->cart_item_id = $cartItemId;
+        $this->created_at = $createdAt;
+        $this->updated_at = $updatedAt;
     }
 
     public function save(): bool
@@ -29,7 +35,7 @@ class CartItem
 
         if ($this->cart_item_id === null) {
             $stmt = $pdo->prepare(
-                "INSERT INTO cart_items (buyer_id, product_id, quantity) VALUES (:buyer_id, :product_id, :quantity)",
+                "INSERT INTO cart_items (buyer_id, product_id, quantity) VALUES (:buyer_id, :product_id, :quantity) ON CONFLICT (buyer_id, product_id) DO UPDATE SET quantity = cart_items.quantity + :quantity, updated_at = NOW()",
             );
             $result = $stmt->execute([
                 "buyer_id" => $this->buyer_id,
@@ -43,24 +49,22 @@ class CartItem
             return $result;
         } else {
             $stmt = $pdo->prepare(
-                "UPDATE cart_items SET buyer_id = :buyer_id, product_id = :product_id, quantity = :quantity WHERE cart_item_id = :cart_item_id",
+                "UPDATE cart_items SET quantity = :quantity, updated_at = NOW() WHERE cart_item_id = :cart_item_id",
             );
             return $stmt->execute([
-                "buyer_id" => $this->buyer_id,
-                "product_id" => $this->product_id,
                 "quantity" => $this->quantity,
                 "cart_item_id" => $this->cart_item_id,
             ]);
         }
     }
 
-    public static function findByUserId(int $userId): array
+    public static function findByBuyerId(int $buyerId): array
     {
         $pdo = Database::getInstance();
         $stmt = $pdo->prepare(
-            "SELECT * FROM cart_items WHERE buyer_id = :buyer_id",
+            "SELECT * FROM cart_items WHERE buyer_id = :buyer_id ORDER BY created_at DESC",
         );
-        $stmt->execute(["buyer_id" => $userId]);
+        $stmt->execute(["buyer_id" => $buyerId]);
         $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
         $cartItems = [];
         foreach ($results as $row) {
@@ -69,6 +73,8 @@ class CartItem
                 $row["product_id"],
                 $row["quantity"],
                 $row["cart_item_id"],
+                $row["created_at"],
+                $row["updated_at"],
             );
         }
 
@@ -102,6 +108,8 @@ class CartItem
             $row["product_id"],
             $row["quantity"],
             $row["cart_item_id"],
+            $row["created_at"],
+            $row["updated_at"],
         );
     }
 }
