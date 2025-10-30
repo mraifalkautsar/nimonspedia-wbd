@@ -4,10 +4,10 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
 
-// if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'SELLER') {
-//     header('Location: /login');
-//     exit;
-// }
+if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'SELLER') {
+    header('Location: /login');
+    exit;
+}
 
 require_once __DIR__ . '/../../../config/config.php';
 

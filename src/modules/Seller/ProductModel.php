@@ -4,8 +4,8 @@ use PDO;
 
 class ProductModel {
     
-    public function create(PDO $pdo, $store_id, $name, $description, $price, $stock, $image_path, $category_id) {
-        
+    public function create( $store_id, $name, $description, $price, $stock, $image_path, $category_id) {
+        $pdo = \Core\Database::getInstance();
         try {
             $pdo->beginTransaction();
             $sql_product = "INSERT INTO products (store_id, product_name, description, price, stock, main_image_path) 
@@ -33,7 +33,8 @@ class ProductModel {
         }
     }
     
-    public function getAllByStore(PDO $pdo, $store_id) {
+    public function getAllByStore($store_id) {
+        $pdo = \Core\Database::getInstance();
         try {
             $sql = "SELECT p.*, ci.category_id
                     FROM products p
@@ -48,7 +49,8 @@ class ProductModel {
         }
     }
     
-    public function update(PDO $pdo, $product_id, array $data) {
+    public function update($product_id, array $data) {
+        $pdo = \Core\Database::getInstance();
         $allowed = [
             'name' => 'product_name',
             'description' => 'description',
@@ -110,7 +112,8 @@ class ProductModel {
         }
     }
 
-    public function softDelete(PDO $pdo, $product_id) {
+    public function softDelete($product_id) {
+        $pdo = \Core\Database::getInstance();
         try {
             $sql = "UPDATE products SET deleted_at = CURRENT_TIMESTAMP WHERE product_id = ?";
             $stmt = $pdo->prepare($sql);

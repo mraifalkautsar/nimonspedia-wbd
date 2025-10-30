@@ -4,8 +4,8 @@ use PDO;
 
 class OrderModel {
 
-    public function getOrdersByStore(PDO $pdo, int $store_id, ?string $status, ?string $search, int $limit, int $offset) {
-        
+    public function getOrdersByStore( int $store_id, ?string $status, ?string $search, int $limit, int $offset) {
+        $pdo = \Core\Database::getInstance();
         $params = [$store_id];
         $sql = "SELECT o.order_id, o.created_at, u.name as buyer_name, o.total_price, o.status
                 FROM orders o
@@ -41,7 +41,8 @@ class OrderModel {
         }
     }
     
-    public function countOrdersByStore(PDO $pdo, int $store_id, ?string $status, ?string $search) {
+    public function countOrdersByStore(int $store_id, ?string $status, ?string $search) {
+        $pdo = \Core\Database::getInstance();
         $params = [$store_id];
         $sql = "SELECT COUNT(o.order_id)
                 FROM orders o
@@ -73,9 +74,9 @@ class OrderModel {
     }
 
     
-    public function getOrderDetails(PDO $pdo, int $order_id, int $store_id) {
+    public function getOrderDetails(int $order_id, int $store_id) {
         $details = [];
-        
+        $pdo = \Core\Database::getInstance();
         $order_sql = "SELECT o.*, u.name as buyer_name, u.email as buyer_email
                       FROM orders o
                       JOIN users u ON o.buyer_id = u.user_id
@@ -99,7 +100,8 @@ class OrderModel {
         return $details;
     }
 
-    public function approveOrder(PDO $pdo, int $order_id, int $store_id) {
+    public function approveOrder(int $order_id, int $store_id) {
+        $pdo = \Core\Database::getInstance();
         try {
             $sql = "UPDATE orders 
                     SET status = 'approved', confirmed_at = CURRENT_TIMESTAMP 
@@ -111,7 +113,8 @@ class OrderModel {
             throw $e;
         }
     }
-    public function setOrderDelivery(PDO $pdo, int $order_id, int $store_id, string $delivery_time) {
+    public function setOrderDelivery(int $order_id, int $store_id, string $delivery_time) {
+        $pdo = \Core\Database::getInstance();
         try {
             $sql = "UPDATE orders 
                     SET status = 'on_delivery', delivery_time = ? 
@@ -124,8 +127,8 @@ class OrderModel {
         }
     }
 
-    public function rejectOrder(PDO $pdo, int $order_id, int $store_id, string $reason) {
-        
+    public function rejectOrder(int $order_id, int $store_id, string $reason) {
+        $pdo = \Core\Database::getInstance();
         $order_sql = "SELECT buyer_id, total_price, status FROM orders WHERE order_id = ? AND store_id = ?";
         $order_stmt = $pdo->prepare($order_sql);
         $order_stmt->execute([$order_id, $store_id]);
