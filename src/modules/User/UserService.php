@@ -72,21 +72,26 @@ class UserService
         $confirm = $data['confirm_password'] ?? '';
         $address = trim($data['address'] ?? '');
 
-        if ($name === '' || $email === '' || $password === '' || $confirm === '' || $address === '') {
-            $errors[] = 'Semua field wajib diisi.';
+        if (empty($name)) $errors['name'] = 'Nama wajib diisi.';
+        if (empty($email)) $errors['email'] = 'Email wajib diisi.';
+        if (empty($password)) $errors['password'] = 'Password wajib diisi.';
+        if (empty($confirm)) $errors['confirm_password'] = 'Konfirmasi password wajib diisi.';
+        if (empty($address)) $errors['address'] = 'Alamat wajib diisi.';
+
+        if (!empty($email) && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $errors['email'] = 'Format email tidak valid.';
         }
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $errors[] = 'Format email tidak valid.';
-        }
-        $pwErr = self::validatePasswordPolicy($password);
-        if ($pwErr) {
-            $errors[] = $pwErr;
+        if (!empty($password)) {
+            $pwErr = self::validatePasswordPolicy($password);
+            if ($pwErr) {
+                $errors['password'] = $pwErr;
+            }
         }
         if ($password !== $confirm) {
-            $errors[] = 'Kata sandi dan konfirmasi tidak cocok.';
+            $errors['confirm_password'] = 'Kata sandi dan konfirmasi tidak cocok.';
         }
 
-        if ($errors) {
+        if (!empty($errors)) {
             return ['success' => false, 'errors' => $errors];
         }
 
@@ -102,12 +107,11 @@ class UserService
             ]);
             return ['success' => true, 'user' => $user];
         } catch (PDOException $e) {
-            // Postgres unique_violation
             if ($e->getCode() === '23505') {
-                return ['success' => false, 'errors' => ['Email sudah terdaftar.']];
+                return ['success' => false, 'errors' => ['email' => 'Email sudah terdaftar.']];
             }
             error_log('registerBuyer DB error: ' . $e->getMessage());
-            return ['success' => false, 'errors' => ['Terjadi kesalahan pada server. Silakan coba lagi nanti.']];
+            return ['success' => false, 'errors' => ['form' => ['Terjadi kesalahan pada server. Silakan coba lagi nanti.']]];
         }
     }
 
@@ -121,24 +125,29 @@ class UserService
         $confirm = $data['confirm_password'] ?? '';
         $name = trim($data['name'] ?? $store_name);
 
-        if ($store_name === '' || $store_description === '' || $email === '' || $password === '' || $confirm === '') {
-            $errors[] = 'Semua field wajib diisi.';
+        if (empty($store_name)) $errors['store_name'] = 'Nama toko wajib diisi.';
+        if (empty($store_description)) $errors['store_description'] = 'Deskripsi toko wajib diisi.';
+        if (empty($email)) $errors['email'] = 'Email wajib diisi.';
+        if (empty($password)) $errors['password'] = 'Password wajib diisi.';
+        if (empty($confirm)) $errors['confirm_password'] = 'Konfirmasi password wajib diisi.';
+
+        if (!empty($email) && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $errors['email'] = 'Format email tidak valid.';
         }
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $errors[] = 'Format email tidak valid.';
-        }
-        $pwErr = self::validatePasswordPolicy($password);
-        if ($pwErr) {
-            $errors[] = $pwErr;
+        if (!empty($password)) {
+            $pwErr = self::validatePasswordPolicy($password);
+            if ($pwErr) {
+                $errors['password'] = $pwErr;
+            }
         }
         if ($password !== $confirm) {
-            $errors[] = 'Kata sandi dan konfirmasi tidak cocok.';
+            $errors['confirm_password'] = 'Kata sandi dan konfirmasi tidak cocok.';
         }
         if (mb_strlen($store_name) > 100) {
-            $errors[] = 'Nama toko maksimal 100 karakter.';
+            $errors['store_name'] = 'Nama toko maksimal 100 karakter.';
         }
 
-        if ($errors) {
+        if (!empty($errors)) {
             return ['success' => false, 'errors' => $errors];
         }
 
@@ -157,10 +166,15 @@ class UserService
 
             $logoPath = null;
             if ($file && isset($file['tmp_name']) && is_uploaded_file($file['tmp_name'])) {
-                $logoPath = $this->saveUploadedFile($file);
+                try {
+                    $logoPath = $this->saveUploadedFile($file);
+                } catch (Exception $e) {
+                    $errors['logo'] = $e->getMessage();
+                    $this->pdo->rollBack();
+                    return ['success' => false, 'errors' => $errors];
+                }
             }
 
-            // sanitize description (allow a few tags)
             $allowed = '<p><br><strong><em><ul><li><ol>';
             $safeDescription = strip_tags($store_description, $allowed);
 
@@ -179,14 +193,15 @@ class UserService
         } catch (PDOException $e) {
             $this->pdo->rollBack();
             if ($e->getCode() === '23505') {
-                return ['success' => false, 'errors' => ['Email sudah terdaftar.']];
+                $errors['email'] = 'Email sudah terdaftar.';
+                return ['success' => false, 'errors' => $errors];
             }
             error_log('registerSeller DB error: ' . $e->getMessage());
-            return ['success' => false, 'errors' => ['Terjadi kesalahan pada server. Silakan coba lagi nanti.']];
+            return ['success' => false, 'errors' => ['form' => ['Terjadi kesalahan pada server. Silakan coba lagi nanti.']]];
         } catch (Exception $e) {
             $this->pdo->rollBack();
             error_log('registerSeller error: ' . $e->getMessage());
-            return ['success' => false, 'errors' => ['Terjadi kesalahan pada server. Silakan coba lagi nanti.']];
+            return ['success' => false, 'errors' => ['form' => ['Terjadi kesalahan pada server. Silakan coba lagi nanti.']]];
         }
     }
 

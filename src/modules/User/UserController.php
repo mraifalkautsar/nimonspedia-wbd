@@ -15,25 +15,30 @@ class UserController
     public function showLogin(): void
     {
         $csrf = $this->generateCsrfToken();
-        $error = $_SESSION['auth_error'] ?? '';
+        $errors = $_SESSION['auth_errors'] ?? [];
+        unset($_SESSION['auth_errors']);
+
         $this->render('auth/login.php', [
             'csrf' => $csrf,
-            'error' => $error,
+            'errors' => $errors,
         ]);
     }
 
     public function showRegister(): void
     {
         $csrf = $this->generateCsrfToken();
-        $error = $_SESSION['register_error'] ?? '';
-        $type = $_GET['type'] ?? 'buyer';
-        unset($_SESSION['register_error']);
+        $errors = $_SESSION['register_errors'] ?? [];
+        $input = $_SESSION['register_input'] ?? [];
+        $type = $_GET['type'] ?? $input['user_type'] ?? 'buyer';
+        
+        unset($_SESSION['register_errors']);
+        unset($_SESSION['register_input']);
 
-        $this->render('auth/register.php', [
+        $this->render('auth/register.php', array_merge([
             'csrf' => $csrf,
-            'error' => $error,
+            'errors' => $errors,
             'type' => $type,
-        ]);
+        ], $input));
     }
 
     public function showProfile(): void
@@ -75,7 +80,7 @@ class UserController
     {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             if ($this->isAjax()) {
-                $this->jsonResponse(['success' => false, 'errors' => ['Method not allowed']], 405);
+                $this->jsonResponse(['success' => false, 'errors' => ['form' => ['Method not allowed']]], 405);
             }
             header('Location: /login', true, 303);
             exit;
@@ -83,46 +88,52 @@ class UserController
 
         $token = $this->getRequestCsrfToken();
         if (!isset($_SESSION['csrf']) || !hash_equals((string)$_SESSION['csrf'], (string)$token)) {
-            $msg = 'Terjadi masalah keamanan. Silakan muat ulang halaman dan coba lagi.';
+            $errors = ['form' => ['Terjadi masalah keamanan. Silakan muat ulang halaman dan coba lagi.']];
             if ($this->isAjax()) {
-                $this->jsonResponse(['success' => false, 'errors' => [$msg]], 403);
+                $this->jsonResponse(['success' => false, 'errors' => $errors], 403);
             }
-            $_SESSION['auth_error'] = $msg;
+            $_SESSION['auth_errors'] = $errors;
             header('Location: /login', true, 303);
             exit;
         }
 
         $email = mb_strtolower(trim($_POST['email'] ?? ''));
         $password = $_POST['password'] ?? '';
+        $errors = [];
 
-        if (empty($email) || empty($password)) {
-            $msg = 'Email dan password wajib diisi.';
+        if (empty($email)) {
+            $errors['email'] = 'Email wajib diisi.';
+        }
+        if (empty($password)) {
+            $errors['password'] = 'Password wajib diisi.';
+        }
+
+        if (!empty($errors)) {
             if ($this->isAjax()) {
-                $this->jsonResponse(['success' => false, 'errors' => [$msg]], 400);
+                $this->jsonResponse(['success' => false, 'errors' => $errors], 400);
             }
-            $_SESSION['auth_error'] = $msg;
+            $_SESSION['auth_errors'] = $errors;
             header('Location: /login', true, 303);
             exit;
         }
 
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $msg = 'Format email tidak valid.';
+            $errors['email'] = 'Format email tidak valid.';
             if ($this->isAjax()) {
-                $this->jsonResponse(['success' => false, 'errors' => [$msg]], 400);
+                $this->jsonResponse(['success' => false, 'errors' => $errors], 400);
             }
-            $_SESSION['auth_error'] = $msg;
+            $_SESSION['auth_errors'] = $errors;
             header('Location: /login', true, 303);
             exit;
         }
 
-        
-        // optional: enforce password policy on login too
         $pwErr = \Modules\User\UserService::validatePasswordPolicy($password) ?? null;
         if ($pwErr) {
+            $errors['password'] = $pwErr;
             if ($this->isAjax()) {
-                $this->jsonResponse(['success' => false, 'errors' => [$pwErr]], 400);
+                $this->jsonResponse(['success' => false, 'errors' => $errors], 400);
             }
-            $_SESSION['auth_error'] = $pwErr;
+            $_SESSION['auth_errors'] = $errors;
             header('Location: /login', true, 303);
             exit;
         }
@@ -131,12 +142,12 @@ class UserController
         $user = $auth->authenticate($email, $password);
 
         if (!$user) {
-            $msg = 'Email atau password salah.';
+            $errors['form'] = ['Email atau password salah.'];
             if ($this->isAjax()) {
-                $this->jsonResponse(['success' => false, 'errors' => [$msg]], 401);
+                $this->jsonResponse(['success' => false, 'errors' => $errors], 401);
                 return;
             }
-            $_SESSION['auth_error'] = $msg;
+            $_SESSION['auth_errors'] = $errors;
             header('Location: /login', true, 303);
             exit;
         }
@@ -163,12 +174,12 @@ class UserController
                 $_SESSION['store_id'] = $store['store_id'];
                 $redirect = '/seller/dashboard'; 
             } else {
-                $msg = 'Akun seller Anda tidak terkait dengan toko manapun.';
+                $errors['form'] = ['Akun seller Anda tidak terkait dengan toko manapun.'];
                 if ($this->isAjax()) {
-                    $this->jsonResponse(['success' => false, 'errors' => [$msg]], 401);
+                    $this->jsonResponse(['success' => false, 'errors' => $errors], 401);
                     return;
                 }
-                $_SESSION['auth_error'] = $msg;
+                $_SESSION['auth_errors'] = $errors;
                 header('Location: /login', true, 303);
                 exit;
             }
@@ -183,11 +194,11 @@ class UserController
         exit;
     }
 
-public function register(): void
+    public function register(): void
     {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             if ($this->isAjax()) {
-                $this->jsonResponse(['success' => false, 'errors' => ['Method not allowed']], 405);
+                $this->jsonResponse(['success' => false, 'errors' => ['form' => ['Method not allowed']]], 405);
             }
             header('Location: /register', true, 303);
             exit;
@@ -195,11 +206,11 @@ public function register(): void
 
         $token = $this->getRequestCsrfToken();
         if (!isset($_SESSION['csrf']) || !hash_equals((string)$_SESSION['csrf'], (string)$token)) {
-            $msg = 'Terjadi masalah keamanan. Silakan muat ulang halaman dan coba lagi.';
+            $errors = ['form' => ['Terjadi masalah keamanan. Silakan muat ulang halaman dan coba lagi.']];
             if ($this->isAjax()) {
-                $this->jsonResponse(['success' => false, 'errors' => [$msg]], 403);
+                $this->jsonResponse(['success' => false, 'errors' => $errors], 403);
             }
-            $_SESSION['register_error'] = $msg;
+            $_SESSION['register_errors'] = $errors;
             header('Location: /register', true, 303);
             exit;
         }
@@ -215,13 +226,14 @@ public function register(): void
         }
 
         if (!$res['success']) {
-            $msgArr = $res['errors'] ?? ['Terjadi kesalahan.'];
+            $errors = $res['errors'] ?? ['form' => ['Terjadi kesalahan.']];
             if ($this->isAjax()) {
-                $this->jsonResponse(['success' => false, 'errors' => $msgArr], 400);
+                $this->jsonResponse(['success' => false, 'errors' => $errors], 400);
                 return;
             }
-            $_SESSION['register_error'] = implode('; ', $msgArr);
-            header('Location: /register', true, 303);
+            $_SESSION['register_errors'] = $errors;
+            $_SESSION['register_input'] = $_POST;
+            header('Location: /register?type=' . $type, true, 303);
             exit;
         }
 

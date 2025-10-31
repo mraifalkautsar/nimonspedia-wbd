@@ -1,6 +1,5 @@
 <?php require_once __DIR__ . "/../layouts/_header.php"; ?>
 
-<?php if (!empty($error)): ?><div class="error"><?= htmlspecialchars($error) ?></div><?php endif; ?>
 <?php if (!empty($success)): ?><div class="success"><?= htmlspecialchars($success) ?></div><?php endif; ?>
 
 <div class="auth-container">
@@ -17,17 +16,25 @@
     <form method="POST" action="/login" class="auth-form" novalidate id="loginForm">
       <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
 
+      <?php
+      // General form errors
+      $formErrors = $errors['form'] ?? [];
+      require __DIR__ . '/../components/form_error.php';
+      ?>
+
       <div class="form-group">
         <label for="email">Email</label>
-        <input type="email" id="email" name="email" placeholder="shannon@gmail.com" required>
+        <input type="email" id="email" name="email" placeholder="emailanda@example.com" required class="<?= isset($errors['email']) ? 'is-invalid' : '' ?>">
+        <?php $fieldName = 'email'; require __DIR__ . '/../components/field_error.php'; ?>
       </div>
 
       <div class="form-group">
         <label for="password">Password</label>
         <div class="password-wrapper">
-          <input type="password" id="password" name="password" placeholder="••••••••••" required>
+          <input type="password" id="password" name="password" placeholder="••••••••••" required class="<?= isset($errors['password']) ? 'is-invalid' : '' ?>">
           <button type="button" class="toggle-password" data-target="password" aria-label="Toggle password visibility"></button>
         </div>
+        <?php $fieldName = 'password'; require __DIR__ . '/../components/field_error.php'; ?>
       </div>
 
       <a href="#" class="forgot-password">Lupa Password?</a>
@@ -45,75 +52,34 @@
 <script src="/assets/js/xhttp.js"></script>
 <script src="/assets/js/utils.js"></script>
 <script>
-// pastikan XHttp class sudah didefinisikan (include xhttp.js)
 const api = new XHttp();
 
 const loginForm = document.getElementById('loginForm');
 if (loginForm){
   loginForm.addEventListener('submit', function(e){
     e.preventDefault();
-    clearError('loginErrors');
+    clearFormErrors();
 
     const submit = document.getElementById('loginSubmit');
     const loading = document.getElementById('loginLoading');
     submit.disabled = true;
     loading.style.display = 'inline';
 
-    // client-side validation
-    const email = (document.getElementById('email').value || '').trim();
-    const password = document.getElementById('password').value || '';
-
-    if (!email || !password) {
-      showError('loginErrors', ['Email dan password wajib diisi.']);
-      submit.disabled = false;
-      loading.style.display = 'none';
-      return;
-    }
-    const emailOk = /^[^@]+@[^@]+\.[^@]+$/.test(email);
-    if (!emailOk) {
-      showError('loginErrors', ['Format email tidak valid.']);
-      submit.disabled = false;
-      loading.style.display = 'none';
-      return;
-    }
-
-    // optional: enforce same password policy as server (gives consistent UX)
-    const pwErr = (function(p){
-      if (p.length < 8) return 'Password harus minimal 8 karakter.';
-      if (!/[A-Z]/.test(p)) return 'Password harus mengandung huruf besar.';
-      if (!/[a-z]/.test(p)) return 'Password harus mengandung huruf kecil.';
-      if (!/[0-9]/.test(p)) return 'Password harus mengandung angka.';
-      if (!/[^A-Za-z0-9]/.test(p)) return 'Password harus mengandung simbol.';
-      return null;
-    })(password);
-    if (pwErr) {
-      showError('loginErrors', [pwErr]);
-      submit.disabled = false;
-      loading.style.display = 'none';
-      return;
-    }
-
-    // send as FormData so server still receives as normal POST
     api.postForm('/login', loginForm, { timeout: 15000 })
       .then(resp => {
-        if (resp && resp.data && resp.data.success) {
-          // redirect
-          const redirect = resp.data.redirect || '/products';
-          window.location.href = redirect;
+        if (resp && resp.data && resp.data.redirect) {
+          window.location.href = resp.data.redirect;
           return;
         }
-        // server may have redirected (responseURL)
-        if (resp && resp.responseURL) {
-          window.location.href = resp.responseURL;
-          return;
-        }
-        showError('loginErrors', ['Terjadi kesalahan, coba lagi.']);
+        // Fallback for unexpected success responses
+        window.location.href = '/products';
       })
       .catch(err => {
-        let msgs = ['Terjadi kesalahan. Silakan coba lagi.'];
-        if (err && err.data && err.data.errors) msgs = err.data.errors;
-        else if (err && err.message) msgs = [err.message];
-        showError('loginErrors', msgs);
+        if (err && err.data && err.data.errors) {
+          displayFormErrors(err.data.errors);
+        } else {
+          displayFormErrors({ form: ['An unexpected error occurred. Please try again.'] });
+        }
       })
       .finally(() => {
         submit.disabled = false;
