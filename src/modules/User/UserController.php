@@ -143,10 +143,12 @@ class UserController
 
        session_regenerate_id(true);
 
-        $_SESSION['user_id'] = $user->user_id;
-        $_SESSION['email'] = $user->email;
-        $_SESSION['role'] = $user->role;
-        $_SESSION['name'] = $user->name ?? '';
+        $_SESSION['user'] = [
+            'user_id' => $user->user_id,
+            'email'   => $user->email,
+            'role'    => $user->role,
+            'name'    => $user->name ?? '',
+        ];
         
         $role = strtoupper($user->role ?? 'BUYER');
         $redirect = '/products'; 
