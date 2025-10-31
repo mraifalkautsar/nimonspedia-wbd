@@ -245,7 +245,7 @@ class UserService
         };
 
         $filename = bin2hex(random_bytes(12)) . '.' . $ext;
-        $path = $this->uploadDir . '/' . $filename;
+        $path = $this->uploadDir . '//images/' . $filename;
 
         if (!move_uploaded_file($file['tmp_name'], $path)) {
             throw new Exception('Gagal menyimpan file uploaded.');
