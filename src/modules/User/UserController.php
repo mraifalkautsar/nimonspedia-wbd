@@ -152,6 +152,18 @@ class UserController
             exit;
         }
 
+
+        if (!$user) {
+            $errors['form'] = ['Email atau password salah.'];
+            if ($this->isAjax()) {
+                $this->jsonResponse(['success' => false, 'errors' => $errors], 401);
+                return;
+            }
+            $_SESSION['auth_errors'] = $errors;
+            header('Location: /login', true, 303);
+            exit;
+        }
+
        session_regenerate_id(true);
 
         $_SESSION['user'] = [

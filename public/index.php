@@ -64,7 +64,8 @@ $router->post('/profile/change-password', ['modules\\User\\UserController', 'cha
 
 // Dashboard / product discover
 $router->get('/dashboard', ['modules\\User\\UserController', 'dashboard']);
-$router->get('/products', ['Modules\\Product\\ProductController', 'index']);
+$router->get('/products', ['Modules\Product\ProductController', 'index']);
+$router->get('/product/{id}', ['Modules\Product\ProductController', 'show']);
 
 $router->get('/seller/products', ['modules\\Seller\\ProductController', 'showProductsPage']);
 $router->get('/seller/product/add', ['modules\\Seller\\ProductController', 'showAddPage']);

@@ -662,18 +662,159 @@ body {
     color: var(--neutral-800);
 }
 
-.product-grid-container {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-    gap: 20px;
-    padding: 20px;
-    max-width: 1200px;
-    margin: 0 auto;
+.catalog {
+  display: grid;
+  grid-template-columns: repeat(5, 200px);
+  gap: 30px;
+  justify-content: center;
 }
-.grid-title {
-    grid-column: 1 / -1;
-    font-family: 'Nunito Sans', sans-serif;
-    border-bottom: 1px solid var(--gray-300, #D1D5DB);
-    padding-bottom: 10px;
-    color: var(--gray-700, #374151);
+
+/* --- Kartu Produk --- */
+.product-card {
+  width: 200px;
+  height: 305px;
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  box-shadow: none;
+  transition: transform 0.2s ease;
+}
+
+.product-card:hover {
+  transform: translateY(-4px);
+}
+
+.product-image {
+  width: 180px;
+  height: 180px;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.product-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.product-info {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.product-name {
+  color: black;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.product-price {
+  color: black;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.product-store {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.store-icon {
+  width: 24px;
+  height: 24px;
+  /* border: 2px solid #000; */
+  /* border-radius: 2px; */
+  position: relative;
+}
+
+/* --- Stok Habis --- */
+.out-of-stock img {
+  opacity: 0.4;
+}
+
+.out-of-stock .overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(243, 244, 246, 0.7);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.sold-out-label {
+  background: #1F2937;
+  color: white;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 28px;
+  border-radius: 12px;
+  padding: 8px 16px;
+}
+
+/* --- Skeleton Loading --- */
+.skeleton {
+  background: #fff;
+  box-shadow: 1px 1px 2px 0.5px rgba(0,0,0,0.25);
+}
+
+.skeleton .product-image {
+  background: linear-gradient(90deg, #fff 0%, #F3F4F6 100%);
+}
+
+.skeleton-info {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+}
+
+.skeleton-bar {
+  height: 18px;
+  border-radius: 12px;
+}
+
+.skeleton-bar.green {
+  width: 190px;
+  background: #BBF7D0;
+}
+
+.skeleton-bar.red {
+  width: 110px;
+  background: #FECACA;
+}
+
+.skeleton-bar.gray {
+  width: 160px;
+  background: linear-gradient(90deg, #fff 0%, #E5E7EB 100%);
+}
+
+/* --- Responsif --- */
+@media (max-width: 1300px) {
+  .catalog { grid-template-columns: repeat(4, 220px); }
+}
+@media (max-width: 1050px) {
+  .catalog { grid-template-columns: repeat(3, 220px); }
+}
+@media (max-width: 800px) {
+  .catalog { grid-template-columns: repeat(2, 220px); }
+}
+@media (max-width: 550px) {
+  .catalog { grid-template-columns: repeat(1, 220px); }
 }
