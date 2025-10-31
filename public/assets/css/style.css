@@ -1,367 +1,157 @@
-/*global styles here */
-/* (use the stylesheet provided in the prompt, trimmed for brevity) */
-
-@font-face {
-    font-family: 'Bauhaus';
-    src: url('../font/BauhausRegular.ttf') format('truetype');
-    font-weight: normal;
-    font-style: normal;
-    font-display: swap; 
-}
-
-@import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@500;600;700&display=swap');
-
-* { margin:0; padding:0; box-sizing:border-box; }
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-  background: linear-gradient(135deg,#f5f5f5 0%,#fff 100%);
-  min-height:100vh; 
-  display:flex; 
-  flex-direction:column; 
-}
-.auth-container { width:100%; max-width:900px; }
-.auth-card { background:#fff; border-radius:20px; box-shadow:0 10px 40px rgba(0,0,0,0.1); padding:60px 40px; position:relative; overflow:hidden; display:grid; gap:30px; }
-.logo { font-size:32px; font-weight:700; color:#FFA500; letter-spacing:-0.5px; text-align:center; margin-bottom:16px; }
-.auth-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:30px; position:relative; }
-.auth-header h2 { font-size:28px; font-weight:700; color:#1a1a1a; flex:1; text-align:center; }
-.back-button, .register-link { position:absolute; top:0; padding:6px 8px; text-decoration:none; color:#1a1a1a; }
-.register-link { right:0; color:#FFA500; font-weight:600; }
-.user-type-tabs { display:flex; gap:0; margin-bottom:30px; background:#f0f0f0; border-radius:50px; padding:4px; }
-.tab { flex:1; padding:12px 24px; text-align:center; text-decoration:none; color:#666; font-weight:600; border-radius:50px; font-size:14px; }
-.tab.active { background:#FFA500; color:#fff; }
-.alert { padding:12px 16px; border-radius:8px; margin-bottom:20px; font-size:14px; }
-.alert-error { background:#fee; color:#c33; border:1px solid #fcc; }
-.alert-success { background:#efe; color:#3c3; border:1px solid #cfc; }
-.auth-form { display:flex; flex-direction:column; gap:20px; }
-.form-group { display:flex; flex-direction:column; gap:8px; }
-.form-group label { font-size:14px; font-weight:600; color:#666; }
-.form-group input, .form-group textarea { padding:12px 16px; border:1px solid #ddd; border-radius:8px; font-size:14px; font-family:inherit; }
-.form-group input:focus, .form-group textarea:focus { outline:none; border-color:#FFA500; box-shadow:0 0 0 3px rgba(255,165,0,0.1); }
-.password-wrapper { position:relative; display:flex; align-items:center; }
-.password-wrapper input { flex:1; padding-right:40px; }
-.toggle-password { position:absolute; right:12px; background:none; border:none; cursor:pointer; padding:4px 8px; font-size:18px; }
-.forgot-password { align-self:flex-end; font-size:14px; color:#666; text-decoration:none; }
-.file-upload { position:relative; display:flex; align-items:center; gap:8px; padding:12px 16px; border:1px solid #ddd; border-radius:8px; background:#fafafa; cursor:pointer; }
-.file-upload input[type="file"] { display:none; }
-.file-name { flex:1; font-size:14px; color:#666; }
-/* .btn { padding:14px 24px; border:none; border-radius:50px; font-size:16px; font-weight:600; cursor:pointer; text-decoration:none; display:inline-block; text-align:center; }
-.btn-primary { background:#FFA500; color:#fff; } */
-.decorative-left, .decorative-right { position:absolute; width:200px; height:200px; border-radius:50%; opacity:0.05; pointer-events:none; }
-.decorative-left { top:-50px; left:-50px; background:#FFA500; }
-.decorative-right { bottom:-50px; right:-50px; background:#FFA500; }
-
-.home-container {flex-grow: 1;}
-/* responsive */
-@media (max-width:768px){ .auth-card{padding:40px 24px;} .logo{font-size:24px;} .auth-header h2{font-size:22px;} .auth-header{flex-direction:column; gap:16px;} }
-
-.main-content {
-    flex-grow: 1;
-}
-
-.site-footer {
-    width: 100%;
-    padding: 20px 0;
-    background-color: white;
-    border-top: 1px solid var(--gray-300);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-.footer-content {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-}
-
-.footer-icon {
-    color: var(--gray-500);
-    flex-shrink: 0;
-}
-
-.copyright-text {
-    color: var(--gray-500);
-    font-family: 'Nunito Sans', sans-serif;
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 16px;
-    text-align: center;
-    margin: 0;
-}
-
-.main-header {
-    display: flex;
-    align-items: center;
-    height: 52px;
-    gap: 24px;
-    width: 100%;
-    padding: 16px 32px;
-    background-color: var(--white-bg);
-    border-bottom: 1px solid var(--gray-200);
-    box-sizing: border-box;
-}
-
-.logo {
-    color: var(--brand-color);
-    font-family: 'Bauhaus';
-    font-size: 36px;
-    font-weight: 400;
-    letter-spacing: 0.96px;
-    padding-top: 12px;
-    text-decoration: none;
-    white-space: nowrap;
-}
-
-.search-bar {
-    flex: 1 1 0;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    height: 40px;
-    padding: 0 12px;
-    background-color: var(--white-bg);
-    border-radius: 12px;
-    border: 1px solid var(--neutral-400);
-}
-.search-icon {
-    color: var(--neutral-500);
-    flex-shrink: 0;
-}
-.search-bar input {
-    width: 100%;
-    border: none;
-    outline: none;
-    background: transparent;
-    color: var(--neutral-500);
-    font-family: 'Nunito Sans', sans-serif;
-    font-size: 16px;
-    font-weight: 500;
-    line-height: 22px;
-}
-.search-bar input::placeholder {
-    color: var(--neutral-500);
-}
-
-/* --- FILTER DROPDOWN --- */
-.filter-button {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 235px;
-    height: 40px;
-    padding: 0 12px;
-    background: var(--white-bg);
-    border-radius: 12px;
-    border: 1px solid var(--neutral-400);
-    cursor: pointer;
-    font-family: 'Nunito Sans', sans-serif;
-    color: var(--neutral-500);
-    font-size: 16px;
-    line-height: 22px;
-}
-.dropdown-arrow {
-    color: var(--neutral-500);
-}
-
-
-.cart-icon {
-    color: #000;
-    flex-shrink: 0;
-}
-.separator {
-    width: 1px;
-    height: 30px;
-    background-color: var(--gray-200);
-}
-
-.auth-buttons {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-}
-.btn {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    width: 100px;
-    height: 40px;
-    border-radius: 12px;
-    font-family: 'Nunito Sans', sans-serif;
-    font-size: 16px;
-    font-weight: 600;
-    text-decoration: none;
-    text-align: center;
-    white-space: nowrap;
-    transition: background-color 0.2s, color 0.2s, transform 0.1s;
-}
-.btn:hover {
-    transform: scale(1.05);
-}
-.btn-outline {
-    background-color: var(--white-bg);
-    border: 1px solid var(--brand-color-darker);
-    color: var(--brand-color-darker);
-}
-.btn-primary {
-    background-color: var(--brand-color-darker);
-    border: 1px solid var(--brand-color-darker);
-    color: var(--white-text);
-}
-
 :root {
   /* Text Styles */
   --font-family-title-title-1-regular: "Nunito Sans";
-  --font-size-title-title-1-regular: 72pxpx;
+  --font-size-title-title-1-regular: 72px;
   --font-weight-title-title-1-regular: 400;
   --font-family-title-title-1-medium: "Nunito Sans";
-  --font-size-title-title-1-medium: 72pxpx;
+  --font-size-title-title-1-medium: 72px;
   --font-weight-title-title-1-medium: 500;
   --font-family-title-title-1-bold: "Nunito Sans";
-  --font-size-title-title-1-bold: 72pxpx;
+  --font-size-title-title-1-bold: 72px;
   --font-weight-title-title-1-bold: 700;
   --font-family-title-title-2-regular: "Nunito Sans";
-  --font-size-title-title-2-regular: 64pxpx;
+  --font-size-title-title-2-regular: 64px;
   --font-weight-title-title-2-regular: 400;
   --font-family-title-title-2-medium: "Nunito Sans";
-  --font-size-title-title-2-medium: 64pxpx;
+  --font-size-title-title-2-medium: 64px;
   --font-weight-title-title-2-medium: 500;
   --font-family-title-title-2-bold: "Nunito Sans";
-  --font-size-title-title-2-bold: 64pxpx;
+  --font-size-title-title-2-bold: 64px;
   --font-weight-title-title-2-bold: 700;
   --font-family-title-title-3-regular: "Nunito Sans";
-  --font-size-title-title-3-regular: 56pxpx;
+  --font-size-title-title-3-regular: 56px;
   --font-weight-title-title-3-regular: 400;
   --font-family-title-title-3-medium: "Nunito Sans";
-  --font-size-title-title-3-medium: 56pxpx;
+  --font-size-title-title-3-medium: 56px;
   --font-weight-title-title-3-medium: 500;
   --font-family-title-title-3-bold: "Nunito Sans";
-  --font-size-title-title-3-bold: 56pxpx;
+  --font-size-title-title-3-bold: 56px;
   --font-weight-title-title-3-bold: 700;
   --font-family-heading-h1-medium: "Nunito Sans";
-  --font-size-heading-h1-medium: 56pxpx;
+  --font-size-heading-h1-medium: 56px;
   --font-weight-heading-h1-medium: 500;
   --font-family-heading-h1-semi-bold: "Nunito Sans";
-  --font-size-heading-h1-semi-bold: 56pxpx;
+  --font-size-heading-h1-semi-bold: 56px;
   --font-weight-heading-h1-semi-bold: 600;
   --font-family-heading-h1-bold: "Nunito Sans";
-  --font-size-heading-h1-bold: 56pxpx;
+  --font-size-heading-h1-bold: 56px;
   --font-weight-heading-h1-bold: 700;
   --font-family-heading-h2-medium: "Nunito Sans";
-  --font-size-heading-h2-medium: 48pxpx;
+  --font-size-heading-h2-medium: 48px;
   --font-weight-heading-h2-medium: 500;
   --font-family-heading-h2-semi-bold: "Nunito Sans";
-  --font-size-heading-h2-semi-bold: 48pxpx;
+  --font-size-heading-h2-semi-bold: 48px;
   --font-weight-heading-h2-semi-bold: 600;
   --font-family-heading-h2-bold: "Nunito Sans";
-  --font-size-heading-h2-bold: 48pxpx;
+  --font-size-heading-h2-bold: 48px;
   --font-weight-heading-h2-bold: 700;
   --font-family-heading-h3-medium: "Nunito Sans";
-  --font-size-heading-h3-medium: 40pxpx;
+  --font-size-heading-h3-medium: 40px;
   --font-weight-heading-h3-medium: 500;
   --font-family-heading-h3-semi-bold: "Nunito Sans";
-  --font-size-heading-h3-semi-bold: 40pxpx;
+  --font-size-heading-h3-semi-bold: 40px;
   --font-weight-heading-h3-semi-bold: 600;
   --font-family-heading-h3-bold: "Nunito Sans";
-  --font-size-heading-h3-bold: 40pxpx;
+  --font-size-heading-h3-bold: 40px;
   --font-weight-heading-h3-bold: 700;
   --font-family-heading-h4-medium: "Nunito Sans";
-  --font-size-heading-h4-medium: 32pxpx;
+  --font-size-heading-h4-medium: 32px;
   --font-weight-heading-h4-medium: 500;
   --font-family-heading-h4-semi-bold: "Nunito Sans";
-  --font-size-heading-h4-semi-bold: 32pxpx;
+  --font-size-heading-h4-semi-bold: 32px;
   --font-weight-heading-h4-semi-bold: 600;
   --font-family-heading-h4-bold: "Nunito Sans";
-  --font-size-heading-h4-bold: 32pxpx;
+  --font-size-heading-h4-bold: 32px;
   --font-weight-heading-h4-bold: 700;
   --font-family-heading-h5-medium: "Nunito Sans";
-  --font-size-heading-h5-medium: 24pxpx;
+  --font-size-heading-h5-medium: 24px;
   --font-weight-heading-h5-medium: 500;
   --font-family-heading-h5-semi-bold: "Nunito Sans";
-  --font-size-heading-h5-semi-bold: 24pxpx;
+  --font-size-heading-h5-semi-bold: 24px;
   --font-weight-heading-h5-semi-bold: 600;
   --font-family-heading-h5-bold: "Nunito Sans";
-  --font-size-heading-h5-bold: 24pxpx;
+  --font-size-heading-h5-bold: 24px;
   --font-weight-heading-h5-bold: 700;
   --font-family-heading-h6-medium: "Nunito Sans";
-  --font-size-heading-h6-medium: 20pxpx;
+  --font-size-heading-h6-medium: 20px;
   --font-weight-heading-h6-medium: 500;
   --font-family-heading-h6-semi-bold: "Nunito Sans";
-  --font-size-heading-h6-semi-bold: 20pxpx;
+  --font-size-heading-h6-semi-bold: 20px;
   --font-weight-heading-h6-semi-bold: 600;
   --font-family-heading-h6-bold: "Nunito Sans";
-  --font-size-heading-h6-bold: 20pxpx;
+  --font-size-heading-h6-bold: 20px;
   --font-weight-heading-h6-bold: 700;
   --font-family-label-label-1-regular: "Nunito Sans";
-  --font-size-label-label-1-regular: 16pxpx;
+  --font-size-label-label-1-regular: 16px;
   --font-weight-label-label-1-regular: 400;
   --font-family-label-label-1-medium: "Nunito Sans";
-  --font-size-label-label-1-medium: 16pxpx;
+  --font-size-label-label-1-medium: 16px;
   --font-weight-label-label-1-medium: 500;
   --font-family-label-label-1-semi-bold: "Nunito Sans";
-  --font-size-label-label-1-semi-bold: 16pxpx;
+  --font-size-label-label-1-semi-bold: 16px;
   --font-weight-label-label-1-semi-bold: 600;
   --font-family-label-label-1-bold: "Nunito Sans";
-  --font-size-label-label-1-bold: 16pxpx;
+  --font-size-label-label-1-bold: 16px;
   --font-weight-label-label-1-bold: 700;
   --font-family-label-label-2-regular: "Nunito Sans";
-  --font-size-label-label-2-regular: 14pxpx;
+  --font-size-label-label-2-regular: 14px;
   --font-weight-label-label-2-regular: 400;
   --font-family-label-label-2-medium: "Nunito Sans";
-  --font-size-label-label-2-medium: 14pxpx;
+  --font-size-label-label-2-medium: 14px;
   --font-weight-label-label-2-medium: 500;
   --font-family-label-label-2-semi-bold: "Nunito Sans";
-  --font-size-label-label-2-semi-bold: 14pxpx;
+  --font-size-label-label-2-semi-bold: 14px;
   --font-weight-label-label-2-semi-bold: 600;
   --font-family-label-label-2-bold: "Nunito Sans";
-  --font-size-label-label-2-bold: 14pxpx;
+  --font-size-label-label-2-bold: 14px;
   --font-weight-label-label-2-bold: 700;
   --font-family-label-label-3-regular: "Nunito Sans";
-  --font-size-label-label-3-regular: 12pxpx;
+  --font-size-label-label-3-regular: 12px;
   --font-weight-label-label-3-regular: 400;
   --font-family-label-label-3-medium: "Nunito Sans";
-  --font-size-label-label-3-medium: 12pxpx;
+  --font-size-label-label-3-medium: 12px;
   --font-weight-label-label-3-medium: 500;
   --font-family-label-label-3-semi-bold: "Nunito Sans";
-  --font-size-label-label-3-semi-bold: 12pxpx;
+  --font-size-label-label-3-semi-bold: 12px;
   --font-weight-label-label-3-semi-bold: 600;
   --font-family-label-label-3-bold: "Nunito Sans";
-  --font-size-label-label-3-bold: 12pxpx;
+  --font-size-label-label-3-bold: 12px;
   --font-weight-label-label-3-bold: 700;
   --font-family-body-body-1-regular: "Nunito Sans";
-  --font-size-body-body-1-regular: 18pxpx;
+  --font-size-body-body-1-regular: 18px;
   --font-weight-body-body-1-regular: 400;
   --font-family-body-body-1-medium: "Nunito Sans";
-  --font-size-body-body-1-medium: 18pxpx;
+  --font-size-body-body-1-medium: 18px;
   --font-weight-body-body-1-medium: 500;
   --font-family-body-body-2-regular: "Nunito Sans";
-  --font-size-body-body-2-regular: 16pxpx;
+  --font-size-body-body-2-regular: 16px;
   --font-weight-body-body-2-regular: 400;
   --font-family-body-body-2-medium: "Nunito Sans";
-  --font-size-body-body-2-medium: 16pxpx;
+  --font-size-body-body-2-medium: 16px;
   --font-weight-body-body-2-medium: 500;
   --font-family-body-body-3-regular: "Nunito Sans";
-  --font-size-body-body-3-regular: 14pxpx;
+  --font-size-body-body-3-regular: 14px;
   --font-weight-body-body-3-regular: 400;
   --font-family-body-body-3-medium: "Nunito Sans";
-  --font-size-body-body-3-medium: 14pxpx;
+  --font-size-body-body-3-medium: 14px;
   --font-weight-body-body-3-medium: 500;
   --font-family-body-body-4-regular: "Nunito Sans";
-  --font-size-body-body-4-regular: 12pxpx;
+  --font-size-body-body-4-regular: 12px;
   --font-weight-body-body-4-regular: 400;
   --font-family-body-body-4-medium: "Nunito Sans";
-  --font-size-body-body-4-medium: 12pxpx;
+  --font-size-body-body-4-medium: 12px;
   --font-weight-body-body-4-medium: 500;
   --font-family-caption-caption-1-medium: "Nunito Sans";
-  --font-size-caption-caption-1-medium: 10pxpx;
+  --font-size-caption-caption-1-medium: 10px;
   --font-weight-caption-caption-1-medium: 500;
   --font-family-caption-caption-1-semi-bold: "Nunito Sans";
-  --font-size-caption-caption-1-semi-bold: 10pxpx;
+  --font-size-caption-caption-1-semi-bold: 10px;
   --font-weight-caption-caption-1-semi-bold: 600;
   --font-family-caption-caption-2-medium: "Nunito Sans";
-  --font-size-caption-caption-2-medium: 9pxpx;
+  --font-size-caption-caption-2-medium: 9px;
   --font-weight-caption-caption-2-medium: 500;
   --font-family-caption-caption-2-semi-bold: "Nunito Sans";
-  --font-size-caption-caption-2-semi-bold: 9pxpx;
+  --font-size-caption-caption-2-semi-bold: 9px;
   --font-weight-caption-caption-2-semi-bold: 600;
 
   /* Color Styles */
@@ -523,15 +313,15 @@ body {
   --white-bg: white;
 
   /* Typography Collection */
-  --weights-thin: 100px;
-  --weights-extralight: 200px;
-  --weights-light: 300px;
-  --weights-regular: 400px;
-  --weights-medium: 500px;
-  --weights-semibold: 600px;
-  --weights-bold: 700px;
-  --weights-extrabold: 800px;
-  --weights-black: 900px;
+  --weights-thin: 100;
+  --weights-extralight: 200;
+  --weights-light: 300;
+  --weights-regular: 400;
+  --weights-medium: 500;
+  --weights-semibold: 600;
+  --weights-bold: 700;
+  --weights-extrabold: 800;
+  --weights-black: 900;
   --title-title-1-fontsize: 72px;
   --title-title-1-lineheight: 88px;
   --title-title-1-letterspacing: -0.800000011920929px;
@@ -605,4 +395,284 @@ body {
   --body-body-4-fontfamily: "Nunito Sans";
   --caption-caption-1-fontfamily: "Nunito Sans";
   --caption-caption-2-fontfamily: "Nunito Sans";
+}
+
+/*global styles here */
+/* (use the stylesheet provided in the prompt, trimmed for brevity) */
+
+@font-face {
+    font-family: 'Bauhaus';
+    src: url('../font/BauhausRegular.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap; 
+}
+
+@import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@500;600;700&display=swap');
+
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background: linear-gradient(135deg,#f5f5f5 0%,#fff 100%);
+  min-height:100vh; 
+  display:flex; 
+  flex-direction:column; 
+}
+.auth-container { width:100%; max-width:900px; }
+.auth-card { background:#fff; border-radius:20px; box-shadow:0 10px 40px rgba(0,0,0,0.1); padding:60px 40px; position:relative; overflow:hidden; display:grid; gap:30px; }
+.logo { font-size:32px; font-weight:700; color:#FFA500; letter-spacing:-0.5px; text-align:center; margin-bottom:16px; }
+.auth-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:30px; position:relative; }
+.auth-header h2 { font-size:28px; font-weight:700; color:#1a1a1a; flex:1; text-align:center; }
+.back-button, .register-link { position:absolute; top:0; padding:6px 8px; text-decoration:none; color:#1a1a1a; }
+.register-link { right:0; color:#FFA500; font-weight:600; }
+.user-type-tabs { display:flex; gap:0; margin-bottom:30px; background:#f0f0f0; border-radius:50px; padding:4px; }
+.tab { flex:1; padding:12px 24px; text-align:center; text-decoration:none; color:#666; font-weight:600; border-radius:50px; font-size:14px; }
+.tab.active { background:#FFA500; color:#fff; }
+.alert { padding:12px 16px; border-radius:8px; margin-bottom:20px; font-size:14px; }
+.alert-error { background:#fee; color:#c33; border:1px solid #fcc; }
+.alert-success { background:#efe; color:#3c3; border:1px solid #cfc; }
+.auth-form { display:flex; flex-direction:column; gap:20px; }
+.form-group { display:flex; flex-direction:column; gap:8px; }
+.form-group label { font-size:14px; font-weight:600; color:#666; }
+.form-group input, .form-group textarea { padding:12px 16px; border:1px solid #ddd; border-radius:8px; font-size:14px; font-family:inherit; }
+.form-group input:focus, .form-group textarea:focus { outline:none; border-color:#FFA500; box-shadow:0 0 0 3px rgba(255,165,0,0.1); }
+.password-wrapper { position:relative; display:flex; align-items:center; }
+.password-wrapper input { flex:1; padding-right:40px; }
+.toggle-password { position:absolute; right:12px; background:none; border:none; cursor:pointer; padding:4px 8px; font-size:18px; }
+.forgot-password { align-self:flex-end; font-size:14px; color:#666; text-decoration:none; }
+.file-upload { position:relative; display:flex; align-items:center; gap:8px; padding:12px 16px; border:1px solid #ddd; border-radius:8px; background:#fafafa; cursor:pointer; }
+.file-upload input[type="file"] { display:none; }
+.file-name { flex:1; font-size:14px; color:#666; }
+/* .btn { padding:14px 24px; border:none; border-radius:50px; font-size:16px; font-weight:600; cursor:pointer; text-decoration:none; display:inline-block; text-align:center; }
+.btn-primary { background:#FFA500; color:#fff; } */
+.decorative-left, .decorative-right { position:absolute; width:200px; height:200px; border-radius:50%; opacity:0.05; pointer-events:none; }
+.decorative-left { top:-50px; left:-50px; background:#FFA500; }
+.decorative-right { bottom:-50px; right:-50px; background:#FFA500; }
+
+.home-container {flex-grow: 1;}
+/* responsive */
+@media (max-width:768px){ .auth-card{padding:40px 24px;} .logo{font-size:24px;} .auth-header h2{font-size:22px;} .auth-header{flex-direction:column; gap:16px;} }
+
+.main-content {
+    flex-grow: 1;
+}
+
+.site-footer {
+    width: 100%;
+    padding: 20px 0;
+    background-color: white;
+    border-top: 1px solid var(--gray-300);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.footer-content {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.footer-icon {
+    color: var(--gray-500);
+    flex-shrink: 0;
+}
+
+.copyright-text {
+    color: var(--gray-500);
+    font-family: 'Nunito Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 16px;
+    text-align: center;
+    margin: 0;
+}
+
+.main-header {
+    display: flex;
+    align-items: center;
+    height: 52px;
+    gap: 24px;
+    width: 100%;
+    padding: 16px 32px;
+    background-color: var(--white-bg);
+    border-bottom: 1px solid var(--gray-200);
+    box-sizing: border-box;
+}
+
+.logo {
+    color: var(--brand-color);
+    font-family: 'Bauhaus';
+    font-size: 36px;
+    font-weight: 400;
+    letter-spacing: 0.96px;
+    padding-top: 12px;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.search-bar {
+    flex: 1 1 0;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: 40px;
+    padding: 0 12px;
+    background-color: var(--white-bg);
+    border-radius: 12px;
+    border: 1px solid var(--neutral-400);
+}
+.search-icon {
+    color: var(--neutral-500);
+    flex-shrink: 0;
+}
+.search-bar input {
+    width: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--neutral-500);
+    font-family: 'Nunito Sans', sans-serif;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 22px;
+}
+.search-bar input::placeholder {
+    color: var(--neutral-500);
+}
+
+.filter-button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 235px;
+    height: 40px;
+    padding: 0 12px;
+    background: var(--white-bg);
+    border-radius: 12px;
+    border: 1px solid var(--neutral-400);
+    cursor: pointer;
+    font-family: 'Nunito Sans', sans-serif;
+    color: var(--neutral-500);
+    font-size: 16px;
+    line-height: 22px;
+}
+.filter-button:hover {
+    background-color: var(--gray-100, #f3f4f6);
+}
+.filter-icon {
+    color: var(--neutral-500);
+}
+
+.cart-icon {
+    color: #000;
+    flex-shrink: 0;
+}
+.separator {
+    width: 1px;
+    height: 30px;
+    background-color: var(--gray-200);
+}
+
+.auth-buttons {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+.btn {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100px;
+    height: 40px;
+    border-radius: 12px;
+    font-family: 'Nunito Sans', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    text-decoration: none;
+    text-align: center;
+    white-space: nowrap;
+    transition: background-color 0.2s, color 0.2s, transform 0.1s;
+}
+.btn:hover {
+    transform: scale(1.05);
+}
+.btn-outline {
+    background-color: var(--white-bg);
+    border: 1px solid var(--brand-color-darker);
+    color: var(--brand-color-darker);
+}
+.btn-primary {
+    background-color: var(--brand-color-darker);
+    border: 1px solid var(--brand-color-darker);
+    color: var(--white-text);
+}
+
+.balance-display-buyer,
+.balance-display-seller {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 190px;
+    height: 40px;
+    padding: 0 12px;
+    background: var(--white-bg);
+    border-radius: 12px;
+    border: 1px solid var(--neutral-400);
+    font-family: 'Nunito Sans', sans-serif;
+    color: var(--stone-500);
+    font-size: 16px;
+    white-space: nowrap;
+}
+.balance-display-buyer {
+    cursor: pointer;
+    &:hover {
+        background-color: var(--gray-100, #f3f4f6);
+    }
+}
+
+.user-profile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    cursor: pointer;
+    font-family: 'Nunito Sans', sans-serif;
+    padding: 4px 8px;
+    border-radius: 8px;
+    transition: background-color 0.2s ease;
+    color: var(--neutral-800, #262626); 
+}
+
+.user-profile:visited,
+.user-profile:active {
+    color: var(--neutral-800, #262626);
+}
+.user-profile:hover {
+    background-color: var(--gray-100, #f3f4f6);
+}
+
+.user-profile svg {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+}
+.user-name {
+    font-weight: var(--font-weight-caption-caption-1-semi-bold);
+    color: var(--neutral-800);
+}
+
+.product-grid-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 20px;
+    padding: 20px;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+.grid-title {
+    grid-column: 1 / -1;
+    font-family: 'Nunito Sans', sans-serif;
+    border-bottom: 1px solid var(--gray-300, #D1D5DB);
+    padding-bottom: 10px;
+    color: var(--gray-700, #374151);
 }
