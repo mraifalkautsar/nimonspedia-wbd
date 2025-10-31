@@ -1,3 +1,6 @@
+<script src="/assets/js/xhttp.js"></script>
+<script src="/assets/js/register.js"></script>
+<script src="/assets/js/utils.js"></script>
 <script src="/assets/js/script.js"></script>
     </main>
     <footer class="site-footer">
