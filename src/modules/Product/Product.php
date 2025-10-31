@@ -16,6 +16,7 @@ class Product
     public string $created_at;
     public string $updated_at;
     public ?string $deleted_at;
+    public ?string $store_name = null;
 
     public function __construct(array $data)
     {
@@ -119,7 +120,7 @@ class Product
         $countStmt->execute($params);
         $total = (int) $countStmt->fetchColumn();
 
-        $sql .= " ORDER BY p.updated_at DESC LIMIT :limit OFFSET :offset";
+        $sql .= " ORDER BY p.product_id ASC LIMIT :limit OFFSET :offset";
         $params[":limit"] = $limit;
         $params[":offset"] = $offset;
 
@@ -129,7 +130,9 @@ class Product
 
         $products = [];
         foreach ($productsData as $data) {
-            $products[] = ["product" => new self($data), "store_name" => $data["store_name"]];
+            $product = new self($data);
+            $product->store_name = $data["store_name"];
+            $products[] = $product;
         }
 
         return [
