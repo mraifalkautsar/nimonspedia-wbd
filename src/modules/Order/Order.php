@@ -86,4 +86,210 @@ class Order
 
         return $data ? new self($data) : null;
     }
+
+    public static function getBuyerOrders(
+        int $buyerId,
+        ?string $status = null,
+        ?int $limit = null,
+        ?int $offset = null,
+        string $sort = "date_desc",
+        ?string $dateFrom = null,
+        ?string $dateTo = null,
+    ): array {
+        $pdo = Database::getInstance();
+
+        $sql = "SELECT o.*, s.store_name, u_seller.name as seller_name, u_seller.email as seller_email
+                FROM orders o
+                JOIN stores s ON o.store_id = s.store_id
+                JOIN users u_seller ON s.user_id = u_seller.user_id
+                WHERE o.buyer_id = :buyer_id";
+
+        $params = ["buyer_id" => $buyerId];
+
+        if ($status && $status !== "all") {
+            $sql .= " AND o.status = :status";
+            $params["status"] = $status;
+        }
+
+        if ($dateFrom) {
+            $sql .= " AND DATE(o.created_at) >= :date_from";
+            $params["date_from"] = $dateFrom;
+        }
+
+        if ($dateTo) {
+            $sql .= " AND DATE(o.created_at) <= :date_to";
+            $params["date_to"] = $dateTo;
+        }
+
+        switch ($sort) {
+            case "date_asc":
+                $sql .= " ORDER BY o.created_at ASC";
+                break;
+            case "date_desc":
+            default:
+                $sql .= " ORDER BY o.created_at DESC";
+                break;
+        }
+
+        if ($limit) {
+            $sql .= " LIMIT :limit";
+            $params["limit"] = $limit;
+        }
+
+        if ($offset) {
+            $sql .= " OFFSET :offset";
+            $params["offset"] = $offset;
+        }
+
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+
+        $orders = [];
+        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            $orders[] = $row;
+        }
+
+        return $orders;
+    }
+
+    public static function getOrderDetail(int $orderId, int $buyerId): ?array
+    {
+        $pdo = Database::getInstance();
+        $stmt = $pdo->prepare(
+            "SELECT o.*, s.store_name, s.store_logo_path,
+                    u_seller.name as seller_name, u_seller.email as seller_email,
+                    u_buyer.name as buyer_name, u_buyer.email as buyer_email
+                FROM orders o
+                JOIN stores s ON o.store_id = s.store_id
+                JOIN users u_seller ON s.user_id = u_seller.user_id
+                JOIN users u_buyer ON o.buyer_id = u_buyer.user_id
+                WHERE o.order_id = :order_id AND o.buyer_id = :buyer_id",
+        );
+        $stmt->execute(["order_id" => $orderId, "buyer_id" => $buyerId]);
+
+        $order = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $order ?: null;
+    }
+
+    public static function updateOrderStatus(
+        int $orderId,
+        string $status,
+        ?string $reason = null,
+    ): bool {
+        $pdo = Database::getInstance();
+
+        $sql = "UPDATE orders SET status = :status";
+        $params = ["status" => $status, "order_id" => $orderId];
+
+        if ($reason) {
+            $sql .= ", reject_reason = :reject_reason";
+            $params["reject_reason"] = $reason;
+        }
+
+        if ($status === "approved") {
+            $sql .= ", confirmed_at = NOW()";
+        } elseif ($status === "received") {
+            $sql .= ", received_at = NOW()";
+        }
+
+        $sql .= " WHERE order_id = :order_id";
+
+        $stmt = $pdo->prepare($sql);
+        return $stmt->execute($params);
+    }
+
+    public static function confirmOrderReceived(
+        int $orderId,
+        int $buyerId,
+    ): bool {
+        $order = self::findById($orderId);
+        if (!$order || $order->buyer_id !== $buyerId) {
+            return false;
+        }
+
+        if ($order->status !== "on_delivery") {
+            return false;
+        }
+
+        if (
+            $order->delivery_time &&
+            strtotime($order->delivery_time) <= time()
+        ) {
+            return self::updateOrderStatus($orderId, "received");
+        }
+
+        return false;
+    }
+
+    public static function checkAutoConfirmEligibility(int $orderId): bool
+    {
+        $order = self::findById($orderId);
+        if (!$order) {
+            return false;
+        }
+
+        return $order->status === "on_delivery" &&
+            $order->delivery_time &&
+            strtotime($order->delivery_time) <= time();
+    }
+
+    public static function getRejectedOrders(int $buyerId): array
+    {
+        $pdo = Database::getInstance();
+        $stmt = $pdo->prepare(
+            "SELECT o.*, s.store_name, s.store_logo_path,
+                    u_seller.name as seller_name, u_seller.email as seller_email
+                FROM orders o
+                JOIN stores s ON o.store_id = s.store_id
+                JOIN users u_seller ON s.user_id = u_seller.user_id
+                WHERE o.buyer_id = :buyer_id AND o.status = 'rejected'
+                ORDER BY o.created_at DESC",
+        );
+        $stmt->execute(["buyer_id" => $buyerId]);
+
+        $orders = [];
+        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            $orders[] = $row;
+        }
+
+        return $orders;
+    }
+
+    public static function calculateRefundAmount(int $orderId): int
+    {
+        $order = self::findById($orderId);
+        if (!$order || $order->status !== "rejected") {
+            return 0;
+        }
+
+        return $order->total_price;
+    }
+
+    public static function processRefund(int $orderId): bool
+    {
+        $pdo = Database::getInstance();
+        $pdo->beginTransaction();
+
+        $order = self::findById($orderId);
+        if (!$order || $order->status !== "rejected") {
+            $pdo->rollBack();
+            return false;
+        }
+
+        $stmt = $pdo->prepare(
+            "UPDATE users SET balance = balance + :refund_amount WHERE user_id = :buyer_id",
+        );
+        $refundResult = $stmt->execute([
+            "refund_amount" => $order->total_price,
+            "buyer_id" => $order->buyer_id,
+        ]);
+
+        if (!$refundResult) {
+            $pdo->rollBack();
+            return false;
+        }
+
+        $pdo->commit();
+        return true;
+    }
 }
