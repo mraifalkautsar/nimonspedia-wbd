@@ -79,13 +79,25 @@ CREATE TABLE order_items (
     subtotal BIGINT NOT NULL
 );
 
--- seed categorie
+-- seed categories
 INSERT INTO categories (name) VALUES
-('Elektronik'),
-('Fashion Pria'),
-('Fashion Wanita'),
-('Handphone & Tablet'),
-('Olahraga'),
-('Otomotif'),
-('Buku'),
-('Komputer & Laptop');
+('Amazon Fashion'),
+('Appliances'),
+('Baby Fashion'),
+('Backpacks'),
+('Car Electronics'),
+('Casual Shoes'),
+('Clothing'),
+('Conditioners'),
+('Cycling'),
+('Diet and Nutrition'),
+('Dog Supplies'),
+('Electronics'),
+('Home and Kitchen'),
+('Make-up'),
+('Pet Supplies'),
+('Shirts'),
+('Shoes'),
+('Sportswear'),
+('Televisions'),
+('Toys and Games');
