@@ -1,25 +1,9 @@
 .catalog {
     display: grid;
-    /* * PERBAIKAN 1:
-     * Mengganti grid kolom tetap (5 x 200px) menjadi grid responsif otomatis.
-     * 'auto-fit' akan membuat kolom baru secara otomatis saat ada ruang.
-     * 'minmax(200px, 1fr)' berarti setiap kolom minimal 200px, 
-     * dan 1fr akan membiarkannya membesar untuk mengisi ruang sisa.
-    */
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
     gap: 24px;
-    
-    /*
-     * PERBAIKAN 2:
-     * Menyamakan lebar dan posisi catalog dengan carousel.
-     * 'max-width: 80%' akan membuatnya sama lebar dengan carousel.
-     * 'margin: 24px auto' akan memberinya jarak atas 24px (sama seperti carousel)
-     * dan memposisikannya di tengah (auto).
-    */
     max-width: 80%;
-    margin: 24px auto;
-    
-    /* 'justify-content: center;' dihapus karena tidak lagi diperlukan */
+    margin: 24px auto;    
 }
 .product-card-link {
     text-decoration: none;

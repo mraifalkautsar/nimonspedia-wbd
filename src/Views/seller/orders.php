@@ -21,6 +21,9 @@
                 <a href="/seller/dashboard">Dashboard</a>
                 <a href="/seller/products">Products</a>
                 <a href="/seller/orders" class="active">Orders</a> </nav>
+            <div class="sidebar-footer">
+                <a href="/logout">Logout</a>
+            </div>
         </div>
         
         <div class="main-content">
@@ -98,7 +101,6 @@
         let currentStatus = '';
         let currentSearch = '';
 
-        // --- Helpers ---
         function showAlert(message, type='error') {
             alertBox.textContent = message;
             alertBox.className = (type === 'success' ? 'alert-success' : 'alert-error');
@@ -127,7 +129,6 @@
             })[s]);
         }
         
-        // --- Fungsi Utama ---
 
         async function loadOrders(page = 1, status = '', search = '') {
             table.style.display = 'none';
@@ -305,7 +306,7 @@
                 }
                 
                 showAlert(json.message, 'success');
-                loadOrders(currentPage, currentStatus, currentSearch); // Muat ulang daftar
+                loadOrders(currentPage, currentStatus, currentSearch); 
                 
             } catch (err) {
                 showAlert(err.message, 'error');
@@ -316,5 +317,3 @@
     </script>
 </body>
 </html>
-
-<?php require_once __DIR__ . "/../layouts/_footer.php"; ?>
