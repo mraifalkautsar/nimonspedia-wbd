@@ -119,17 +119,21 @@ $categories = $categories_query->fetchAll(PDO::FETCH_ASSOC);
                         </div>
 
                         <div class="form-group">
-                            <label for="category_id">
+                            <label class="form-label">
                                 Kategori <span class="required">*</span>
                             </label>
-                            <select id="category_id" name="category_id" class="form-control" required>
-                                <option value="">-- Pilih Kategori --</option>
-                                <?php foreach ($categories as $cat): ?>
-                                    <option value="<?= htmlspecialchars($cat['category_id']) ?>">
-                                        <?= htmlspecialchars($cat['name']) ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
+                            <div class="checkbox-group" style="max-height: 200px; overflow-y: auto; border: 1px solid #ddd; padding: 10px; border-radius: 8px;">
+                                <?php if (isset($categories)): ?>
+                                    <?php foreach ($categories as $cat): ?>
+                                        <label style="display: block; margin-bottom: 5px;">
+                                            <input type="checkbox" name="category_ids[]" value="<?= htmlspecialchars($cat['category_id']) ?>">
+                                            <?= htmlspecialchars($cat['name']) ?>
+                                        </label>
+                                    <?php endforeach; ?>
+                                <?php else: ?>
+                                    <p>Tidak ada kategori ditemukan.</p>
+                                <?php endif; ?>
+                            </div>
                         </div>
 
                         <div class="form-group">

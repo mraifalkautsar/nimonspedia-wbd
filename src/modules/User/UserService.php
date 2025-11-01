@@ -166,13 +166,7 @@ class UserService
 
             $logoPath = null;
             if ($file && isset($file['tmp_name']) && is_uploaded_file($file['tmp_name'])) {
-                try {
-                    $logoPath = $this->saveUploadedFile($file);
-                } catch (Exception $e) {
-                    $errors['logo'] = $e->getMessage();
-                    $this->pdo->rollBack();
-                    return ['success' => false, 'errors' => $errors];
-                }
+                $logoPath = $this->saveUploadedFile($file);
             }
 
             $allowed = '<p><br><strong><em><ul><li><ol>';
@@ -269,6 +263,6 @@ class UserService
         @chmod($path, 0644);
 
         // return web-accessible path (ensure uploads dir is served at /uploads/images)
-        return 'public/uploads/images' . $filename;
+        return '/uploads/' . $filename;
     }
 }
