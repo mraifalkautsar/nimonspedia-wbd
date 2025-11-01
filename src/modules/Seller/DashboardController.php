@@ -1,27 +1,39 @@
 <?php
 namespace Modules\Seller;
+use Modules\Seller\DashboardModel;
 use PDO;
 
 class DashboardController {
-
-    public function showDashboardPage() {
-        
+    private function checkSellerSession(PDO $pdo): ?int {
         if (session_status() !== PHP_SESSION_ACTIVE) {
             session_start();
         }
 
-        $pdo = \Core\Database::getInstance();
-        
-        if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'SELLER') {
+        if (!isset($_SESSION['user']['user_id']) || !isset($_SESSION['user']['role']) || $_SESSION['user']['role'] !== 'SELLER') {
             header('Location: /login');
             exit;
         }
 
         if (!isset($_SESSION['store_id'])) {
-            die('Store ID tidak tersedia. Silakan hubungi administrator.');
-        }
+            $stmt = $pdo->prepare("SELECT store_id FROM stores WHERE user_id = ?");
+            $stmt->execute([$_SESSION['user']['user_id']]);
+            $store = $stmt->fetch(\PDO::FETCH_ASSOC);
 
-        $store_id = (int) $_SESSION['store_id'];
+            if ($store) {
+                $_SESSION['store_id'] = $store['store_id'];
+            } else {
+                die('Akun seller Anda tidak terasosiasi dengan toko. Hubungi administrator.');
+            }
+        }
+        
+        return (int) $_SESSION['store_id'];
+    }
+
+    public function showDashboardPage() {   
+
+        $pdo = \Core\Database::getInstance();
+        
+        $store_id = $this->checkSellerSession($pdo);
 
         $model = new DashboardModel();
         $stats = $model->getStoreStats($store_id);
@@ -36,27 +48,10 @@ class DashboardController {
      */
     public function handleGetStats() {
         $pdo = \Core\Database::getInstance();
+        $store_id = $this->checkSellerSession($pdo);
         header('Content-Type: application/json');
-
+        
         try {
-            if (session_status() !== PHP_SESSION_ACTIVE) {
-                session_start();
-            }
-
-            if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'SELLER') {
-                http_response_code(403);
-                echo json_encode(['status' => 'error', 'message' => 'Anda tidak memiliki akses']);
-                return;
-            }
-
-            if (!isset($_SESSION['store_id'])) {
-                http_response_code(400);
-                echo json_encode(['status' => 'error', 'message' => 'Store ID tidak tersedia']);
-                return;
-            }
-
-            $store_id = (int) $_SESSION['store_id'];
-
             $model = new DashboardModel();
             $stats = $model->getStoreStats($store_id);
 
@@ -81,84 +76,96 @@ class DashboardController {
      */
     public function handleUpdateStore() {
         $pdo = \Core\Database::getInstance();
+        $store_id = $this->checkSellerSession($pdo);
         header('Content-Type: application/json');
 
         try {
-            if (session_status() !== PHP_SESSION_ACTIVE) {
-                session_start();
-            }
-
-            if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'SELLER') {
-                http_response_code(403);
-                echo json_encode(['status' => 'error', 'message' => 'Anda tidak memiliki akses']);
-                return;
-            }
-
-            if (!isset($_SESSION['store_id'])) {
-                http_response_code(400);
-                echo json_encode(['status' => 'error', 'message' => 'Store ID tidak tersedia']);
-                return;
-            }
-
-            $store_id = (int) $_SESSION['store_id'];
-
-            // Ambil data dari POST
             $data = [];
 
             if (isset($_POST['store_name'])) {
-                $name = trim($_POST['store_name']);
-                if (empty($name) || strlen($name) > 100) {
-                    http_response_code(400);
-                    echo json_encode(['status' => 'error', 'message' => 'Nama toko tidak valid (max 100 karakter)']);
-                    return;
-                }
-                $data['store_name'] = $name;
+                $data['store_name'] = trim($_POST['store_name']);
             }
 
             if (isset($_POST['store_description'])) {
                 $data['store_description'] = trim($_POST['store_description']);
             }
 
-            // Upload logo jika ada
             if (isset($_FILES['store_logo']) && $_FILES['store_logo']['error'] !== UPLOAD_ERR_NO_FILE) {
                 $file = $_FILES['store_logo'];
-                
-                $allowed_types = ['image/jpeg', 'image/png', 'image/webp'];
+
+                $allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+                $maxSize = 2 * 1024 * 1024; // 2MB
+
                 if ($file['error'] !== UPLOAD_ERR_OK) {
                     http_response_code(400);
                     echo json_encode(['status' => 'error', 'message' => 'Terjadi masalah saat upload file']);
                     return;
                 }
-                if ($file['size'] > 2 * 1024 * 1024) {
-                    http_response_code(400);
-                    echo json_encode(['status' => 'error', 'message' => 'Ukuran file maksimal 2MB']);
-                    return;
-                }
-                if (!in_array($file['type'], $allowed_types)) {
+
+                if (!in_array($file['type'], $allowedTypes)) {
                     http_response_code(400);
                     echo json_encode(['status' => 'error', 'message' => 'Tipe file harus jpg, png, atau webp']);
                     return;
                 }
 
-                $target_dir = realpath(__DIR__ . '/../../../public') . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR;
-                if ($target_dir === false) {
-                    $target_dir = __DIR__ . '/../../../public/uploads/';
-                }
-                if (!is_dir($target_dir)) {
-                    mkdir($target_dir, 0755, true);
-                }
-
-                $ext = pathinfo($file['name'], PATHINFO_EXTENSION);
-                $file_name = uniqid('store_', true) . '.' . $ext;
-                $target_file = rtrim($target_dir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $file_name;
-
-                if (!move_uploaded_file($file['tmp_name'], $target_file)) {
-                    http_response_code(500);
-                    echo json_encode(['status' => 'error', 'message' => 'Gagal upload file']);
+                if ($file['size'] > $maxSize) {
+                    http_response_code(400);
+                    echo json_encode(['status' => 'error', 'message' => 'Ukuran file maksimal 2MB']);
                     return;
                 }
 
-                $data['store_logo_path'] = '/uploads/' . $file_name;
+                $candidates = [];
+                if (!empty($_SERVER['DOCUMENT_ROOT'])) {
+                    $candidates[] = rtrim($_SERVER['DOCUMENT_ROOT'], DIRECTORY_SEPARATOR);
+                }
+                $candidates[] = realpath(__DIR__ . '/../../../public') ?: (__DIR__ . '/../../../public');
+                $candidates[] = dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'public';
+
+                $uploadDir = null;
+                foreach ($candidates as $base) {
+                    $candidate = rtrim($base, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'stores';
+                    if (is_dir($candidate) || @mkdir($candidate, 0755, true)) {
+                        $uploadDir = $candidate;
+                        break;
+                    }
+                }
+
+                if ($uploadDir === null) {
+                    $tmp = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'stores';
+                    if (!is_dir($tmp) && !@mkdir($tmp, 0755, true)) {
+                        http_response_code(500);
+                        $err = error_get_last();
+                        echo json_encode(['status' => 'error', 'message' => 'Gagal membuat direktori upload. ' . ($err['message'] ?? '')]);
+                        return;
+                    }
+                    $uploadDir = $tmp;
+                }
+
+                if (!is_writable($uploadDir)) {
+                    http_response_code(500);
+                    echo json_encode(['status' => 'error', 'message' => 'Direktori upload tidak dapat ditulis oleh web server: ' . $uploadDir]);
+                    return;
+                }
+
+                $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+                $filename = 'store_' . $store_id . '_' . time() . '.' . $extension; 
+                $fullPath = rtrim($uploadDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $filename;
+                $logoPath = (strpos($uploadDir, DIRECTORY_SEPARATOR . 'public' . DIRECTORY_SEPARATOR) !== false)
+                    ? '/uploads/stores/' . $filename
+                    : null;
+
+                if (!move_uploaded_file($file['tmp_name'], $fullPath)) {
+                    http_response_code(500);
+                    $err = error_get_last();
+                    echo json_encode(['status' => 'error', 'message' => 'Gagal upload file. ' . ($err['message'] ?? '')]);
+                    return;
+                }
+
+                if ($logoPath !== null) {
+                    $data['store_logo_path'] = $logoPath;
+                } else {
+                    $data['store_logo_path'] = $fullPath;
+                }
             }
 
             if (empty($data)) {

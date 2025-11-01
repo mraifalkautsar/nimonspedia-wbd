@@ -10,7 +10,7 @@ services:
     volumes:
       - ./:/var/www/html:delegated
       - ./config/nginx.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./uploads:/var/www/html/public/uploads:rw
+      - ./public/uploads:/var/www/html/public/uploads:rw
     depends_on:
       - php
 
