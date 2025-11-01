@@ -1,0 +1,355 @@
+.catalog {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 24px;
+    max-width: 80%;
+    margin: 24px auto;    
+}
+.product-card-link {
+    text-decoration: none;
+}
+
+.product-card {
+    width: 200px;
+    height: 305px;
+    background: #fff;
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    box-shadow: none;
+    transition: transform 0.2s ease, opacity 0.3s ease-out;
+}
+.product-card-link:hover .product-card {
+    transform: translateY(-4px);
+}
+
+.product-image {
+    width: 180px;
+    height: 180px;
+    margin-top: 10px;
+    overflow: hidden;
+    border-radius: 10px;
+}
+
+.product-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.product-info {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    width: 100%; 
+}
+
+.product-name {
+    color: black;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 18px;    
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 100%;
+}
+
+.product-price {
+    color: black;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 20px;
+}
+
+.product-store {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: #374151;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.store-icon {
+    width: 24px;
+    height: 24px;
+    position: relative;
+}
+
+.out-of-stock img {
+    opacity: 0.4;
+}
+
+.out-of-stock .overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(243, 244, 246, 0.7);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.sold-out-label {
+    background: #1F2937;
+    color: white;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 28px;
+    border-radius: 12px;
+    padding: 8px 16px;
+}
+
+.product-card--loading {
+    background: #fff;
+    box-shadow: 1px 1px 2px 0.5px rgba(0,0,0,0.25);
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.product-card__image-skeleton {
+    width: 180px;
+    height: 180px;
+    margin-top: 10px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: linear-gradient(90deg, #fff 0%, #F3F4F6 100%);
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.product-card__info-skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px;
+}
+
+.skeleton-line {
+    height: 18px;
+    border-radius: 12px;
+    background: linear-gradient(90deg, #fff 0%, #E5E7EB 100%);
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.skeleton-bar.green {
+    width: 190px;
+    background: #BBF7D0;
+}
+
+.skeleton-bar.red {
+    width: 110px;
+    background: #FECACA;
+}
+
+.skeleton-bar.gray {
+    width: 80%;
+    background: #e5e7eb;
+}
+
+.carousel {
+    position: relative;
+    max-width: 80%;
+    margin: 24px auto;
+    overflow: hidden;
+    border-radius: 16px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    align-items: center;
+}
+
+.carousel-slide {
+    display: none;
+    width: 100%;
+    transition: opacity 0.5s ease-in-out;
+    align-items: center;
+}
+
+.carousel-slide.active {
+    display: block;
+}
+
+.carousel img {
+    width: 100%;
+    height: auto;
+    border-radius: 16px;
+    align-items: center;
+}
+
+.carousel-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background-color: rgba(255,255,255,0.8);
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    padding: 10px;
+    font-size: 18px;
+    transition: background 0.3s;
+    width: 40px; /* Fixed width */
+    height: 40px; /* Fixed height, same as width */
+    display: flex; /* Use flexbox to center content */
+    justify-content: center; /* Center horizontally */
+    align-items: center; /* Center vertically */
+}
+
+.carousel-btn:hover {
+    background-color: rgba(255,255,255,1);
+}
+
+.carousel-btn.prev {
+    left: 10px;
+}
+
+.carousel-btn.next {
+    right: 10px;
+}
+
+.carousel-dots {
+    text-align: center;
+    position: absolute;
+    bottom: 10px;
+    width: 100%;
+}
+
+.carousel-dots .dot {
+    height: 10px;
+    width: 10px;
+    margin: 0 4px;
+    background-color: #bbb;
+    border-radius: 50%;
+    display: inline-block;
+    transition: background-color 0.3s;
+    cursor: pointer;
+}
+
+.carousel-dots .dot.active {
+    background-color: #333;
+}
+
+/* Responsif */
+@media (max-width: 768px) {
+    .dot {
+        width: 8px;
+        height: 8px;
+    }
+}
+
+.skeleton-line-title {
+    width: 80%;
+}
+
+.skeleton-line-price {
+    width: 50%;
+}
+
+.skeleton-line-store {
+    width: 60%;
+}
+
+@keyframes pulse {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.5;
+    }
+}
+
+.product-card--loading {
+    width: 200px;
+    height: 305px;
+    border-radius: 16px;
+    background: #fff;
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    animation: pulse 1.6s ease-in-out infinite;
+}
+
+.product-card__image-skeleton {
+    width: 100%;
+    height: 200px;
+    background: linear-gradient(90deg, #f9fafb 0%, #e5e7eb 50%, #f9fafb 100%);
+    background-size: 200% 100%;
+    border-bottom: 1px solid #f3f4f6;
+    animation: shimmer 1.5s infinite;
+}
+
+.product-card__info-skeleton {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 16px;
+    width: 100%;
+}
+
+.skeleton-bar {
+    height: 20px;
+    border-radius: 12px;
+    animation: shimmer 1.5s infinite;
+}
+
+.skeleton-bar.green {
+    width: 90%;
+    background: #bbf7d0;
+}
+
+.skeleton-bar.red {
+    width: 55%;
+    background: #fecaca;
+}
+
+.skeleton-bar.gray {
+    width: 80%;
+    background: #e5e7eb;
+}
+
+@keyframes shimmer {
+    0% {
+        background-position: -200% 0;
+    }
+    100% {
+        background-position: 200% 0;
+    }
+}
+
+@keyframes pulse {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.7;
+    }
+}
+
+.product-card--hidden {
+    opacity: 0;
+    transform: translateY(10px);
+}
+
+/* State akhir kartu baru (saat sudah terlihat) */
+.product-card--visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Hover untuk kartu yang sudah terlihat */
+.product-card-link:hover .product-card--visible {
+    transform: translateY(-4px);
+}
+/* --- SELESAI PENAMBAHAN --- */
+
+
+.product-image {
+    width: 180px;
+}
