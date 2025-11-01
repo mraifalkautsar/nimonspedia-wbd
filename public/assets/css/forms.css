@@ -63,13 +63,13 @@ textarea.form-control {
 }
 
 .form-control::placeholder {
-    color: var(--neutral-400); /* Lighter color for reduced opacity */
-    opacity: 1; /* Ensure opacity is not inherited as lower */
+    color: var(--neutral-400); 
+    opacity: 1; 
 }
 
 .form-control::placeholder {
-    color: var(--neutral-400); /* Lighter color for reduced opacity */
-    opacity: 1; /* Ensure opacity is not inherited as lower */
+    color: var(--neutral-400);
+    opacity: 1; 
 }
 
 .file-input-wrapper {

@@ -109,15 +109,37 @@
         }
 
         function formatPrice(value) {
+            const numericValue = Number(value); 
+            
+            if (isNaN(numericValue)) {
+                return 'Rp 0';
+            }
+            
             try {
-                return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
-            } catch (e) { return 'Rp ' + (value || 0).toString(); }
+                return new Intl.NumberFormat('id-ID', { 
+                    style: 'currency', 
+                    currency: 'IDR', 
+                    maximumFractionDigits: 0 
+                }).format(numericValue);
+            } catch (e) { 
+                return 'Rp ' + numericValue; 
+            }
         }
 
         function formatDate(dateString) {
             try {
                 const date = new Date(dateString);
                 return date.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+            } catch (e) { return dateString; }
+        }
+
+        function formatTimestamp(dateString) {
+            try {
+                const date = new Date(dateString);
+                return date.toLocaleDateString('id-ID', { 
+                    day: '2-digit', month: 'short', year: 'numeric', 
+                    hour: '2-digit', minute: '2-digit' 
+                });
             } catch (e) { return dateString; }
         }
 
@@ -249,11 +271,11 @@
             tableBody.querySelectorAll('.btn-view').forEach(btn => {
                 btn.addEventListener('click', (e) => {
                     const id = e.target.dataset.id;
-                    showAlert(`Menampilkan detail untuk order #${id} (fitur belum dibuat)`, 'success');
-                    // window.location.href = `/seller/order/detail/${id}`;
+                    const row = e.target.closest('tr');
+                    handleDetailClick(id, row);
                 });
             });
-            
+
             tableBody.querySelectorAll('.btn-approve').forEach(btn => {
                 btn.addEventListener('click', (e) => {
                     const id = e.target.dataset.id;
@@ -262,7 +284,7 @@
                     }
                 });
             });
-            
+
             tableBody.querySelectorAll('.btn-reject').forEach(btn => {
                 btn.addEventListener('click', (e) => {
                     const id = e.target.dataset.id;
@@ -274,7 +296,7 @@
                     }
                 });
             });
-            
+
             tableBody.querySelectorAll('.btn-delivery').forEach(btn => {
                 btn.addEventListener('click', (e) => {
                     const id = e.target.dataset.id;
@@ -284,6 +306,151 @@
                     }
                 });
             });
+        }
+
+        async function handleDetailClick(orderId, clickedRow) {
+            const detailRowId = `detail-${orderId}`;
+            const existingDetailRow = document.getElementById(detailRowId);
+
+            if (existingDetailRow) {
+                existingDetailRow.remove();
+                clickedRow.classList.remove('is-open');
+                return;
+            }
+
+            tableBody.querySelectorAll('.order-detail-row').forEach(row => row.remove());
+            tableBody.querySelectorAll('tr.is-open').forEach(row => row.classList.remove('is-open'));
+
+            clickedRow.classList.add('is-open');
+
+            const newRow = document.createElement('tr');
+            newRow.id = detailRowId;
+            newRow.className = 'order-detail-row';
+
+            const newCell = document.createElement('td');
+            newCell.colSpan = 6; 
+            newCell.innerHTML = `<div class="order-detail-content" style="text-align: center;">Memuat detail...</div>`;
+            newRow.appendChild(newCell);
+
+            clickedRow.after(newRow);
+
+            try {
+                const res = await fetch(`/api/seller/order/${orderId}`, { credentials: 'same-origin' });
+                const json = await res.json();
+
+                if (!res.ok || json.status !== 'success') {
+                    throw new Error(json.message || 'Gagal memuat detail');
+                }
+
+                const detailHtml = renderDetailHtml(json.data);
+                newCell.innerHTML = detailHtml;
+
+            } catch (err) {
+                newCell.innerHTML = `<div class="order-detail-content" style="text-align: center; color: red;">${escapeHtml(err.message)}</div>`;
+                clickedRow.classList.remove('is-open'); 
+            }
+        }
+
+        function renderDetailHtml(data) {
+            const { order, items } = data;
+            const statusText = order.status.replace('_', ' ');
+
+            let deliveryTimeHtml = order.delivery_time ? `
+                <li>
+                    <span>Waktu Pengiriman:</span>
+                    <strong>${formatTimestamp(order.delivery_time)}</strong>
+                </li>` : '';
+                
+            let rejectReasonHtml = order.reject_reason ? `
+                <li class="reason-reject">
+                    <span>Alasan Ditolak:</span>
+                    <strong>${escapeHtml(order.reject_reason)}</strong>
+                </li>` : '';
+
+            return `
+            <div class="order-detail-content">
+                
+                <div class="detail-grid">
+                    <div class="detail-card">
+                        <h3>Ringkasan Pesanan</h3>
+                        <ul class="info-list">
+                            <li>
+                                <span>ID Pesanan:</span>
+                                <strong>#${escapeHtml(order.order_id)}</strong>
+                            </li>
+                            <li>
+                                <span>Tanggal Pesan:</span>
+                                <strong>${formatTimestamp(order.created_at)}</strong>
+                            </li>
+                            <li>
+                                <span>Status:</span>
+                                <span class="status-badge status-${order.status}">${escapeHtml(statusText)}</span>
+                            </li>
+                            <li>
+                                <span>Total Pembayaran:</span>
+                                <strong>${formatPrice(order.total_price)}</strong>
+                            </li>
+                            ${deliveryTimeHtml}
+                            ${rejectReasonHtml}
+                        </ul>
+                    </div>
+                    
+                    <div class="detail-card">
+                        <h3>Informasi Pembeli</h3>
+                        <ul class="info-list">
+                            <li>
+                                <span>Nama:</span>
+                                <strong>${escapeHtml(order.buyer_name)}</strong>
+                            </li>
+                            <li>
+                                <span>Email:</span>
+                                <strong>${escapeHtml(order.buyer_email)}</strong>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="orders-table-container" style="margin-top: 20px;">
+                    <h3 class="detail-section-header">Rincian Produk</h3>
+                    ${renderItemsTable(items)}
+                </div>
+
+            </div>
+            `;
+        }
+
+        function renderItemsTable(items) {
+            if (items.length === 0) {
+                return '<p>Tidak ada item dalam pesanan ini.</p>';
+            }
+
+            let rows = items.map(item => `
+                <tr>
+                    <td class="item-img">
+                        <img src="${escapeHtml(item.main_image_path || '/assets/images/placeholder.png')}" alt="${escapeHtml(item.product_name)}">
+                    </td>
+                    <td class="item-name">${escapeHtml(item.product_name)}</td>
+                    <td>${formatPrice(item.price_at_purchase)}</td>
+                    <td>${escapeHtml(item.quantity)}</td>
+                    <td>${formatPrice(item.price_at_purchase * item.quantity)}</td>
+                </tr>
+            `).join('');
+
+            return `
+            <table class="items-table">
+                <thead>
+                    <tr>
+                        <th colspan="2">Produk</th>
+                        <th>Harga Satuan</th>
+                        <th>Kuantitas</th>
+                        <th>Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${rows}
+                </tbody>
+            </table>
+            `;
         }
         
         async function handleOrderAction(id, action, data) {

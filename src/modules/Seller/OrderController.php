@@ -37,7 +37,6 @@ class OrderController {
         $pdo = \Core\Database::getInstance();
         try {
             $store_id = $this->checkSellerSession($pdo);
-            // Ambil parameter dari query string
             $status = isset($_GET['status']) ? trim($_GET['status']) : null;
             $search = isset($_GET['search']) ? trim($_GET['search']) : null;
             $page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
@@ -237,14 +236,12 @@ class OrderController {
                 $delivery_time = $datetime->format('Y-m-d') . ' 23:59:59';
             }
 
-            // Validasi delivery_time tidak di masa lalu
             if ($datetime < new \DateTime()) {
                 http_response_code(400);
                 echo json_encode(['status' => 'error', 'message' => 'Waktu pengiriman tidak boleh di masa lalu']);
                 return;
             }
 
-            // Panggil model
             $model = new OrderModel();
             $success = $model->setOrderDelivery($order_id, $store_id, $delivery_time);
 
@@ -280,6 +277,22 @@ class OrderController {
         $this->checkSellerSession($pdo);
 
         require_once __DIR__ . '/../../Views/seller/orders.php';
+    }
+
+    public function showOrderDetailPage($order_id) {
+        $pdo = \Core\Database::getInstance();
+        $this->checkSellerSession($pdo);
+
+        $order_id = (int) $order_id;
+        if ($order_id <= 0) {
+            die('Invalid Order ID');
+        }
+
+        $view_data = [
+            'order_id' => $order_id
+        ];
+
+        require_once __DIR__ . '/../../Views/seller/order-detail.php';
     }
 }
 ?>

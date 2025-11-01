@@ -338,7 +338,6 @@ class ProductController {
                 throw new \Exception('Tipe file harus jpg, png, atau webp.');
             }
 
-            // Logika pencarian folder (diambil dari handleUpdateProduct)
             $candidates = [];
             if (!empty($_SERVER['DOCUMENT_ROOT'])) {
                 $candidates[] = rtrim($_SERVER['DOCUMENT_ROOT'], DIRECTORY_SEPARATOR);
@@ -350,7 +349,6 @@ class ProductController {
 
             foreach ($candidates as $base) {
                 $candidate = rtrim($base, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'uploads';
-                // Gunakan @mkdir agar tidak error jika folder sudah ada (menghilangkan warning)
                 if (is_dir($candidate) || @mkdir($candidate, 0755, true)) {
                     $uploadDir = $candidate;
                     break;
