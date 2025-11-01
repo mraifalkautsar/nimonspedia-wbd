@@ -1,6 +1,7 @@
 @import url("./variables.css");
 @import url("./global.css");
 @import url("./components.css");
+@import url("./header.css");
 
 
 .home-container {
