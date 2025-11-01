@@ -678,7 +678,6 @@ body {
     background-color: var(--white-bg);
   }
 
-  /* Logo di tengah, ukurannya sedikit lebih kecil */
   .logo {
     text-align: center;
     font-size: 28px;
@@ -686,7 +685,6 @@ body {
     margin-bottom: 4px;
   }
 
-  /* Search bar jadi elemen utama */
   .search-bar {
     order: 2;
     width: 100%;
@@ -701,14 +699,12 @@ body {
     font-size: 14px;
   }
 
-  /* Elemen non-esensial disembunyikan di mobile */
   .filter-button,
   .balance-display-buyer,
   .balance-display-seller {
     display: none;
   }
 
-  /* Elemen tambahan (keranjang & profil) ditata horizontal di tengah */
   .header-actions {
     display: flex;
     justify-content: center;
@@ -718,13 +714,11 @@ body {
     padding-top: 6px;
   }
 
-  /* Ikon keranjang */
   .cart-icon svg {
     width: 22px;
     height: 22px;
   }
 
-  /* Profil pengguna ringkas */
   .user-profile {
     gap: 6px;
     padding: 4px;
@@ -739,7 +733,6 @@ body {
     font-weight: 600;
   }
 
-  /* Tombol login/register di tengah */
   .auth-buttons {
     order: 4;
     justify-content: center;
@@ -755,9 +748,6 @@ body {
   }
 }
 
-/* ============================= */
-/* 📱 Responsif ekstra untuk layar kecil (<480px) */
-/* ============================= */
 @media (max-width: 480px) {
   .main-header {
     padding: 10px 12px;
