@@ -11,5 +11,6 @@
             </p>
         </div>
     </footer>
+<script src="/assets/js/dropdown_profile.js"></script>
 </body>
 </html>

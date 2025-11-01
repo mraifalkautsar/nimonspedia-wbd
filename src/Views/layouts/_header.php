@@ -2,6 +2,22 @@
 if (session_status() == PHP_SESSION_NONE) {
     session_start();
 }
+
+$balance = 0;
+if (isset($_SESSION['user'])) {
+    $pdo = \Core\Database::getInstance();
+    if (strtoupper($_SESSION['user']['role']) === 'SELLER') {
+        if (isset($_SESSION['store_id'])) {
+            $stmt = $pdo->prepare("SELECT balance FROM stores WHERE store_id = ?");
+            $stmt->execute([$_SESSION['store_id']]);
+            $balance = $stmt->fetchColumn();
+        }
+    } else { // BUYER
+        $stmt = $pdo->prepare("SELECT balance FROM users WHERE user_id = ?");
+        $stmt->execute([$_SESSION['user']['user_id']]);
+        $balance = $stmt->fetchColumn();
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -28,7 +44,7 @@ if (session_status() == PHP_SESSION_NONE) {
                 </nav>
                 <div class="balance-display-seller">
                     <span>Balance:</span>
-                    <span>Rp 5.000.000</span>
+                    <span>Rp <?php echo number_format($balance, 0, ',', '.'); ?></span>
                 </div>
                 <div class="separator"></div>
                 <a href="/profile" class="user-profile">
@@ -50,7 +66,6 @@ if (session_status() == PHP_SESSION_NONE) {
                 <div class="filter-dropdown">
                     <button type="button" class="filter-button">
                         <span>Pilih Filter</span>
-                        <!-- SVG IKON FILTER BARU -->
                         <svg class="filter-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"/>
                         </svg>
@@ -59,17 +74,37 @@ if (session_status() == PHP_SESSION_NONE) {
 
                 <div class="balance-display-buyer">
                     <span>Balance:</span>
-                    <span>Rp 5.000.000</span>
+                    <span>Rp <?php echo number_format($balance, 0, ',', '.'); ?></span>
                 </div>
                 <a href="/cart" class="cart-icon" aria-label="Lihat keranjang belanja">
                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
                 </a>
                 <div class="separator"></div>
-                <a href="/profile" class="user-profile">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-user-round-icon lucide-circle-user-round"><path d="M18 20a6 6 0 0 0-12 0"/><circle cx="12" cy="10" r="4"/><circle cx="12" cy="12" r="10"/></svg>
-                    <span class="user-name"><?= htmlspecialchars($_SESSION['user']['name']) ?></span>
-                </a>
+                <div class="user-profile-wrapper">
+                    <button type="button" class="user-profile-button">
+                        <img src="https://placehold.co/26x26" alt="Foto Profil">
+                        <span class="user-name"><?= htmlspecialchars($_SESSION['user']['name']) ?></span>
+                        <svg class="profile-arrow" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </button>
+                    <!-- Dropdown Menu (Hidden by default) -->
+                    <div class="profile-dropdown">
+                        <a href="/profile" class="dropdown-item">
+                            <svg class="dropdown-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="4"/><path d="M18 20a6 6 0 0 0-12 0"/></svg>
+                            <span>Profile</span>
+                        </a>
+                        <a href="/orders" class="dropdown-item">
+                            <svg class="dropdown-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+                            <span>Order History</span>
+                        </a>
+                        <a href="/logout" class="dropdown-item dropdown-item--logout">
+                            <svg class="dropdown-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                            <span>Logout</span>
+                        </a>
+                    </div>
+                </div>
             </header>
             
         <?php endif; ?>
