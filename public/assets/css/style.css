@@ -2,7 +2,7 @@
 @import url("./global.css");
 @import url("./components.css");
 @import url("./header.css");
-
+@import url("./dashboard.css");
 
 .home-container {
     flex-grow: 1;
