@@ -86,4 +86,43 @@ $router->post('/api/seller/order/{id}/reject', ['modules\\Seller\\OrderControlle
 $router->post('/api/seller/order/{id}/delivery', ['modules\\Seller\\OrderController', 'handleSetDelivery']);
 $router->get('/seller/dashboard', ['modules\\Seller\\DashboardController', 'showDashboardPage']);
 
+
+// cart CCCCC nguli bet dahhh mana tekan ctrl shift malah ke linting
+$router->get("/cart", ["modules\\Cart\\CartController", "show"]);
+$router->get("/api/cart/count", [
+    "modules\\Cart\\CartController",
+    "getCartCount",
+]);
+$router->post("/api/cart/add", ["modules\\Cart\\CartController", "addItem"]);
+$router->post("/api/cart/update", [
+    "modules\\Cart\\CartController",
+    "updateQuantity",
+]);
+$router->post("/api/cart/remove", [
+    "modules\\Cart\\CartController",
+    "removeItem",
+]);
+
+// cekout
+$router->get("/checkout", ["modules\\Order\\OrderController", "showCheckoutPage"]);
+$router->get("/api/checkout/data", ["modules\\Order\\OrderController", "getCheckoutData"]);
+$router->post("/checkout/process", [
+    "modules\\Order\\OrderController",
+    "processCheckout",
+]);
+$router->post("/checkout/validate", [
+    "modules\\Order\\OrderController",
+    "validateCheckoutData",
+]);
+
+// order
+$router->get("/orders", ["modules\\Order\\OrderController", "showOrdersPage"]);
+$router->get("/api/orders", ["modules\\Order\\OrderController", "getOrders"]);
+$router->get("/api/orders/details", ["modules\\Order\\OrderController", "getOrderDetails"]);
+$router->post("/api/orders/confirm-received", ["modules\\Order\\OrderController", "confirmReceived"]);
+$router->get("/api/orders/rejected", ["modules\\Order\\OrderController", "getRejectedOrders"]);
+$router->get("/api/orders/refund", ["modules\\Order\\OrderController", "getRefundAmount"]);
+$router->get("/api/orders/receipt", ["modules\\Order\\OrderController", "downloadReceipt"]);
+
+
 $router->resolve();
