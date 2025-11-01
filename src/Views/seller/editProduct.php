@@ -2,7 +2,7 @@
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
-if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'SELLER') {
+if (!isset($_SESSION['user']['user_id']) || !isset($_SESSION['user']['role']) || $_SESSION['user']['role'] !== 'SELLER') {
     header('Location: /login');
     exit;
 }
@@ -74,6 +74,9 @@ $current_image = $product['main_image_path'] ?? '';
                 <a href="/seller/dashboard">Dashboard</a>
                 <a href="/seller/products" class="active">Products</a> <a href="/seller/orders">Orders</a>
             </nav>
+            <div class="sidebar-footer">
+                <a href="/logout">Logout</a>
+            </div>
         </div>
         
         <div class="main-content">

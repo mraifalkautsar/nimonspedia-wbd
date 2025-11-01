@@ -127,17 +127,6 @@ class UserController
             exit;
         }
 
-        $pwErr = \Modules\User\UserService::validatePasswordPolicy($password) ?? null;
-        if ($pwErr) {
-            $errors['password'] = $pwErr;
-            if ($this->isAjax()) {
-                $this->jsonResponse(['success' => false, 'errors' => $errors], 400);
-            }
-            $_SESSION['auth_errors'] = $errors;
-            header('Location: /login', true, 303);
-            exit;
-        }
-
         $auth = $this->userService();
         $user = $auth->authenticate($email, $password);
 

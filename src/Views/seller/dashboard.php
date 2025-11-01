@@ -26,6 +26,9 @@ if (!function_exists('format_rupiah')) {
                 <a href="/seller/products">Products</a>
                 <a href="/seller/orders">Orders</a>
             </nav>
+            <div class="sidebar-footer">
+                <a href="/logout">Logout</a>
+            </div>
         </div>
         
         <div class="main-content">
@@ -119,10 +122,23 @@ if (!function_exists('format_rupiah')) {
                 method: 'POST',
                 body: formData
             })
-            .then(response => response.json())
+            .then(response => { 
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const contentType = response.headers.get('content-type');
+                if (!contentType || !contentType.includes('application/json')) {
+                    return response.text().then(text => {
+                        console.error('Response is not JSON. Got:', text.substring(0, 500));
+                        throw new Error('Server returned non-JSON response');
+                    });
+                }
+                
+                return response.json();
+            })
             .then(data => {
                 if (data.status === 'success') {
-                    messageDiv.className = 'success'; // Menerapkan class .success
+                    messageDiv.className = 'success'; 
                     messageDiv.textContent = data.message;
                     
                     const logoInput = document.getElementById('store_logo');
@@ -135,7 +151,7 @@ if (!function_exists('format_rupiah')) {
                     }
 
                 } else {
-                    messageDiv.className = 'error'; // Menerapkan class .error
+                    messageDiv.className = 'error'; 
                     messageDiv.textContent = 'Error: ' + data.message;
                 }
             })
@@ -162,5 +178,3 @@ if (!function_exists('format_rupiah')) {
 
 </body>
 </html>
-
-<?php require_once __DIR__ . "/../layouts/_footer.php"; ?>

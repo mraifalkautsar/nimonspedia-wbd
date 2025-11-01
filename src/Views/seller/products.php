@@ -21,6 +21,9 @@
                 <a href="/seller/dashboard">Dashboard</a>
                 <a href="/seller/products" class="active">Products</a> <a href="/seller/orders">Orders</a>
             </nav>
+            <div class="sidebar-footer">
+                <a href="/logout">Logout</a>
+            </div>
         </div>
         
         <div class="main-content">

@@ -1,9 +1,33 @@
 <?php
 namespace Modules\Seller;
+use Modules\Seller\ProductModel;        
 use PDO;
 
 class ProductController {
+    private function checkSellerSession(PDO $pdo): ?int {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            session_start();
+        }
 
+        if (!isset($_SESSION['user']['user_id']) || !isset($_SESSION['user']['role']) || $_SESSION['user']['role'] !== 'SELLER') {
+            header('Location: /login');
+            exit;
+        }
+
+        if (!isset($_SESSION['store_id'])) {
+            $stmt = $pdo->prepare("SELECT store_id FROM stores WHERE user_id = ?");
+            $stmt->execute([$_SESSION['user']['user_id']]);
+            $store = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+            if ($store) {
+                $_SESSION['store_id'] = $store['store_id'];
+            } else {
+                die('Akun seller Anda tidak terasosiasi dengan toko. Hubungi administrator.');
+            }
+        }
+        
+        return (int) $_SESSION['store_id'];
+    }
     /**
      * API: Mengambil semua produk milik toko seller
      * Route: GET /api/seller/products
@@ -13,25 +37,7 @@ class ProductController {
         header('Content-Type: application/json');
 
         try {
-            // Validasi session & role
-            if (session_status() !== PHP_SESSION_ACTIVE) {
-                session_start();
-            }
-
-            if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'SELLER') {
-                http_response_code(403);
-                echo json_encode(['status' => 'error', 'message' => 'Anda tidak memiliki akses']);
-                return;
-            }
-
-            // Ambil store_id dari session
-            if (!isset($_SESSION['store_id'])) {
-                http_response_code(400);
-                echo json_encode(['status' => 'error', 'message' => 'Store ID tidak tersedia']);
-                return;
-            }
-
-            $store_id = (int) $_SESSION['store_id'];
+            $store_id = $this->checkSellerSession($pdo);
 
             // Panggil model untuk mengambil semua produk
             $model = new ProductModel();
@@ -66,24 +72,7 @@ class ProductController {
         header('Content-Type: application/json');
 
         try {
-            // Validasi session & role
-            if (session_status() !== PHP_SESSION_ACTIVE) {
-                session_start();
-            }
-
-            if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'SELLER') {
-                http_response_code(403);
-                echo json_encode(['status' => 'error', 'message' => 'Anda tidak memiliki akses']);
-                return;
-            }
-
-            if (!isset($_SESSION['store_id'])) {
-                http_response_code(400);
-                echo json_encode(['status' => 'error', 'message' => 'Store ID tidak tersedia']);
-                return;
-            }
-
-            $store_id = (int) $_SESSION['store_id'];
+            $store_id = $this->checkSellerSession($pdo);
             $product_id = (int) $product_id;
 
             // Verifikasi bahwa produk ini milik toko seller
@@ -147,55 +136,94 @@ class ProductController {
             // Proses upload gambar jika ada
             if (isset($_FILES['main_image']) && $_FILES['main_image']['error'] !== UPLOAD_ERR_NO_FILE) {
                 $file = $_FILES['main_image'];
-                
                 // Validasi file
                 $allowed_types = ['image/jpeg', 'image/png', 'image/webp'];
                 if ($file['error'] !== UPLOAD_ERR_OK) {
                     http_response_code(400);
-                    echo json_encode(['status' => 'error', 'message' => 'Terjadi masalah saat upload file']);
+                    echo json_encode(['status' => 'error', 'message' => 'Terjadi masalah saat upload file.']);
                     return;
                 }
                 if ($file['size'] > 2 * 1024 * 1024) {
                     http_response_code(400);
-                    echo json_encode(['status' => 'error', 'message' => 'Ukuran file maksimal 2MB']);
+                    echo json_encode(['status' => 'error', 'message' => 'Ukuran file maksimal 2MB.']);
                     return;
                 }
                 if (!in_array($file['type'], $allowed_types)) {
                     http_response_code(400);
-                    echo json_encode(['status' => 'error', 'message' => 'Tipe file harus jpg, png, atau webp']);
+                    echo json_encode(['status' => 'error', 'message' => 'Tipe file harus jpg, png, atau webp.']);
                     return;
                 }
-
-                // Upload file
-                $target_dir = realpath(__DIR__ . '/../../public') . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR;
-                if ($target_dir === false) {
-                    $target_dir = __DIR__ . '/../../public/uploads/';
+                $candidates = [];
+                if (!empty($_SERVER['DOCUMENT_ROOT'])) {
+                    $candidates[] = rtrim($_SERVER['DOCUMENT_ROOT'], DIRECTORY_SEPARATOR);
                 }
-                if (!is_dir($target_dir)) {
-                    if (!mkdir($target_dir, 0755, true) && !is_dir($target_dir)) {
-                        http_response_code(500);
-                        echo json_encode(['status' => 'error', 'message' => 'Gagal membuat direktori upload']);
-                        return;
+                $candidates[] = realpath(__DIR__ . '/../../../public') ?: (__DIR__ . '/../../../public');
+                $candidates[] = dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'public';
+
+                $uploadDir = null;
+                $debugInfo = [];
+
+                foreach ($candidates as $base) {
+                    $candidate = rtrim($base, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'uploads';
+                    
+                    $debugInfo[] = [
+                        'base' => $base,
+                        'candidate' => $candidate,
+                        'base_exists' => file_exists($base),
+                        'base_is_dir' => is_dir($base),
+                        'candidate_exists' => file_exists($candidate),
+                        'candidate_is_dir' => is_dir($candidate),
+                        'base_writable' => is_writable($base)
+                    ];
+                    
+                    if (is_dir($candidate) || @mkdir($candidate, 0755, true)) {
+                        $uploadDir = $candidate;
+                        break;
                     }
                 }
 
-                $original_name = isset($file['name']) ? $file['name'] : 'upload';
-                $ext = pathinfo($original_name, PATHINFO_EXTENSION);
-                $file_name = uniqid('prod_', true) . '.' . ($ext ?: 'bin');
-                $target_file = rtrim($target_dir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $file_name;
-
-                if (!move_uploaded_file($file['tmp_name'], $target_file)) {
+                if ($uploadDir === null) {
                     http_response_code(500);
-                    echo json_encode(['status' => 'error', 'message' => 'Gagal meng-upload file']);
+                    echo json_encode([
+                        'status' => 'error', 
+                        'message' => 'Gagal menemukan atau membuat direktori upload.',
+                        'debug' => [
+                            'attempts' => $debugInfo,
+                            'current_dir' => __DIR__,
+                            'document_root' => $_SERVER['DOCUMENT_ROOT'] ?? 'not set'
+                        ]
+                    ]);
                     return;
                 }
 
-                $data['image_path'] = '/uploads/' . $file_name;
+                if (!is_writable($uploadDir)) {
+                    http_response_code(500);
+                    echo json_encode([
+                        'status' => 'error', 
+                        'message' => 'Direktori upload tidak dapat ditulis: ' . $uploadDir,
+                        'debug' => [
+                            'permissions' => substr(sprintf('%o', fileperms($uploadDir)), -4)
+                        ]
+                    ]);
+                    return;
+                }
+
+                $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+                $filename = 'prod_' . $store_id . '_' . time() . '.' . $extension;
+                $fullPath = rtrim($uploadDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $filename;
+
+                if (!move_uploaded_file($file['tmp_name'], $fullPath)) {
+                    http_response_code(500);
+                    $err = error_get_last();
+                    echo json_encode(['status' => 'error', 'message' => 'Gagal upload file. ' . ($err['message'] ?? '')]);
+                    return;
+                }
+
+                $image_path_for_db = '/uploads/' . $filename;
             }
 
-            // Panggil model untuk update
             $model = new ProductModel();
-            $model->update( $product_id, $data);
+            $model->update($product_id, $data);
 
             // Kirim response sukses
             http_response_code(200);
@@ -226,27 +254,9 @@ class ProductController {
         header('Content-Type: application/json');
 
         try {
-            // Validasi session & role
-            if (session_status() !== PHP_SESSION_ACTIVE) {
-                session_start();
-            }
-
-            if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'SELLER') {
-                http_response_code(403);
-                echo json_encode(['status' => 'error', 'message' => 'Anda tidak memiliki akses']);
-                return;
-            }
-
-            if (!isset($_SESSION['store_id'])) {
-                http_response_code(400);
-                echo json_encode(['status' => 'error', 'message' => 'Store ID tidak tersedia']);
-                return;
-            }
-
-            $store_id = (int) $_SESSION['store_id'];
+            $store_id = $this->checkSellerSession($pdo);
             $product_id = (int) $product_id;
 
-            // Verifikasi bahwa produk ini milik toko seller
             $verify_sql = "SELECT product_id FROM products WHERE product_id = ? AND store_id = ? AND deleted_at IS NULL";
             $verify_stmt = $pdo->prepare($verify_sql);
             $verify_stmt->execute([$product_id, $store_id]);
@@ -257,7 +267,6 @@ class ProductController {
                 return;
             }
 
-            // Panggil model untuk soft delete
             $model = new ProductModel();
             $success = $model->softDelete($product_id);
 
@@ -292,16 +301,10 @@ class ProductController {
      * Route: /seller/products
      */
     public function showProductsPage() {
-        if (session_status() !== PHP_SESSION_ACTIVE) {
-            session_start();
-        }
         $pdo = \Core\Database::getInstance();
-        if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'SELLER') {
-            header('Location: /login');
-            exit;
-        }
-        $categories_query = $pdo->query("SELECT category_id, name FROM categories ORDER BY name ASC");
-        $categories = $categories_query->fetchAll(PDO::FETCH_ASSOC);
+        $this->checkSellerSession($pdo);
+        // $categories_query = $pdo->query("SELECT category_id, name FROM categories ORDER BY name ASC");
+        // $categories = $categories_query->fetchAll(PDO::FETCH_ASSOC);
         require_once __DIR__ . '/../../Views/seller/products.php';
     }
 
@@ -310,14 +313,26 @@ class ProductController {
      * Route: /seller/product/edit/{id}
      */
     public function showEditPage($product_id) {
-        if (session_status() !== PHP_SESSION_ACTIVE) {
-            session_start();
-        }
+        $pdo = \Core\Database::getInstance();
+        $store_id = $this->checkSellerSession($pdo);
 
-        if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'SELLER') {
-            header('Location: /login');
+        $prod_stmt = $pdo->prepare("
+            SELECT p.*, c.category_id
+            FROM products p
+            LEFT JOIN product_categories c ON p.product_id = c.product_id
+            WHERE p.product_id = ? AND p.store_id = ? AND p.deleted_at IS NULL
+            LIMIT 1
+        ");
+        $prod_stmt->execute([$product_id, $store_id]);
+        $product = $prod_stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$product) {
+            header('Location: /seller/products');
             exit;
         }
+
+        $categories_query = $pdo->query("SELECT category_id, name FROM categories ORDER BY name ASC");
+        $categories = $categories_query->fetchAll(PDO::FETCH_ASSOC);
 
         require_once __DIR__ . '/../../Views/seller/editProduct.php';
     }
@@ -330,26 +345,7 @@ class ProductController {
         header('Content-Type: application/json');
         $pdo = \Core\Database::getInstance();
         try {
-            // validasi session dna role
-            if (session_status() !== PHP_SESSION_ACTIVE) {
-                session_start();
-            }
-
-            if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'SELLER') {
-                http_response_code(403); // Forbidden
-                echo json_encode(['status' => 'error', 'message' => 'Anda tidak memiliki akses']);
-                return;
-            }
-
-            // Ambil store_id dari session (diperlukan agar produk tersimpan ke toko yang benar)
-            if (isset($_SESSION['store_id'])) {
-                $store_id = (int) $_SESSION['store_id'];
-            } else {
-                // fallback: jika tidak ada di session, kembalikan error
-                http_response_code(400);
-                echo json_encode(['status' => 'error', 'message' => 'Store ID tidak tersedia di session']);
-                return;
-            }
+            $store_id = $this->checkSellerSession($pdo);
 
             // validasi data
             $name = isset($_POST['product_name']) ? trim($_POST['product_name']) : null;
@@ -406,39 +402,79 @@ class ProductController {
                 return;
             }
 
-            // Tentukan lokasi penyimpanan (sesuai Nginx root di 'public')
-            $target_dir = realpath(__DIR__ . '/../../public') . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR;
-            if ($target_dir === false) {
-                // fallback jika realpath gagal
-                $target_dir = __DIR__ . '/../../public/uploads/';
+            $candidates = [];
+            if (!empty($_SERVER['DOCUMENT_ROOT'])) {
+                $candidates[] = rtrim($_SERVER['DOCUMENT_ROOT'], DIRECTORY_SEPARATOR);
             }
-            if (!is_dir($target_dir)) {
-                if (!mkdir($target_dir, 0755, true) && !is_dir($target_dir)) {
-                    http_response_code(500);
-                    echo json_encode(['status' => 'error', 'message' => 'Gagal membuat direktori upload.']);
-                    return;
+            $candidates[] = realpath(__DIR__ . '/../../../public') ?: (__DIR__ . '/../../../public');
+            $candidates[] = dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'public';
+
+            $uploadDir = null;
+            $debugInfo = [];
+
+            foreach ($candidates as $base) {
+                $candidate = rtrim($base, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'uploads';
+                
+                $debugInfo[] = [
+                    'base' => $base,
+                    'candidate' => $candidate,
+                    'base_exists' => file_exists($base),
+                    'base_is_dir' => is_dir($base),
+                    'candidate_exists' => file_exists($candidate),
+                    'candidate_is_dir' => is_dir($candidate),
+                    'base_writable' => is_writable($base)
+                ];
+                
+                if (is_dir($candidate) || @mkdir($candidate, 0755, true)) {
+                    $uploadDir = $candidate;
+                    break;
                 }
             }
 
-            // sanitize filename and build target
-            $original_name = isset($file['name']) ? $file['name'] : 'upload';
-            $ext = pathinfo($original_name, PATHINFO_EXTENSION);
-            $file_name = uniqid('prod_', true) . '.' . ($ext ?: 'bin');
-            $target_file = rtrim($target_dir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $file_name;
-
-            if (!move_uploaded_file($file['tmp_name'], $target_file)) {
+            if ($uploadDir === null) {
                 http_response_code(500);
-                echo json_encode(['status' => 'error', 'message' => 'Gagal meng-upload file.']);
+                echo json_encode([
+                    'status' => 'error', 
+                    'message' => 'Gagal menemukan atau membuat direktori upload.',
+                    'debug' => [
+                        'attempts' => $debugInfo,
+                        'current_dir' => __DIR__,
+                        'document_root' => $_SERVER['DOCUMENT_ROOT'] ?? 'not set'
+                    ]
+                ]);
+                return;
+            }
+
+            if (!is_writable($uploadDir)) {
+                http_response_code(500);
+                echo json_encode([
+                    'status' => 'error', 
+                    'message' => 'Direktori upload tidak dapat ditulis: ' . $uploadDir,
+                    'debug' => [
+                        'permissions' => substr(sprintf('%o', fileperms($uploadDir)), -4)
+                    ]
+                ]);
+                return;
+            }
+
+            $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+            $filename = 'prod_' . $store_id . '_' . time() . '.' . $extension;
+            $fullPath = rtrim($uploadDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $filename;
+
+            if (!move_uploaded_file($file['tmp_name'], $fullPath)) {
+                http_response_code(500);
+                $err = error_get_last();
+                echo json_encode(['status' => 'error', 'message' => 'Gagal upload file. ' . ($err['message'] ?? '')]);
                 return;
             }
 
             // Path yang disimpan pada DB relatif ke public
-            $image_path_for_db = '/uploads/' . $file_name;
+            $image_path_for_db = '/uploads/' . $filename;
+
             
-            // panggil model untuk menyimpan
             $model = new ProductModel();
             $new_product_id = $model->create(
-                $pdo, $store_id, $name, $description, $price, $stock, $image_path_for_db, $category_id
+                $store_id, $name, $description, $price, $stock, $image_path_for_db, $category_id
             );
 
             // balasan sukses
@@ -450,14 +486,8 @@ class ProductController {
             ]);
 
         } catch (\Exception $e) {
-            $code = http_response_code();
-            if ($code === 200) {
-                http_response_code(500);
-            }
-            echo json_encode([
-                'status' => 'error',
-                'message' => $e->getMessage()
-            ]);
+            http_response_code(500);
+            echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
         }
     }
 
@@ -467,15 +497,7 @@ class ProductController {
      */
     public function showAddPage() {
         $pdo = \Core\Database::getInstance();
-        // memastikan session aktif dan user adalah SELLER
-        if (session_status() !== PHP_SESSION_ACTIVE) {
-            session_start();
-        }
-
-        if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'SELLER') {
-            header('Location: /login');
-            exit;
-        }
+        $this->checkSellerSession($pdo);
         $categories_query = $pdo->query("SELECT category_id, name FROM categories ORDER BY name ASC");
         $categories = $categories_query->fetchAll(PDO::FETCH_ASSOC);
         require_once __DIR__ . '/../../Views/seller/add-product.php';
