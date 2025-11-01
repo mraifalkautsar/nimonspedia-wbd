@@ -96,7 +96,6 @@ class ProductModel {
             }
             $pdo->prepare("DELETE FROM category_item WHERE product_id = ?")->execute([$product_id]);
 
-                // 3. Masukkan relasi kategori BARU
             $sql_category = "INSERT INTO category_item (category_id, product_id) VALUES (?, ?)";
             $stmt_category = $pdo->prepare($sql_category);
             
