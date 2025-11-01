@@ -29,7 +29,7 @@ if (empty($store_id)) {
 $prod_stmt = $pdo->prepare("
     SELECT p.*, c.category_id
     FROM products p
-    LEFT JOIN product_categories c ON p.product_id = c.product_id
+    LEFT JOIN category_item c ON p.product_id = c.product_id
     WHERE p.product_id = ? AND p.store_id = ? AND p.deleted_at IS NULL
     LIMIT 1
 ");
@@ -159,18 +159,25 @@ $current_image = $product['main_image_path'] ?? '';
                         </div>
 
                         <div class="form-group">
-                            <label for="category_id">
+                            <label class="form-label">
                                 Kategori <span class="required">*</span>
                             </label>
-                            <select id="category_id" name="category_id" class="form-control" required>
-                                <option value="">-- Pilih Kategori --</option>
-                                <?php foreach ($categories as $cat): ?>
-                                    <option value="<?= htmlspecialchars($cat['category_id'], ENT_QUOTES, 'UTF-8') ?>"
-                                        <?= ((int)$cat['category_id'] === $selected_category) ? 'selected' : '' ?>>
-                                        <?= htmlspecialchars($cat['name'], ENT_QUOTES, 'UTF-8') ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
+                            <div class="checkbox-group" style="max-height: 200px; overflow-y: auto; border: 1px solid #ddd; padding: 10px; border-radius: 8px;">
+                                <?php if (isset($categories) && isset($current_category_ids)): ?>
+                                    <?php foreach ($categories as $cat): ?>
+                                        <?php
+                                            // Cek apakah ID kategori ini ada di daftar kategori yang sudah dipilih
+                                            $checked = in_array($cat['category_id'], $current_category_ids) ? 'checked' : '';
+                                        ?>
+                                        <label style="display: block; margin-bottom: 5px;">
+                                            <input type="checkbox" name="category_ids[]" value="<?= htmlspecialchars($cat['category_id']) ?>" <?= $checked ?>>
+                                            <?= htmlspecialchars($cat['name']) ?>
+                                        </label>
+                                    <?php endforeach; ?>
+                                <?php else: ?>
+                                    <p>Tidak ada kategori ditemukan.</p>
+                                <?php endif; ?>
+                            </div>
                         </div>
 
                         <div class="form-group">

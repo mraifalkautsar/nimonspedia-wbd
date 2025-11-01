@@ -105,7 +105,7 @@
                             <div class="product-meta">
                                 <div>${formatPrice(Number(p.price || 0))}</div>
                                 <div>Stok: ${Number(p.stock || 0)}</div>
-                                <div>Kategori: ${p.category_id ? escapeHtml(String(p.category_id)) : '-'}</div>
+                                <div>Kategori: ${p.category_names ? escapeHtml(p.category_names) : '-'}</div>
                             </div>
                             <div class="product-actions">
                                 <a href="/seller/product/edit/${p.product_id}" class="btn-sm btn-edit">Edit</a>
