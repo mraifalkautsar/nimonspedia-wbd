@@ -1,8 +1,11 @@
 .catalog {
-  display: grid;
-  grid-template-columns: repeat(5, 200px);
-  gap: 30px;
-  justify-content: center;
+    display: grid;
+    grid-template-columns: repeat(5, 200px);
+    gap: 30px;
+    justify-content: center;
+}
+.product-card-link {
+    text-decoration: none;
 }
 
 .product-card {
@@ -34,7 +37,7 @@
 .product-image img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
 }
 
 .product-info {
@@ -43,13 +46,18 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 8px;
+    width: 100%; 
 }
 
 .product-name {
     color: black;
     font-size: 13px;
     font-weight: 500;
-    line-height: 18px;
+    line-height: 18px;    
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 100%;
 }
 
 .product-price {

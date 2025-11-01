@@ -39,36 +39,50 @@
     <?php if (is_object($store) && isset($store->store_id)): ?>
       <div class="store-info">
         <a href="/store/<?php echo htmlspecialchars($store->store_id); ?>">
-          <?php echo htmlspecialchars(isset($store->name) ? $store->name : 'Toko Tidak Diketahui'); ?>
+          <?php if (!empty($store->store_logo_path)): ?>
+            <span class="store-logo-product-detail">
+              <img src="<?php echo str_replace('public/', '/', htmlspecialchars($store->store_logo_path)); ?>" 
+                   alt="<?php echo htmlspecialchars($store->store_name); ?> Logo">
+            </span>
+          <?php else: ?>
+            <span class="store-logo-placeholder"></span>
+          <?php endif; ?>
+          <?php echo htmlspecialchars(isset($store->store_name) ? $store->store_name : 'Toko Tidak Diketahui'); ?>
         </a>
       </div>
     <?php endif; ?>
   </div>
 
-  <!-- Kolom 3: Form Add to Cart -->
-  <div class="quantity-card">
+  <div class="quantity-card<?php if (($product->stock ?? 0) <= 0) echo ' disabled'; ?>">
     <div class="quantity-title">Atur jumlah</div>
 
     <form action="/cart/add" method="post" id="cart-form">
       <input type="hidden" name="product_id" value="<?php echo htmlspecialchars($product->product_id ?? ''); ?>">
 
       <div class="quantity-control">
-        <div class="quantity-btn" id="decrease">−</div>
-        <div class="quantity-value" id="quantity-value">1</div>
-        <div class="quantity-btn" id="increase">+</div>
-        <input type="hidden" name="quantity" id="quantity-input" value="1">
+        <div class="quantity-btn" id="decrease">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-minus-icon lucide-minus"><path d="M5 12h14"/></svg>
+        </div>
+        <div class="quantity-value" id="quantity-value"><?php echo ($product->stock > 0) ? 1 : 0; ?></div>
+        <div class="quantity-btn" id="increase">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus-icon lucide-plus"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+        </div>
+        <input type="hidden" name="quantity" id="quantity-input" value="<?php echo ($product->stock > 0) ? 1 : 0; ?>">
       </div>
 
       <div class="subtotal">
         <div class="subtotal-label">Subtotal</div>
         <div class="subtotal-value" id="subtotal">
-          Rp<?php echo number_format($product->price ?? 0, 0, ',', '.'); ?>
+          Rp<?php echo number_format(($product->stock > 0) ? ($product->price ?? 0) : 0, 0, ',', '.'); ?>
         </div>
       </div>
 
       <div class="action-buttons">
-        <button type="submit" class="btn-buy">Beli Langsung</button>
-        <button type="submit" class="btn-cart">Keranjang</button>
+        <button type="submit" class="btn-buy"<?php if (($product->stock ?? 0) <= 0) echo ' disabled'; ?>>Beli Langsung</button>
+        <button type="submit" class="btn-cart"<?php if (($product->stock ?? 0) <= 0) echo ' disabled'; ?>>
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus-icon lucide-plus"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+          Keranjang
+        </button>
       </div>
     </form>
   </div>
@@ -77,34 +91,36 @@
 <script>
   const price = <?php echo (int)($product->price ?? 0); ?>;
   const stock = <?php echo (int)($product->stock ?? 0); ?>;
-  const quantityValue = document.getElementById("quantity-value");
-  const quantityInput = document.getElementById("quantity-input");
-  const subtotal = document.getElementById("subtotal");
-  const increase = document.getElementById("increase");
-  const decrease = document.getElementById("decrease");
 
-  function updateQuantity(qty) {
-    quantityInput.value = qty;
-    quantityValue.textContent = qty;
-    subtotal.textContent = "Rp" + (qty * price).toLocaleString("id-ID");
+  if (stock > 0) {
+    const quantityValue = document.getElementById("quantity-value");
+    const quantityInput = document.getElementById("quantity-input");
+    const subtotal = document.getElementById("subtotal");
+    const increase = document.getElementById("increase");
+    const decrease = document.getElementById("decrease");
+
+    function updateQuantity(qty) {
+      quantityInput.value = qty;
+      quantityValue.textContent = qty;
+      subtotal.textContent = "Rp" + (qty * price).toLocaleString("id-ID");
+    }
+
+    increase.addEventListener("click", () => {
+      let qty = parseInt(quantityInput.value);
+      if (qty < stock) {
+        qty++;
+        updateQuantity(qty);
+      }
+    });
+
+    decrease.addEventListener("click", () => {
+      let qty = parseInt(quantityInput.value);
+      if (qty > 1) {
+        qty--;
+        updateQuantity(qty);
+      }
+    });
   }
-
-  increase.addEventListener("click", () => {
-    let qty = parseInt(quantityInput.value);
-    if (stock === 0) return;
-    if (qty < stock) {
-      qty++;
-      updateQuantity(qty);
-    }
-  });
-
-  decrease.addEventListener("click", () => {
-    let qty = parseInt(quantityInput.value);
-    if (qty > 1) {
-      qty--;
-      updateQuantity(qty);
-    }
-  });
 </script>
 
 <?php require_once __DIR__ . "/../layouts/_footer.php"; ?>
