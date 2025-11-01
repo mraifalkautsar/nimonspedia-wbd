@@ -1,9 +1,33 @@
 <?php
 namespace Modules\Seller;
 use PDO;
+use Modules\Seller\OrderModel;
 
 class OrderController {
+    private function checkSellerSession(PDO $pdo): ?int {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            session_start();
+        }
 
+        if (!isset($_SESSION['user']['user_id']) || !isset($_SESSION['user']['role']) || $_SESSION['user']['role'] !== 'SELLER') {
+            header('Location: /login');
+            exit;
+        }
+
+        if (!isset($_SESSION['store_id'])) {
+            $stmt = $pdo->prepare("SELECT store_id FROM stores WHERE user_id = ?");
+            $stmt->execute([$_SESSION['user']['user_id']]);
+            $store = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+            if ($store) {
+                $_SESSION['store_id'] = $store['store_id'];
+            } else {
+                die('Akun seller Anda tidak terasosiasi dengan toko. Hubungi administrator.');
+            }
+        }
+        
+        return (int) $_SESSION['store_id'];
+    }
     /**
      * API: Mengambil daftar order berdasarkan filter
      * Route: GET /api/seller/orders
@@ -12,25 +36,7 @@ class OrderController {
         header('Content-Type: application/json');
         $pdo = \Core\Database::getInstance();
         try {
-            // Validasi session & role
-            if (session_status() !== PHP_SESSION_ACTIVE) {
-                session_start();
-            }
-
-            if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'SELLER') {
-                http_response_code(403);
-                echo json_encode(['status' => 'error', 'message' => 'Anda tidak memiliki akses']);
-                return;
-            }
-
-            if (!isset($_SESSION['store_id'])) {
-                http_response_code(400);
-                echo json_encode(['status' => 'error', 'message' => 'Store ID tidak tersedia']);
-                return;
-            }
-
-            $store_id = (int) $_SESSION['store_id'];
-
+            $store_id = $this->checkSellerSession($pdo);
             // Ambil parameter dari query string
             $status = isset($_GET['status']) ? trim($_GET['status']) : null;
             $search = isset($_GET['search']) ? trim($_GET['search']) : null;
@@ -60,10 +66,7 @@ class OrderController {
             ]);
 
         } catch (\Exception $e) {
-            $code = http_response_code();
-            if ($code === 200) {
-                http_response_code(500);
-            }
+            http_response_code(500);
             echo json_encode([
                 'status' => 'error',
                 'message' => $e->getMessage()
@@ -80,24 +83,7 @@ class OrderController {
         $pdo = \Core\Database::getInstance();
 
         try {
-            // Validasi session & role
-            if (session_status() !== PHP_SESSION_ACTIVE) {
-                session_start();
-            }
-
-            if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'SELLER') {
-                http_response_code(403);
-                echo json_encode(['status' => 'error', 'message' => 'Anda tidak memiliki akses']);
-                return;
-            }
-
-            if (!isset($_SESSION['store_id'])) {
-                http_response_code(400);
-                echo json_encode(['status' => 'error', 'message' => 'Store ID tidak tersedia']);
-                return;
-            }
-
-            $store_id = (int) $_SESSION['store_id'];
+            $store_id = $this->checkSellerSession($pdo);
             $order_id = (int) $order_id;
 
             // Panggil model
@@ -119,10 +105,7 @@ class OrderController {
             ]);
 
         } catch (\Exception $e) {
-            $code = http_response_code();
-            if ($code === 200) {
-                http_response_code(500);
-            }
+            http_response_code(500);
             echo json_encode([
                 'status' => 'error',
                 'message' => $e->getMessage()
@@ -138,24 +121,7 @@ class OrderController {
         header('Content-Type: application/json');
         $pdo = \Core\Database::getInstance();
         try {
-            // Validasi session & role
-            if (session_status() !== PHP_SESSION_ACTIVE) {
-                session_start();
-            }
-
-            if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'SELLER') {
-                http_response_code(403);
-                echo json_encode(['status' => 'error', 'message' => 'Anda tidak memiliki akses']);
-                return;
-            }
-
-            if (!isset($_SESSION['store_id'])) {
-                http_response_code(400);
-                echo json_encode(['status' => 'error', 'message' => 'Store ID tidak tersedia']);
-                return;
-            }
-
-            $store_id = (int) $_SESSION['store_id'];
+            $store_id = $this->checkSellerSession($pdo);
             $order_id = (int) $order_id;
 
             // Panggil model
@@ -177,10 +143,7 @@ class OrderController {
             }
 
         } catch (\Exception $e) {
-            $code = http_response_code();
-            if ($code === 200) {
-                http_response_code(500);
-            }
+            http_response_code(500);
             echo json_encode([
                 'status' => 'error',
                 'message' => $e->getMessage()
@@ -196,24 +159,7 @@ class OrderController {
         header('Content-Type: application/json');
         $pdo = \Core\Database::getInstance();
         try {
-            // Validasi session & role
-            if (session_status() !== PHP_SESSION_ACTIVE) {
-                session_start();
-            }
-
-            if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'SELLER') {
-                http_response_code(403);
-                echo json_encode(['status' => 'error', 'message' => 'Anda tidak memiliki akses']);
-                return;
-            }
-
-            if (!isset($_SESSION['store_id'])) {
-                http_response_code(400);
-                echo json_encode(['status' => 'error', 'message' => 'Store ID tidak tersedia']);
-                return;
-            }
-
-            $store_id = (int) $_SESSION['store_id'];
+            $store_id = $this->checkSellerSession($pdo);
             $order_id = (int) $order_id;
 
             // Ambil alasan penolakan dari POST
@@ -251,10 +197,7 @@ class OrderController {
             }
 
         } catch (\Exception $e) {
-            $code = http_response_code();
-            if ($code === 200) {
-                http_response_code(500);
-            }
+            http_response_code(500);
             echo json_encode([
                 'status' => 'error',
                 'message' => $e->getMessage()
@@ -270,27 +213,9 @@ class OrderController {
         header('Content-Type: application/json');
         $pdo = \Core\Database::getInstance();
         try {
-            // Validasi session & role
-            if (session_status() !== PHP_SESSION_ACTIVE) {
-                session_start();
-            }
-
-            if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'SELLER') {
-                http_response_code(403);
-                echo json_encode(['status' => 'error', 'message' => 'Anda tidak memiliki akses']);
-                return;
-            }
-
-            if (!isset($_SESSION['store_id'])) {
-                http_response_code(400);
-                echo json_encode(['status' => 'error', 'message' => 'Store ID tidak tersedia']);
-                return;
-            }
-
-            $store_id = (int) $_SESSION['store_id'];
+            $store_id = $this->checkSellerSession($pdo);
             $order_id = (int) $order_id;
 
-            // Ambil delivery_time dari POST
             $delivery_time = isset($_POST['delivery_time']) ? trim($_POST['delivery_time']) : null;
 
             // Validasi delivery_time
@@ -303,7 +228,6 @@ class OrderController {
             // Validasi format datetime
             $datetime = \DateTime::createFromFormat('Y-m-d H:i:s', $delivery_time);
             if (!$datetime || $datetime->format('Y-m-d H:i:s') !== $delivery_time) {
-                // Coba format tanpa jam
                 $datetime = \DateTime::createFromFormat('Y-m-d', $delivery_time);
                 if (!$datetime) {
                     http_response_code(400);
@@ -339,10 +263,7 @@ class OrderController {
             }
 
         } catch (\Exception $e) {
-            $code = http_response_code();
-            if ($code === 200) {
-                http_response_code(500);
-            }
+            http_response_code(500);
             echo json_encode([
                 'status' => 'error',
                 'message' => $e->getMessage()
@@ -355,14 +276,8 @@ class OrderController {
      * Route: /seller/orders
      */
     public function showOrdersPage() {
-        if (session_status() !== PHP_SESSION_ACTIVE) {
-            session_start();
-        }
-
-        if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'SELLER') {
-            header('Location: /login');
-            exit;
-        }
+        $pdo = \Core\Database::getInstance();
+        $this->checkSellerSession($pdo);
 
         require_once __DIR__ . '/../../Views/seller/orders.php';
     }
