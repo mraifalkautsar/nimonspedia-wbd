@@ -61,12 +61,37 @@
     text-decoration: none;
 }
 
+.product-detail .store-info a {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--black);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
 .product-detail .store-info a:hover {
     color: var(--orange-500);
 }
 
+.store-logo-product-detail img,
+.store-logo-placeholder {
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background-color: var(--b-w-black);
+    flex-shrink: 0;
+    vertical-align: middle;
+}
+
+.store-logo-product-detail img {
+    object-fit: cover;
+}
+
 .quantity-card {
-    width: 324px;
+    width: 340px;
     padding: 20px;
     border-radius: 12px;
     border: 1px solid var(--neutral-400);
@@ -92,13 +117,13 @@
 }
 
 .quantity-btn {
-    width: 26px;
-    height: 26px;
+    width: 32px;
+    height: 32px;
     border-radius: 6px;
-    background: #f5f5f5;
+    background: var(--selected);
     font-weight: bold;
     font-size: 20px;
-    color: var(--black);
+    color: var(--white-bg);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -136,24 +161,41 @@
 
 .btn-buy {
     flex: 1;
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
     border-radius: 12px;
-    padding: 12px 16px;
+    padding: 12px 0px;
     background: var(--white-bg);
     color: var(--orange-500);
     border: 1px solid var(--orange-500);
+    font-family: 'Nunito Sans', sans-serif; 
+    font-size: 16px;
     font-weight: 700;
     cursor: pointer;
 }
 
 .btn-cart {
     flex: 1;
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+    gap: 8px; 
     border-radius: 12px;
     background: var(--orange-400);
     color: var(--white-bg);
     border: 1px solid var(--orange-500);
+    font-family: 'Nunito Sans', sans-serif;
+    font-size: 16px;
     font-weight: 700;
     cursor: pointer;
 }
+
+.btn-cart svg {
+    position: relative;
+    top: -1px;
+}
+
 
 @media (max-width: 1000px) {
     .product-detail {
@@ -166,3 +208,14 @@
         max-width: 560px;
     }
 }
+
+.quantity-card.disabled {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+.quantity-card.disabled .btn-buy,
+.quantity-card.disabled .btn-cart {
+    cursor: not-allowed;
+}
+
