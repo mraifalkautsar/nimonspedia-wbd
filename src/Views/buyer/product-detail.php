@@ -106,10 +106,10 @@
     popup.innerHTML = `
       <div class="login-popup">
         <h2>Masuk Diperlukan</h2>
-        <p>Anda harus masuk untuk melanjutkan.</p>
+        <h1>Anda harus masuk untuk melanjutkan.</h1>
         <div class="popup-buttons">
-          <a href="/login" class="btn-login-popup">Masuk</a>
           <button class="btn-close-popup">Tutup</button>
+          <a href="/login" class="btn-login-popup">Masuk</a>
         </div>
       </div>
     `;

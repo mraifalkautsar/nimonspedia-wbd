@@ -1,5 +1,3 @@
-
-
 <?php require_once __DIR__ . "/../layouts/_header.php"; ?>
 
 <!DOCTYPE html>
