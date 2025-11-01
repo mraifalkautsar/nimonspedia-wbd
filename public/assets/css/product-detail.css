@@ -219,3 +219,50 @@
     cursor: not-allowed;
 }
 
+.login-popup-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.login-popup {
+    background-color: #fff;
+    padding: 20px;
+    border-radius: 12px;
+    text-align: center;
+}
+
+.popup-buttons {
+    margin-top: 20px;
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+}
+
+.btn-login-popup, .btn-close-popup {
+    display: inline-block;
+    padding: 10px 20px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.btn-login-popup {
+    background-color: var(--brand-color-darker);
+    color: var(--white-text);
+}
+
+.btn-close-popup {
+    background-color: var(--gray-200);
+    color: var(--gray-800);
+    border: none;
+}
+

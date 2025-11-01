@@ -53,6 +53,7 @@
     <?php endif; ?>
   </div>
 
+  <!-- Kolom 3: Form Add to Cart -->
   <div class="quantity-card<?php if (($product->stock ?? 0) <= 0) echo ' disabled'; ?>">
     <div class="quantity-title">Atur jumlah</div>
 
@@ -80,7 +81,7 @@
       <div class="action-buttons">
         <button type="submit" class="btn-buy"<?php if (($product->stock ?? 0) <= 0) echo ' disabled'; ?>>Beli Langsung</button>
         <button type="submit" class="btn-cart"<?php if (($product->stock ?? 0) <= 0) echo ' disabled'; ?>>
-          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus-icon lucide-plus"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus-icon lucide-plus"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
           Keranjang
         </button>
       </div>
@@ -89,6 +90,37 @@
 </main>
 
 <script>
+  const isLoggedIn = <?php echo isset($_SESSION['user']) ? 'true' : 'false'; ?>;
+  const cartForm = document.getElementById('cart-form');
+
+  if (!isLoggedIn) {
+    cartForm.addEventListener('submit', function(event) {
+      event.preventDefault();
+      showLoginPopup();
+    });
+  }
+
+  function showLoginPopup() {
+    const popup = document.createElement('div');
+    popup.className = 'login-popup-overlay';
+    popup.innerHTML = `
+      <div class="login-popup">
+        <h2>Masuk Diperlukan</h2>
+        <p>Anda harus masuk untuk melanjutkan.</p>
+        <div class="popup-buttons">
+          <a href="/login" class="btn-login-popup">Masuk</a>
+          <button class="btn-close-popup">Tutup</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(popup);
+
+    const closeButton = popup.querySelector('.btn-close-popup');
+    closeButton.addEventListener('click', function() {
+      document.body.removeChild(popup);
+    });
+  }
+
   const price = <?php echo (int)($product->price ?? 0); ?>;
   const stock = <?php echo (int)($product->stock ?? 0); ?>;
 

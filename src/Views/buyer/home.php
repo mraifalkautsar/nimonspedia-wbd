@@ -1,3 +1,5 @@
+
+
 <?php require_once __DIR__ . "/../layouts/_header.php"; ?>
 
 <!DOCTYPE html>
@@ -9,9 +11,25 @@
     <link rel="stylesheet" href="/assets/css/catalog.css">
 </head>
 
-<div class="home-container">
-    <h1>Home Page</h1>
-    <p>Welcome to Nimonspedia!</p>
+<div class="carousel">
+  <div class="carousel-slide active">
+    <img src="/assets/images/slide-1.svg" alt="Slide 1">
+  </div>
+  <div class="carousel-slide">
+    <img src="/assets/images/slide-2.svg" alt="Slide 2">
+  </div>
+  <div class="carousel-slide">
+    <img src="/assets/images/slide-3.svg" alt="Slide 3">
+  </div>
+
+  <button class="carousel-btn prev">&#10094;</button>
+  <button class="carousel-btn next">&#10095;</button>
+
+  <div class="carousel-dots">
+    <span class="dot active"></span>
+    <span class="dot"></span>
+    <span class="dot"></span>
+  </div>
 </div>
 
 <main class="catalog">
@@ -42,3 +60,210 @@
 
 
 <?php require_once __DIR__ . "/../layouts/_footer.php"; ?>
+
+<script>
+  let currentPage = <?php echo $currentPage; ?>;
+  let isLoading = false;
+  const productGrid = document.querySelector('.catalog');
+  const totalProducts = <?php echo $totalProducts; ?>;
+  const limit = <?php echo $limit; ?>;
+
+  function createProductCard(product) {
+    const link = document.createElement('a');
+    link.href = `/product/${product.product_id}`;
+    link.className = 'product-card-link';
+
+    const card = document.createElement('div');
+            card.className = `product-card ${product.stock <= 0 ? 'out-of-stock' : ''} product-card--hidden`;
+    const imageDiv = document.createElement('div');
+    imageDiv.className = 'product-image';
+    const img = document.createElement('img');
+    img.src = product.main_image_path.replace('public/', '/');
+    img.alt = product.product_name;
+    imageDiv.appendChild(img);
+
+    const infoDiv = document.createElement('div');
+    infoDiv.className = 'product-info';
+    const nameDiv = document.createElement('div');
+    nameDiv.className = 'product-name';
+    nameDiv.textContent = product.product_name;
+    const priceDiv = document.createElement('div');
+    priceDiv.className = 'product-price';
+    priceDiv.textContent = `Rp${new Intl.NumberFormat('id-ID').format(product.price)}`;
+
+    const storeDiv = document.createElement('div');
+    storeDiv.className = 'product-store';
+    storeDiv.innerHTML = `
+        <div class="store-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" 
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" 
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"/>
+                <path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 
+                        2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 
+                        2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 
+                        2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 
+                        1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"/>
+                <path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"/>
+            </svg>
+        </div>
+        <span>${product.store_name}</span>
+    `;
+
+    infoDiv.appendChild(nameDiv);
+    infoDiv.appendChild(priceDiv);
+    infoDiv.appendChild(storeDiv);
+    card.appendChild(imageDiv);
+    card.appendChild(infoDiv);
+
+    if (product.stock <= 0) {
+      const overlay = document.createElement('div');
+      overlay.className = 'overlay';
+      overlay.innerHTML = '<div class="sold-out-label">Stok Habis</div>';
+      card.appendChild(overlay);
+    }
+
+    link.appendChild(card);
+    return link;
+  }
+
+  function getSkeletonHTML() {
+    return `
+        <div class="product-card product-card--loading">
+            <div class="product-card__image-skeleton"></div>
+            <div class="product-card__info-skeleton">
+                <div class="skeleton-bar green"></div>
+                <div class="skeleton-bar red"></div>
+                <div class="skeleton-bar gray"></div>
+            </div>
+        </div>
+    `;
+  }
+
+  function showLoadingSkeletons() {
+    const fragment = document.createDocumentFragment();
+    for (let i = 0; i < limit; i++) {
+      const wrapper = document.createElement('div');
+      wrapper.innerHTML = getSkeletonHTML();
+      fragment.appendChild(wrapper.firstElementChild);
+    }
+    productGrid.appendChild(fragment);
+  }
+
+  function removeLoadingSkeletons() {
+    const skeletons = productGrid.querySelectorAll('.product-card--loading');
+    for (let i = 0; i < skeletons.length; i++) {
+      skeletons[i].remove();
+    }
+  }
+
+    function fetchProducts() {
+        if (isLoading || (currentPage * limit >= totalProducts && totalProducts > 0)) {
+            return;
+        }
+
+        isLoading = true;
+        currentPage++;
+        showLoadingSkeletons();
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('GET', `/api/products?page=${currentPage}&limit=${limit}`, true);
+        xhr.onload = function() {
+            if (xhr.status >= 200 && xhr.status < 300) {
+                const data = JSON.parse(xhr.responseText);
+
+                setTimeout(() => {
+                    removeLoadingSkeletons();
+
+                    if (data.data.length > 0) {
+                        data.data.forEach(product => {
+                            const productCardLink = createProductCard(product);
+                            productGrid.appendChild(productCardLink);
+                            setTimeout(() => {
+                                const card = productCardLink.querySelector('.product-card');
+                                card.classList.remove('product-card--hidden');
+                                card.classList.add('product-card--visible');
+                            }, 10);
+                        });
+                    }
+                    isLoading = false;
+                }, 500);
+            } else {
+                console.error('Error fetching products:', xhr.statusText);
+                removeLoadingSkeletons();
+                isLoading = false;
+            }
+        };
+        xhr.onerror = function() {
+            console.error('Network error occurred while fetching products.');
+            removeLoadingSkeletons();
+            isLoading = false;
+        };
+        xhr.send();
+    }
+
+  // 🔹 Scroll listener klasik + debouncing biar halus
+  let scrollTimeout = null;
+  window.addEventListener('scroll', function() {
+    if (scrollTimeout) clearTimeout(scrollTimeout);
+
+    scrollTimeout = setTimeout(function() {
+      const nearBottom = window.innerHeight + window.scrollY >= document.body.offsetHeight - 400;
+      if (nearBottom && !isLoading) {
+        fetchProducts();
+      }
+    }, 150); // debounce 150ms
+  });
+
+  (function() {
+    var slides = document.querySelectorAll('.carousel-slide');
+    var dots = document.querySelectorAll('.dot');
+    var current = 0;
+    var autoSlideInterval = 4000;
+    var timer;
+
+    function showSlide(index) {
+      slides.forEach(function(slide, i) {
+        slide.classList.toggle('active', i === index);
+        dots[i].classList.toggle('active', i === index);
+      });
+      current = index;
+    }
+
+    function nextSlide() {
+      showSlide((current + 1) % slides.length);
+    }
+
+    function prevSlide() {
+      showSlide((current - 1 + slides.length) % slides.length);
+    }
+
+    document.querySelector('.next').addEventListener('click', function() {
+      nextSlide();
+      resetTimer();
+    });
+
+    document.querySelector('.prev').addEventListener('click', function() {
+      prevSlide();
+      resetTimer();
+    });
+
+    dots.forEach(function(dot, i) {
+      dot.addEventListener('click', function() {
+        showSlide(i);
+        resetTimer();
+      });
+    });
+
+    function startTimer() {
+      timer = setInterval(nextSlide, autoSlideInterval);
+    }
+
+    function resetTimer() {
+      clearInterval(timer);
+      startTimer();
+    }
+
+    startTimer();
+  })();
+</script>
