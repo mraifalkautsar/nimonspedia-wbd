@@ -15,11 +15,15 @@ To load the database dump, follow these steps:
 1.  Ensure your Docker containers are running (`docker-compose up -d`).
 2.  Copy the `database_dump.sql` file into the `nimonspedia-db` container:
     ```bash
-    docker cp sql/database_dump.sql nimonspedia-db:/sql/database_dump.sql
+    docker cp sql/database_dump.sql nimonspedia-db:/tmp/database_dump.sql
     ```
-3.  Execute the `psql` command inside the database container to restore the dump:
+3.  Clear the database first:
+    ```
+    docker exec nimonspedia-db psql -U nimons_user -d nimonspedia_db -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
+    ```
+4.  Execute the `psql` command inside the database container to restore the dump:
     ```bash
-    docker exec -it nimonspedia-db psql -U nimons_user -d nimonspedia_db -f /sql/database_dump.sql
+    docker exec nimonspedia-db psql -U nimons_user -d nimonspedia_db -f /tmp/database_dump.sql
     ```
     You will be prompted for the password, which is `nimons_password`.
 
