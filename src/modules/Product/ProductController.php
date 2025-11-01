@@ -42,11 +42,11 @@ class ProductController
         $minPrice = isset($_GET['min_price']) ? (int)$_GET['min_price'] : null;
         $maxPrice = isset($_GET['max_price']) ? (int)$_GET['max_price'] : null;
         $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
-        $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 8;
+        $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 10;
 
-        $allowedLimits = [4, 8, 12, 20];
+        $allowedLimits = [5, 10, 20, 30];
         if (!in_array($limit, $allowedLimits)) {
-            $limit = 8;
+            $limit = 10;
         }
 
         $productsData = Product::search($keyword, $categoryId, $minPrice, $maxPrice, $page, $limit);

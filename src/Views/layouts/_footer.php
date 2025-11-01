@@ -1,3 +1,6 @@
+<script src="/assets/js/xhttp.js"></script>
+<script src="/assets/js/register.js"></script>
+<script src="/assets/js/utils.js"></script>
 <script src="/assets/js/script.js"></script>
     </main>
     <footer class="site-footer">
@@ -8,5 +11,6 @@
             </p>
         </div>
     </footer>
+<script src="/assets/js/dropdown_profile.js"></script>
 </body>
 </html>

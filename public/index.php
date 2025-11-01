@@ -48,7 +48,7 @@ $router = new \Core\Router();
 
 
 // Auth routes
-$router->get('/', ['modules\\User\\UserController', 'showLogin']);
+$router->get('/', ['Modules\Product\ProductController', 'index']);
 $router->get('/login', ['modules\\User\\UserController', 'showLogin']);
 $router->post('/login', ['modules\\User\\UserController', 'login']);
 $router->get('/register', ['modules\\User\\UserController', 'showRegister']);
@@ -64,7 +64,9 @@ $router->post('/profile/change-password', ['modules\\User\\UserController', 'cha
 
 // Dashboard / product discover
 $router->get('/dashboard', ['modules\\User\\UserController', 'dashboard']);
-$router->get('/products', ['Modules\\Product\\ProductController', 'index']);
+$router->get('/products', ['Modules\Product\ProductController', 'index']);
+$router->get('/product/{id}', ['Modules\Product\ProductController', 'show']);
+$router->get('/api/products', ['Modules\Product\ProductController', 'search']);
 
 $router->get('/seller/products', ['modules\\Seller\\ProductController', 'showProductsPage']);
 $router->get('/seller/product/add', ['modules\\Seller\\ProductController', 'showAddPage']);
