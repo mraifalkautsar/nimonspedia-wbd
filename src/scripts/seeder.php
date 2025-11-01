@@ -52,14 +52,16 @@ function seed_products($pdo) {
             $count = 0;
             while (($data = fgetcsv($handle)) !== FALSE && $count < 20) {
                 $product_name = $data[0];
-                $actual_price = (int) str_replace(['$', ','], '', $data[8]);
+                $price = (int) str_replace([',', '₹'], '', $data[7]);
                 $image_url = $data[3];
                 $image_path = download_image($image_url, $product_name);
+                $stock = rand(5, 50);
+                $description = "This is a generic description for " . $product_name . ".";
 
                 $store_id = $stores[array_rand($stores)];
 
-                $stmt = $pdo->prepare("INSERT INTO products (store_id, product_name, price, main_image_path) VALUES (?, ?, ?, ?)");
-                $stmt->execute([$store_id, $product_name, $actual_price, $image_path]);
+                $stmt = $pdo->prepare("INSERT INTO products (store_id, product_name, price, description, stock, main_image_path) VALUES (?, ?, ?, ?, ?, ?)");
+                $stmt->execute([$store_id, $product_name, $price, $description, $stock, $image_path]);
                 $product_id = $pdo->lastInsertId();
 
                 $stmt = $pdo->prepare("INSERT INTO category_item (category_id, product_id) VALUES (?, ?)");
