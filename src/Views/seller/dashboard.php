@@ -35,6 +35,7 @@ if (!function_exists('format_rupiah')) {
             
             <header class="main-header">
                 <div class="main-header-title">Seller Dashboard</div>
+                <a href="/seller/dashboard/export" class="btn-export">Export to CSV</a>
             </header>
             
             <main class="main-area">

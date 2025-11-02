@@ -4,11 +4,10 @@
 
 <div class="auth-page">
   <div class="auth-container">
+    <div class="logo-section">
+      <h1 class="logo">nimonspedia</h1>
+    </div>
     <div class="auth-card">
-      <div class="logo-section">
-        <h1 class="logo">nimonspedia</h1>
-      </div>
-
       <div class="auth-header">
         <h2>Masuk ke nimonspedia</h2>
         <a href="/register" class="register-link">Daftar</a>
@@ -51,8 +50,6 @@
 
 <?php require_once __DIR__ . "/../layouts/_footer.php"; ?>
 
-<script src="/assets/js/xhttp.js"></script>
-<script src="/assets/js/utils.js"></script>
 <script>
 const api = new XHttp();
 

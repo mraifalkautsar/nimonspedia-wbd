@@ -200,7 +200,6 @@
         xhr.send();
     }
 
-  // 🔹 Scroll listener klasik + debouncing biar halus
   let scrollTimeout = null;
   window.addEventListener('scroll', function() {
     if (scrollTimeout) clearTimeout(scrollTimeout);

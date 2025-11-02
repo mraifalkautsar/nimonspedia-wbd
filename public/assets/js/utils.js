@@ -60,3 +60,186 @@ function escapeHtml(s){
     .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
     .replace(/"/g,'&quot;').replace(/'/g,'&#039;');
 }
+
+class EcommerceUtils {
+  static makeRequest(url, method, data, callback) {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method || "GET", url, true);
+    xhr.setRequestHeader("X-Requested-With", "XMLHttpRequest");
+
+    xhr.onload = function () {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          const response = JSON.parse(xhr.responseText);
+          callback(response, null);
+        } catch (e) {
+          callback(null, "Invalid JSON response");
+        }
+      } else {
+        callback(null, "HTTP error! status: " + xhr.status);
+      }
+    };
+
+    xhr.onerror = function () {
+      callback(null, "Request failed");
+    };
+
+    if (data && !(data instanceof FormData)) {
+      xhr.setRequestHeader("Content-Type", "application/json");
+      xhr.send(JSON.stringify(data));
+    } else {
+      xhr.send(data);
+    }
+  }
+
+  static escapeHtml(s) {
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  static numberFormat(num) {
+    return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  }
+
+  static formatDate(dateString) {
+    const date = new Date(dateString);
+    return date.toLocaleDateString("id-ID", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+  }
+
+  static formatDateTime(dateString) {
+    const date = new Date(dateString);
+    return date.toLocaleString("id-ID", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  }
+
+  static showNotification(message, type = "success", duration = 3000) {
+    let notification = document.getElementById("notification");
+    if (!notification) {
+      notification = document.createElement("div");
+      notification.id = "notification";
+      notification.className = "notification";
+      document.body.appendChild(notification);
+    }
+
+    notification.textContent = message;
+    notification.className = `notification ${type} show`;
+
+    setTimeout(() => {
+      notification.classList.remove("show");
+    }, duration);
+  }
+
+  static showModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+      modal.classList.add("show");
+      document.body.style.overflow = "hidden";
+    }
+  }
+
+  static closeModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+      modal.classList.remove("show");
+      document.body.style.overflow = "";
+    }
+  }
+
+  static closeAllModals() {
+    document.querySelectorAll(".modal.show").forEach((modal) => {
+      modal.classList.remove("show");
+    });
+    document.body.style.overflow = "";
+  }
+
+  static getStatusClass(status) {
+    const statusClasses = {
+      waiting_approval: "status-waiting_approval",
+      approved: "status-approved",
+      on_delivery: "status-on_delivery",
+      received: "status-received",
+      rejected: "status-rejected",
+      cancelled: "status-cancelled",
+    };
+    return statusClasses[status] || "status-waiting_approval";
+  }
+
+  static getStatusText(status) {
+    const statusTexts = {
+      waiting_approval: "Menunggu Konfirmasi",
+      approved: "Diproses",
+      on_delivery: "Dalam Pengiriman",
+      received: "Selesai",
+      rejected: "Ditolak",
+      cancelled: "Dibatalkan",
+    };
+    return statusTexts[status] || status;
+  }
+
+  static showLoading(elementId = "loadingState") {
+    const element = document.getElementById(elementId);
+    if (element) {
+      element.style.display = "block";
+    }
+  }
+
+  static hideLoading(elementId = "loadingState") {
+    const element = document.getElementById(elementId);
+    if (element) {
+      element.style.display = "none";
+    }
+  }
+
+  static getCsrfToken() {
+    const csrfInput = document.getElementById("csrfToken");
+    if (csrfInput) return csrfInput.value;
+    return null;
+  }
+
+  static debounce(func, wait) {
+    let timeout;
+    return function executedFunction(...args) {
+      const later = () => {
+        clearTimeout(timeout);
+        func(...args);
+      };
+      clearTimeout(timeout);
+      timeout = setTimeout(later, wait);
+    };
+  }
+}
+
+try {
+  if (typeof window.makeRequest === "undefined") {
+    window.makeRequest = EcommerceUtils.makeRequest;
+  }
+  if (typeof window.showNotification === "undefined") {
+    window.showNotification = EcommerceUtils.showNotification;
+  }
+  if (typeof window.numberFormat === "undefined") {
+    window.numberFormat = EcommerceUtils.numberFormat;
+  }
+  if (typeof window.formatDate === "undefined") {
+    window.formatDate = EcommerceUtils.formatDate;
+  }
+  if (typeof window.formatDateTime === "undefined") {
+    window.formatDateTime = EcommerceUtils.formatDateTime;
+  }
+} catch (e) {
+  console.warn("EcommerceUtils: Failed to assign global functions:", e);
+}
+
+window.EcommerceUtils = EcommerceUtils;

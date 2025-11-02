@@ -4,6 +4,8 @@
 <script src="/assets/js/script.js"></script>
 <script src="/assets/js/cart.js"></script>
 <script src="/assets/js/checkout.js"></script>
+<script src="/assets/js/dropdown_profile.js"></script>
+<script src="/assets/js/orders.js"></script>
     </main>
     <footer class="site-footer">
         <div class="footer-content">
@@ -14,5 +16,6 @@
         </div>
     </footer>
 <script src="/assets/js/dropdown_profile.js"></script>
+<script> src="/assets/js/popup.js"></script>
 </body>
 </html>

@@ -18,6 +18,12 @@
     margin: 0 auto;
 }
 
+.logo-section {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
 .auth-card {
     background: var(--bg-primary);
     border-radius: var(--radius-2xl);
@@ -618,4 +624,42 @@
 
 .validation-message.success {
     color: var(--success);
+}
+
+.password-wrapper {
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--border-primary);
+    border-radius: var(--radius-md);
+    min-height: 44px;
+    transition: var(--transition-normal);
+}
+
+.password-wrapper:focus-within {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(249, 173, 70, 0.1);
+}
+
+.password-wrapper input {
+    flex-grow: 1;
+    border: none;
+    outline: none;
+    padding: var(--space-3) var(--space-4);
+    font-size: var(--text-base);
+    font-family: inherit;
+    background: transparent;
+}
+
+.password-wrapper .toggle-password {
+    flex-shrink: 0;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    width: 24px;
+    height: 24px;
+    margin-right: 12px;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236c757d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z'/%3e%3ccircle cx='12' cy='12' r='3'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: center;
 }
