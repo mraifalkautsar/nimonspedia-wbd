@@ -4,6 +4,8 @@ if (!function_exists('format_rupiah')) {
         return 'Rp ' . number_format($number, 0, ',', '.');
     }
 }
+
+$store_description_raw = $storeInfo['store_description'] ?? '';
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -14,7 +16,14 @@ if (!function_exists('format_rupiah')) {
     
     <link rel="stylesheet" href="/assets/css/dashboard.css">
     
-    </head>
+    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+    <style>
+        .ql-container {
+            height: 150px;
+            font-size: 1rem;
+        }
+    </style>
+</head>
 <body class="body"> <div class="layout-container">
         
         <div class="sidebar">
@@ -92,8 +101,9 @@ if (!function_exists('format_rupiah')) {
                         </div>
 
                         <div class="form-group">
-                            <label for="store_description" class="form-label">Deskripsi Toko</label>
-                            <textarea id="store_description" name="store_description" rows="4" class="form-textarea"><?php echo htmlspecialchars($storeInfo['store_description'] ?? ''); ?></textarea>
+                            <label for="store_description_editor" class="form-label">Deskripsi Toko</label>
+                            <div id="store_description_editor" class="form-textarea"><?= $store_description_raw ?></div>
+                            <input type="hidden" id="store_description" name="store_description">
                         </div>
 
                         <button type="submit" class="btn-submit">
@@ -105,15 +115,30 @@ if (!function_exists('format_rupiah')) {
             </main>
         </div>
     </div>
-
+    
+    <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
     <script>
     document.addEventListener('DOMContentLoaded', function() {
         
+        var quill = new Quill('#store_description_editor', {
+            theme: 'snow'
+        });
+
         const storeForm = document.getElementById('store-update-form');
         const messageDiv = document.getElementById('form-message');
+        
+        const descriptionInput = document.getElementById('store_description');
+        
+        descriptionInput.value = quill.root.innerHTML;
+
+        quill.on('text-change', function() {
+            descriptionInput.value = quill.root.innerHTML;
+        });
 
         storeForm.addEventListener('submit', function(e) {
             e.preventDefault(); 
+
+            descriptionInput.value = quill.root.innerHTML;
 
             const formData = new FormData(this);
             messageDiv.className = ''; 
@@ -145,13 +170,11 @@ if (!function_exists('format_rupiah')) {
                             messageDiv.textContent = 'Error: ' + data.message;
                         }
                     } catch (e) {
-                        // Response bukan JSON valid
                         console.error('Response is not JSON. Got:', xhr.responseText.substring(0, 500));
                         messageDiv.className = 'error';
                         messageDiv.textContent = 'Server returned invalid response';
                     }
                 } else {
-                    // HTTP error
                     messageDiv.className = 'error';
                     messageDiv.textContent = 'HTTP error! status: ' + xhr.status;
                 }
