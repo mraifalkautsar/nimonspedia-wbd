@@ -72,10 +72,11 @@ if (isset($_SESSION['user'])) {
                     </button>
                 </div>
 
-                <div class="balance-display-buyer">
+                <button type="button" class="balance-display-buyer" id="open-topup-modal">
                     <span>Balance:</span>
                     <span>Rp <?php echo number_format($balance, 0, ',', '.'); ?></span>
-                </div>
+                </button>
+
                 <a href="/cart" class="cart-icon" aria-label="Lihat keranjang belanja">
                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
@@ -89,7 +90,6 @@ if (isset($_SESSION['user'])) {
                             <polyline points="6 9 12 15 18 9"></polyline>
                         </svg>
                     </button>
-                    <!-- Dropdown Menu (Hidden by default) -->
                     <div class="profile-dropdown">
                         <a href="/profile" class="dropdown-item">
                             <svg class="dropdown-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="4"/><path d="M18 20a6 6 0 0 0-12 0"/></svg>
@@ -138,5 +138,64 @@ if (isset($_SESSION['user'])) {
         </header>
 
     <?php endif; ?>
-    
+
+    <div class="modal" id="topup-modal"> 
+        <div class="modal-content topup-modal-content">
+            <h3 class="text-center">Top-Up Balance</h3>
+            
+            <form action="/balance/topup" method="POST" id="topup-form">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf'] ?? '') ?>">
+                
+                <div class="form-group">
+                    <label for="topup_amount" class="form-label topup-label">Jumlah</label>
+                    <input type="number" id="topup_amount" name="amount" class="form-input topup-input" 
+                           placeholder="Minimal 10000 tanpa menggunakan titik"
+                           min="10000"
+                           step="1000"
+                           required>
+                </div>
+
+                <div class="modal-actions topup-actions">
+                    <button type="button" class="btn btn-close-popup flex-1 topup-btn-cancel" id="close-topup-modal">
+                        Batal
+                    </button>
+                    <button type="submit" class="btn btn-primary flex-1 topup-btn-submit">
+                        Top-Up
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <main class="main-content">
+
+    <?php if (isset($_SESSION['flash'])): ?>
+        <div class="flash-popup <?= htmlspecialchars($_SESSION['flash']['type'] ?? 'info') ?>" id="flash-popup">
+            <span class="flash-message"><?= htmlspecialchars($_SESSION['flash']['message']) ?></span>
+            <button class="flash-close-btn" id="flash-close-btn">&times;</button>
+        </div>
+        <?php unset($_SESSION['flash']); ?>
+    <?php endif; ?>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const modal = document.getElementById('topup-modal');
+            const openBtn = document.getElementById('open-topup-modal');
+            const closeBtn = document.getElementById('close-topup-modal');
+
+            if (modal && openBtn && closeBtn) {
+                openBtn.addEventListener('click', () => {
+                    modal.classList.add('show');
+                });
+                closeBtn.addEventListener('click', () => {
+                    modal.classList.remove('show');
+                });
+
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) {
+                        modal.classList.remove('show');
+                    }
+                });
+            }
+        });
+    </script>
