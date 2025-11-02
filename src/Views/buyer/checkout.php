@@ -6,7 +6,7 @@
 <div class="component-container">
     <div class="checkout-content">
         <div class="component-header">
-            <h1 class="component-title large">Checkout</h1>
+            <h1 class="component-title">Checkout</h1>
         </div>
 
         <div class="checkout-main">
