@@ -30,7 +30,7 @@ class Router
         $method = strtolower($_SERVER["REQUEST_METHOD"]);
         if (!isset($this->routes[$method])) {
             http_response_code(404);
-            echo "404 Not Found (Method Not Allowed)";
+            require_once __DIR__ . '/../Views/errors/404.php';
             return;
         }
         foreach ($this->routes[$method] as $routePath => $callback) {
@@ -53,6 +53,7 @@ class Router
         }
 
         http_response_code(404);
-        echo "404 Not Found (No Route Matched)";
+        require_once __DIR__ . '/../Views/errors/404.php';
+        return;
     }
 }
