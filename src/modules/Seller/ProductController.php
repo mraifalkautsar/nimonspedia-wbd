@@ -183,8 +183,8 @@ class ProductController {
                     echo json_encode(['status' => 'error', 'message' => 'Gagal upload file. ' . ($err['message'] ?? '')]);
                     return;
                 }
-                $data['image_path'] = '/uploads/' . $filename;
-                // $image_path_for_db = '/uploads/' . $filename;
+                $data['image_path'] = '/public/uploads/images/' . $filename;
+                // $image_path_for_db = '/public/uploads/images/' . $filename;
             }
 
             $model = new ProductModel();
@@ -367,7 +367,7 @@ class ProductController {
             if (!move_uploaded_file($file['tmp_name'], $target_file)) {
                  throw new \Exception('Gagal memindahkan file yang diupload. Cek perizinan folder.');
             }
-            $image_path_for_db = '/uploads/' . $file_name;
+            $image_path_for_db = '/public/uploads/' . $file_name;
 
             $model = new ProductModel();
             $new_product_id = $model->create(

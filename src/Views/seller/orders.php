@@ -424,17 +424,19 @@
                 return '<p>Tidak ada item dalam pesanan ini.</p>';
             }
 
-            let rows = items.map(item => `
+            let rows = items.map(item => {
+                const imagePath = item.main_image_path ? item.main_image_path.replace('public/', '/') : '/assets/images/placeholder.png';
+                return `
                 <tr>
                     <td class="item-img">
-                        <img src="${escapeHtml(item.main_image_path || '/assets/images/placeholder.png')}" alt="${escapeHtml(item.product_name)}">
+                        <img src="${escapeHtml(imagePath)}" alt="${escapeHtml(item.product_name)}">
                     </td>
                     <td class="item-name">${escapeHtml(item.product_name)}</td>
                     <td>${formatPrice(item.price_at_purchase)}</td>
                     <td>${escapeHtml(item.quantity)}</td>
                     <td>${formatPrice(item.price_at_purchase * item.quantity)}</td>
                 </tr>
-            `).join('');
+            `}).join('');
 
             return `
             <table class="items-table">
