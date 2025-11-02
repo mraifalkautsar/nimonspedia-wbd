@@ -9,7 +9,7 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   display: flex;
   align-items: center;
-  z-index: 1000;
+  z-index: var(--z-toast, 1080);
   transition: top 0.5s ease-in-out;
   max-width: 90%;
   width: 400px;
@@ -73,4 +73,149 @@
 
 #flash-popup.hide {
   top: -100px;
+}
+
+.filter-modal {
+    background: var(--stone-50, #FAFAF9);
+    border: 1px solid var(--stone-200, #E7E5E4);
+    border-radius: 12px;
+    width: 360px;
+    max-width: 95%;
+    padding: 32px;
+    box-sizing: border-box;
+}
+
+.filter-modal .component-title {
+    color: var(--stone-900, #1C1917);
+    font-size: 20px;
+    font-family: "Nunito Sans", sans-serif;
+    font-weight: 700;
+    line-height: 24px;
+    margin-bottom: 28px;
+}
+
+.filter-section-title {
+    color: var(--stone-900);
+    font-size: 16px;
+    font-family: "Nunito Sans", sans-serif;
+    font-weight: 700;
+    line-height: 22px;
+}
+
+.filter-category-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    max-height: 200px;
+    overflow-y: auto;
+    background: var(--b-w-white, #fff);
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid var(--neutral-300, #D4D4D4);
+}
+
+.form-checkbox-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.form-checkbox-group input[type="checkbox"] {
+    display: none;
+}
+
+.custom-checkbox {
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    border: 1.6px solid var(--gray-300);
+    display: inline-block;
+    position: relative;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+    color: var(--stone-900);
+}
+
+.custom-checkbox::after {
+    content: '';
+    position: absolute;
+    display: none;
+    left: 5px;
+    top: 2px;
+    width: 4px;
+    height: 8px;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+.form-checkbox-group input:checked + .custom-checkbox {
+    background-color: var(--selected);
+    border-color: var(--selected);
+}
+
+.form-checkbox-group input:checked + .custom-checkbox::after {
+    display: block;
+}
+
+.form-checkbox-group:hover input:not(:checked) + .custom-checkbox {
+    border-color: var(--selected);
+}
+
+.checkbox-label {
+    color: var(--stone-900);
+    font-size: 16px;
+    font-family: "Nunito Sans", sans-serif;
+    font-weight: 600;
+    line-height: 22px;
+}
+
+.filter-price-range {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.price-input-group {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.price-prefix {
+    position: absolute;
+    left: 12px;
+    color: var(--stone-900, #1C1917);
+    font-size: 16px;
+    font-family: "Nunito Sans", sans-serif;
+    font-weight: 700;
+    line-height: 22px;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.price-input-group .form-input {
+    padding-left: 55px;
+    font-family: "Nunito Sans", sans-serif;
+    font-weight: 600;
+    color: var(--stone-700);
+}
+
+.price-input-group .form-input::placeholder {
+    color: var(--stone-500);
+    font-weight: 600;
+}
+
+.btn-cancel {
+  width: 100%;
+  background: var(--gray-100);
+  color: var(--stone-900);
+  border: 1px solid var(--neutral-300);
+}
+
+.btn-apply {
+  width: 100%;
+  background: var(--selected);
+  color: white;
 }
