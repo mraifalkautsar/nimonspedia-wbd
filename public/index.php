@@ -60,13 +60,14 @@ $router->get('/logout', ['modules\\User\\UserController', 'logout']);
 $router->get('/profile', ['modules\\User\\UserController', 'showProfile']);
 $router->post('/profile/update', ['modules\\User\\UserController', 'updateProfile']);
 $router->post('/profile/change-password', ['modules\\User\\UserController', 'changePassword']);
+$router->post('/balance/topup', ['modules\\User\\BalanceController', 'topup']);
 
 
 // Dashboard / product discover
 $router->get('/dashboard', ['modules\\User\\UserController', 'dashboard']);
-$router->get('/products', ['Modules\Product\ProductController', 'index']);
-$router->get('/product/{id}', ['Modules\Product\ProductController', 'show']);
-$router->get('/api/products', ['Modules\Product\ProductController', 'search']);
+$router->get('/products', ['modules\Product\ProductController', 'index']);
+$router->get('/product/{id}', ['modules\Product\ProductController', 'show']);
+$router->get('/api/products', ['modules\Product\ProductController', 'search']);
 
 $router->get('/seller/products', ['modules\\Seller\\ProductController', 'showProductsPage']);
 $router->get('/seller/product/add', ['modules\\Seller\\ProductController', 'showAddPage']);

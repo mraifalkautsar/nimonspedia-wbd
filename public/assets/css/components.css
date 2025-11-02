@@ -48,6 +48,7 @@ input[type="submit"] {
     background: var(--color-primary-dark);
     border-color: var(--color-primary-dark);
     box-shadow: var(--shadow-brand);
+    color: var(--text-inverse);
 }
 
 .btn-secondary {

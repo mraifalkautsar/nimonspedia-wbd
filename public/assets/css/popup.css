@@ -1,4 +1,3 @@
-
 /* Pop-up container */
 .popup-container {
   position: fixed;
@@ -20,8 +19,8 @@
 /* Error pop-up style */
 .popup-error {
   background-color: #fbe9e7;
-  border: 1px solid var(--color-error);
-  color: var(--color-error);
+  border: 1px solid var(--error, #dc2626);
+  color: var(--error, #dc2626);
 }
 
 /* Success pop-up style */
@@ -49,7 +48,29 @@
   padding: 0 4px;
 }
 
-/* Animation to slide in */
 .popup-container.show {
   top: 20px;
+}
+
+.topup-btn-submit {
+  font-size: 16px; 
+  font-weight: 700;
+}
+
+#flash-popup {
+  width: auto;
+  max-width: 500px; 
+  left: auto;
+  right: 20px;
+  transform: translateX(0);    
+  transition: top 0.5s ease-in-out, right 0.5s ease-in-out;
+}
+
+#flash-popup.show {
+  top: 20px;
+  right: 20px;
+}
+
+#flash-popup.hide {
+  top: -100px;
 }
