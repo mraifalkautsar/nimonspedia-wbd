@@ -2,6 +2,7 @@
 namespace Modules\Product;
 
 use Core\Database;
+use Modules\Product\Synonyms;
 use PDO;
 
 class Product
@@ -64,11 +65,12 @@ class Product
 
     public static function search(
         ?string $keyword,
-        ?int $categoryId,
+        ?array $categoryIds,
         ?int $minPrice,
         ?int $maxPrice,
         int $page,
         int $limit,
+        bool $advancedSearch = false
     ): array {
         $pdo = Database::getInstance();
         $offset = ($page - 1) * $limit;
@@ -84,8 +86,8 @@ class Product
             JOIN stores s ON p.store_id = s.store_id
         ";
 
-        if ($categoryId) {
-            $joinClause = " JOIN category_items ci ON p.product_id = ci.product_id";
+        if (!empty($categoryIds)) {
+            $joinClause = " JOIN category_item ci ON p.product_id = ci.product_id";
             $sql .= $joinClause;
             $countSql .= $joinClause;
         }
@@ -94,12 +96,29 @@ class Product
         $params = [];
 
         if ($keyword) {
-            $where[] = "p.product_name ILIKE :keyword";
-            $params[":keyword"] = "%$keyword%";
+            if ($advancedSearch) {
+                $searchTerms = Synonyms::getSynonyms($keyword);
+                $keywordConditions = [];
+                foreach ($searchTerms as $i => $term) {
+                    $key = ":keyword_" . $i;
+                    $keywordConditions[] = "p.product_name ILIKE " . $key;
+                    $params[$key] = "%" . trim($term) . "%";
+                }
+                $where[] = "(" . implode(" OR ", $keywordConditions) . ")";
+            } else {
+                $where[] = "p.product_name ILIKE :keyword";
+                $params[":keyword"] = "%$keyword%";
+            }
         }
-        if ($categoryId) {
-            $where[] = "ci.category_id = :category_id";
-            $params[":category_id"] = $categoryId;
+
+        if (!empty($categoryIds)) {
+            $catPlaceholders = [];
+            foreach ($categoryIds as $i => $id) {
+                $key = ":cat_id_" . $i;
+                $catPlaceholders[] = $key;
+                $params[$key] = (int)$id;
+            }
+            $where[] = "ci.category_id IN (" . implode(', ', $catPlaceholders) . ")";
         }
         if ($minPrice !== null) {
             $where[] = "p.price >= :min_price";
