@@ -56,8 +56,11 @@
                                                     "product_id"
                                                 ]; ?>">
                                                     <img src="<?php echo htmlspecialchars(
-                                                        $item["main_image_path"] ?:
-                                                        "/assets/images/placeholder-product.jpg",
+                                                        $item["main_image_path"] ? str_replace(
+                                                            "public/",
+                                                            "/",
+                                                            $item["main_image_path"]
+                                                        ) : "/assets/images/placeholder-product.jpg",
                                                     ); ?>"
                                                          alt="<?php echo htmlspecialchars(
                                                              $item["product_name"],
