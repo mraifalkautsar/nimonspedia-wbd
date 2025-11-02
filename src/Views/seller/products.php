@@ -1,3 +1,14 @@
+<?php
+$search = $_GET['search'] ?? '';
+$category_id = $_GET['category_id'] ?? '';
+$sort_by = $_GET['sort_by'] ?? 'product_name';
+$sort_order = $_GET['sort_order'] ?? 'ASC';
+
+$selected_sort = $sort_by;
+if ($sort_order === 'DESC') {
+    $selected_sort .= '_desc';
+}
+?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -6,7 +17,6 @@
     <title>Daftar Produk - Seller Dashboard</title>
     
     <link rel="stylesheet" href="/assets/css/dashboard.css">
-    
     <link rel="stylesheet" href="/assets/css/products.css">
 </head>
 <body class="body"> 
@@ -21,7 +31,8 @@ $pdo = \Core\Database::getInstance();
             </div>
             <nav class="sidebar-nav">
                 <a href="/seller/dashboard">Dashboard</a>
-                <a href="/seller/products" class="active">Products</a> <a href="/seller/orders">Orders</a>
+                <a href="/seller/products" class="active">Products</a>
+                <a href="/seller/orders">Orders</a>
             </nav>
             <div class="sidebar-footer">
                 <a href="/logout">Logout</a>
@@ -35,7 +46,7 @@ $pdo = \Core\Database::getInstance();
                 <a href="/seller/product/add" class="btn-submit">Tambah Produk</a>
             </header>
 
-            <form class="filter-bar" id="filterForm">
+            <form class="filter-bar" id="filterForm" method="GET" action="/seller/products">
                 <div class="filter-group">
                     <label for="searchInput">Cari Produk</label>
                     <input 
@@ -44,6 +55,7 @@ $pdo = \Core\Database::getInstance();
                         name="search"
                         class="filter-control" 
                         placeholder="Masukkan nama produk..."
+                        value="<?php echo htmlspecialchars($search); ?>"
                     >
                 </div>
                 
@@ -52,11 +64,11 @@ $pdo = \Core\Database::getInstance();
                     <select id="categoryFilter" name="category_id" class="filter-control">
                         <option value="">Semua Kategori</option>
                         <?php
-                        // Query categories untuk dropdown
                         $categories_query = $pdo->query("SELECT category_id, name FROM categories ORDER BY name ASC");
                         $categories = $categories_query->fetchAll(PDO::FETCH_ASSOC);
                         foreach ($categories as $cat) {
-                            echo '<option value="' . htmlspecialchars($cat['category_id']) . '">' 
+                            $selected = ($category_id == $cat['category_id']) ? 'selected' : '';
+                            echo '<option value="' . htmlspecialchars($cat['category_id']) . '" ' . $selected . '>' 
                                 . htmlspecialchars($cat['name']) . '</option>';
                         }
                         ?>
@@ -66,16 +78,31 @@ $pdo = \Core\Database::getInstance();
                 <div class="filter-group">
                     <label for="sortBy">Urutkan</label>
                     <select id="sortBy" name="sort" class="filter-control">
-                        <option value="product_name">Nama (A-Z)</option>
-                        <option value="product_name_desc">Nama (Z-A)</option>
-                        <option value="price">Harga (Terendah)</option>
-                        <option value="price_desc">Harga (Tertinggi)</option>
-                        <option value="stock">Stok (Terendah)</option>
-                        <option value="stock_desc">Stok (Tertinggi)</option>
+                        <option value="product_name" <?php echo $selected_sort === 'product_name' ? 'selected' : ''; ?>>
+                            Nama (A-Z)
+                        </option>
+                        <option value="product_name_desc" <?php echo $selected_sort === 'product_name_desc' ? 'selected' : ''; ?>>
+                            Nama (Z-A)
+                        </option>
+                        <option value="price" <?php echo $selected_sort === 'price' ? 'selected' : ''; ?>>
+                            Harga (Terendah)
+                        </option>
+                        <option value="price_desc" <?php echo $selected_sort === 'price_desc' ? 'selected' : ''; ?>>
+                            Harga (Tertinggi)
+                        </option>
+                        <option value="stock" <?php echo $selected_sort === 'stock' ? 'selected' : ''; ?>>
+                            Stok (Terendah)
+                        </option>
+                        <option value="stock_desc" <?php echo $selected_sort === 'stock_desc' ? 'selected' : ''; ?>>
+                            Stok (Tertinggi)
+                        </option>
                     </select>
                 </div>
                 
                 <button type="submit" class="btn-filter">Cari</button>
+                <?php if ($search || $category_id): ?>
+                    <a href="/seller/products" class="btn-filter" style="background: #6c757d;">Reset</a>
+                <?php endif; ?>
             </form>
             
             <main class="main-area">
@@ -94,7 +121,7 @@ $pdo = \Core\Database::getInstance();
                         Belum ada produk. <a href="/seller/product/add">Tambah produk baru</a>.
                     </div>
                 </div>
-                </main>
+            </main>
         </div>
     </div>
 
@@ -104,41 +131,10 @@ $pdo = \Core\Database::getInstance();
         const loadingEl = document.getElementById('loading');
         const emptyEl = document.getElementById('empty');
 
-        const searchInput = document.getElementById('searchInput');
-        const categoryFilter = document.getElementById('categoryFilter');
-        const sortBy = document.getElementById('sortBy');
-        const filterForm = document.getElementById('filterForm');
-
-        let debounceTimer;
-
-        // Function untuk build query string dari filters
-        function buildQueryString() {
-            const params = new URLSearchParams();
-            
-            const search = searchInput.value.trim();
-            if (search) {
-                params.append('search', search);
-            }
-            
-            const category = categoryFilter.value;
-            if (category) {
-                params.append('category_id', category);
-            }
-            
-            const sort = sortBy.value;
-            if (sort) {
-                // Parse sort value (e.g., "price_desc" -> sort_by=price, sort_order=DESC)
-                if (sort.endsWith('_desc')) {
-                    params.append('sort_by', sort.replace('_desc', ''));
-                    params.append('sort_order', 'DESC');
-                } else {
-                    params.append('sort_by', sort);
-                    params.append('sort_order', 'ASC');
-                }
-            }
-            
-            return params.toString();
-        }
+        const urlParams = new URLSearchParams(window.location.search);
+        const currentSearch = urlParams.get('search') || '';
+        const currentCategory = urlParams.get('category_id') || '';
+        const currentSort = urlParams.get('sort') || 'product_name';
 
         function showAlert(message, type='error') {
             alertBox.textContent = message;
@@ -153,6 +149,30 @@ $pdo = \Core\Database::getInstance();
             } catch (e) {
                 return 'Rp ' + (value || 0).toString();
             }
+        }
+
+        function buildQueryString() {
+            const params = new URLSearchParams();
+            
+            if (currentSearch) {
+                params.append('search', currentSearch);
+            }
+            
+            if (currentCategory) {
+                params.append('category_id', currentCategory);
+            }
+            
+            if (currentSort) {
+                if (currentSort.endsWith('_desc')) {
+                    params.append('sort_by', currentSort.replace('_desc', ''));
+                    params.append('sort_order', 'DESC');
+                } else {
+                    params.append('sort_by', currentSort);
+                    params.append('sort_order', 'ASC');
+                }
+            }
+            
+            return params.toString();
         }
 
         async function loadProducts() {
@@ -277,28 +297,6 @@ $pdo = \Core\Database::getInstance();
                 })[s];
             });
         }
-
-        filterForm.addEventListener('submit', function(e) {
-            e.preventDefault();
-            loadProducts();
-        });
-
-        searchInput.addEventListener('input', function() {
-            clearTimeout(debounceTimer);
-            debounceTimer = setTimeout(() => {
-                loadProducts();
-            }, 500);
-        });
-
-        // Category filter 
-        categoryFilter.addEventListener('change', function() {
-            loadProducts();
-        });
-
-        // Sort
-        sortBy.addEventListener('change', function() {
-            loadProducts();
-        });
 
         loadProducts();
     </script>

@@ -1,3 +1,8 @@
+<?php
+$search = $_GET['search'] ?? '';
+$status = $_GET['status'] ?? '';
+$page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -6,7 +11,6 @@
     <title>Daftar Pesanan - Seller Dashboard</title>
     
     <link rel="stylesheet" href="/assets/css/dashboard.css">
-    
     <link rel="stylesheet" href="/assets/css/orders.css">
 </head>
 <body class="body"> 
@@ -20,7 +24,8 @@
             <nav class="sidebar-nav">
                 <a href="/seller/dashboard">Dashboard</a>
                 <a href="/seller/products">Products</a>
-                <a href="/seller/orders" class="active">Orders</a> </nav>
+                <a href="/seller/orders" class="active">Orders</a>
+            </nav>
             <div class="sidebar-footer">
                 <a href="/logout">Logout</a>
             </div>
@@ -34,23 +39,43 @@
             
             <main class="main-area">
                 
-                <form class="filter-bar" id="filterForm">
+                <form class="filter-bar" id="filterForm" method="GET" action="/seller/orders">
                     <div class="filter-group">
                         <label for="search">Cari Pesanan</label>
-                        <input type="search" id="search" name="search" class="filter-control" placeholder="Masukkan ID Pesanan...">
+                        <input 
+                            type="search" 
+                            id="search" 
+                            name="search" 
+                            class="filter-control" 
+                            placeholder="Masukkan ID Pesanan..."
+                            value="<?php echo htmlspecialchars($search); ?>"
+                        >
                     </div>
                     <div class="filter-group">
                         <label for="status">Status</label>
                         <select id="status" name="status" class="filter-control">
                             <option value="">Semua Status</option>
-                            <option value="waiting_approval">Menunggu Konfirmasi</option>
-                            <option value="approved">Disetujui</option>
-                            <option value="on_delivery">Dalam Pengiriman</option>
-                            <option value="received">Selesai</section>
-                            <option value="rejected">Ditolak</option>
+                            <option value="waiting_approval" <?php echo $status === 'waiting_approval' ? 'selected' : ''; ?>>
+                                Menunggu Konfirmasi
+                            </option>
+                            <option value="approved" <?php echo $status === 'approved' ? 'selected' : ''; ?>>
+                                Disetujui
+                            </option>
+                            <option value="on_delivery" <?php echo $status === 'on_delivery' ? 'selected' : ''; ?>>
+                                Dalam Pengiriman
+                            </option>
+                            <option value="received" <?php echo $status === 'received' ? 'selected' : ''; ?>>
+                                Selesai
+                            </option>
+                            <option value="rejected" <?php echo $status === 'rejected' ? 'selected' : ''; ?>>
+                                Ditolak
+                            </option>
                         </select>
                     </div>
                     <button type="submit" class="btn-filter">Cari</button>
+                    <?php if ($search || $status): ?>
+                        <a href="/seller/orders" class="btn-filter" style="background: #6c757d;">Reset</a>
+                    <?php endif; ?>
                 </form>
 
                 <div id="alert" style="display:none;" class="alert-error"></div>
@@ -74,7 +99,7 @@
                             </tr>
                         </thead>
                         <tbody id="ordersTableBody">
-                            </tbody>
+                        </tbody>
                     </table>
 
                     <div id="empty" class="empty" style="display:none;">
@@ -95,11 +120,10 @@
         const loadingEl = document.getElementById('loading');
         const emptyEl = document.getElementById('empty');
         const paginationEl = document.getElementById('pagination');
-        const filterForm = document.getElementById('filterForm');
         
-        let currentPage = 1;
-        let currentStatus = '';
-        let currentSearch = '';
+        let currentPage = <?php echo $page; ?>;
+        let currentStatus = '<?php echo addslashes($status); ?>';
+        let currentSearch = '<?php echo addslashes($search); ?>';
 
         function showAlert(message, type='error') {
             alertBox.textContent = message;
@@ -151,7 +175,6 @@
             })[s]);
         }
         
-
         async function loadOrders(page = 1, status = '', search = '') {
             table.style.display = 'none';
             emptyEl.style.display = 'none';
@@ -246,36 +269,28 @@
         function renderPagination(pagination) {
             if (pagination.total_pages <= 1) return;
 
-            paginationEl.innerHTML += `
-                <button id="prevPage" ${pagination.page === 1 ? 'disabled' : ''}>
-                    &laquo;
-                </button>`;
+            const baseUrl = '/seller/orders?';
+            const params = new URLSearchParams();
+            if (currentStatus) params.append('status', currentStatus);
+            if (currentSearch) params.append('search', currentSearch);
             
-            paginationEl.innerHTML += `
-                <span class="current">${pagination.page} dari ${pagination.total_pages}</span>`;
+            if (pagination.page > 1) {
+                params.set('page', pagination.page - 1);
+                paginationEl.innerHTML += `<a href="${baseUrl}${params.toString()}" class="pagination-btn">&laquo;</a>`;
+            } else {
+                paginationEl.innerHTML += `<button disabled>&laquo;</button>`;
+            }
+            
+            paginationEl.innerHTML += `<span class="current">${pagination.page} dari ${pagination.total_pages}</span>`;
 
-            paginationEl.innerHTML += `
-                <button id="nextPage" ${pagination.page >= pagination.total_pages ? 'disabled' : ''}>
-                    &raquo;
-                </button>`;
+            if (pagination.page < pagination.total_pages) {
+                params.set('page', pagination.page + 1);
+                paginationEl.innerHTML += `<a href="${baseUrl}${params.toString()}" class="pagination-btn">&raquo;</a>`;
+            } else {
+                paginationEl.innerHTML += `<button disabled>&raquo;</button>`;
+            }
         }
-        
 
-        filterForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const search = document.getElementById('search').value;
-            const status = document.getElementById('status').value;
-            loadOrders(1, status, search);
-        });
-
-        paginationEl.addEventListener('click', (e) => {
-            if (e.target.id === 'prevPage' && currentPage > 1) {
-                loadOrders(currentPage - 1, currentStatus, currentSearch);
-            }
-            if (e.target.id === 'nextPage') {
-                loadOrders(currentPage + 1, currentStatus, currentSearch);
-            }
-        });
         
         function attachActionListeners() {
             tableBody.querySelectorAll('.btn-view').forEach(btn => {
@@ -338,7 +353,7 @@
             newRow.className = 'order-detail-row';
 
             const newCell = document.createElement('td');
-            newCell.colSpan = 6; 
+            newCell.colSpan = 6;
             newCell.innerHTML = `<div class="order-detail-content" style="text-align: center;">Memuat detail...</div>`;
             newRow.appendChild(newCell);
 
@@ -515,7 +530,7 @@
             xhr.send(formData);
         }
 
-        loadOrders();
+        loadOrders(currentPage, currentStatus, currentSearch);
     </script>
 </body>
 </html>
