@@ -5,10 +5,10 @@
 
 <div class="auth-page">
   <div class="auth-container">
+    <div class="logo-section">
+      <h1 class="logo">nimonspedia</h1>
+    </div>
     <div class="auth-card">
-      <div class="logo-section">
-        <h1 class="logo">nimonspedia</h1>
-      </div>
 
       <div class="auth-header">
         <a href="/login" class="back-button">← Kembali</a>
@@ -101,5 +101,9 @@
 </div>
 
 <?php require_once __DIR__ . "/../layouts/_footer.php"; ?>
+
+<script>
+const api = new XHttp();
+</script>
 
 

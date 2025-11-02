@@ -1,7 +1,5 @@
 <?php require_once __DIR__ . "/../layouts/_header.php"; ?>
 
-<?php require_once __DIR__ . "/../layouts/_header.php"; ?>
-
 <?php if (!empty($flash)) : ?>
   <?php if ($flash['success']) : ?>
     <div class="toast toast-success"><?= htmlspecialchars($flash['message']) ?></div>
@@ -40,18 +38,18 @@
     <div class="form-group">
       <label for="old_password">Password Lama</label>
       <input type="password" id="old_password" name="old_password" required>
-      <button type="button" class="toggle-password" data-target="old_password"></button>
+      <button type="button" class="toggle-password" data-target="old_password" aria-label="Toggle password visibility"></button>
     </div>
     <div class="form-group">
       <label for="new_password">Password Baru</label>
       <input type="password" id="new_password" name="new_password" required>
-      <button type="button" class="toggle-password" data-target="new_password"></button>
+      <button type="button" class="toggle-password" data-target="new_password" aria-label="Toggle password visibility"></button>
       <small>Minimal 8 karakter, huruf besar, huruf kecil, angka, simbol.</small>
     </div>
     <div class="form-group">
       <label for="confirm_password">Konfirmasi Password Baru</label>
       <input type="password" id="confirm_password" name="confirm_password" required>
-      <button type="button" class="toggle-password" data-target="confirm_password"></button>
+      <button type="button" class="toggle-password" data-target="confirm_password" aria-label="Toggle password visibility"></button>
     </div>
 
     <button type="button" id="changePwdBtn">Ubah Password</button>
