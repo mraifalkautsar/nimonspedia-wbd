@@ -30,7 +30,7 @@
   </div>
 </div>
 
-<main class="catalog">
+<main class="catalog" id="product-grid">
   <?php foreach ($products as $product) : ?>
     <a href="/product/<?php echo $product->product_id; ?>" class="product-card-link">
       <div class="product-card <?php echo ($product->stock <= 0) ? 'out-of-stock' : ''; ?>">
@@ -65,6 +65,7 @@
   const productGrid = document.querySelector('.catalog');
   const totalProducts = <?php echo $totalProducts; ?>;
   const limit = <?php echo $limit; ?>;
+  const keyword = <?php echo json_encode($keyword ?? null); ?>;
 
   function createProductCard(product) {
     const link = document.createElement('a');
@@ -164,8 +165,13 @@
         currentPage++;
         showLoadingSkeletons();
 
+        let url = `/api/products?page=${currentPage}&limit=${limit}`;
+        if (keyword) {
+            url += `&keyword=${encodeURIComponent(keyword)}`;
+        }
+
         const xhr = new XMLHttpRequest();
-        xhr.open('GET', `/api/products?page=${currentPage}&limit=${limit}`, true);
+        xhr.open('GET', url, true);
         xhr.onload = function() {
             if (xhr.status >= 200 && xhr.status < 300) {
                 const data = JSON.parse(xhr.responseText);
