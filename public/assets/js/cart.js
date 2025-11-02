@@ -279,12 +279,61 @@ const deleteItem = (cartItemId) => {
 const updateCartBadge = (count) => {
   const badge = document.querySelector(".cart-badge");
   if (!badge) return;
-  if (count > 0) {
-    badge.textContent = count;
-    badge.style.display = "inline-block";
+
+  if (count !== undefined) {
+    setBadgeCount(badge, count);
   } else {
-    badge.style.display = "none";
+    fetchCartCount().then(serverCount => {
+      setBadgeCount(badge, serverCount);
+    }).catch(error => {
+      console.error('Failed to fetch cart count:', error);
+    });
   }
+};
+
+const setBadgeCount = (badge, count) => {
+  if (count > 0) {
+    badge.textContent = count > 99 ? '99+' : count;
+    badge.classList.remove('hidden');
+    badge.classList.add('show');
+
+    if (!badge.classList.contains('show')) {
+      badge.classList.add('show');
+    } else {
+      badge.classList.add('update');
+      setTimeout(() => badge.classList.remove('update'), 400);
+    }
+  } else {
+    badge.classList.add('hidden');
+    badge.classList.remove('show');
+  }
+};
+
+const fetchCartCount = () => {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("GET", "/api/cart/count", true);
+    xhr.onreadystatechange = function() {
+      if (xhr.readyState === 4) {
+        if (xhr.status === 200) {
+          try {
+            const response = JSON.parse(xhr.responseText);
+            if (response.success) {
+              resolve(response.cart_count);
+            } else {
+              reject(response.message);
+            }
+          } catch (e) {
+            reject('Invalid response format');
+          }
+        } else {
+          reject(`HTTP ${xhr.status}`);
+        }
+      }
+    };
+    xhr.onerror = () => reject('Network error');
+    xhr.send();
+  });
 };
 
 const updateGrandTotal = (total) => {
@@ -293,8 +342,12 @@ const updateGrandTotal = (total) => {
   });
 };
 
-document.addEventListener("DOMContentLoaded", function () {
+window.initializeCartBadge = function() {
   updateCartBadge();
+};
+
+document.addEventListener("DOMContentLoaded", function () {
+  initializeCartBadge();
 
   window.onclick = function (event) {
     const modal = document.getElementById("deleteModal");
