@@ -19,8 +19,14 @@ $categories = $categories_query->fetchAll(PDO::FETCH_ASSOC);
     <title>Tambah Produk - Seller Dashboard</title>
     
     <link rel="stylesheet" href="/assets/css/dashboard.css">
-    
     <link rel="stylesheet" href="/assets/css/forms.css">
+    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+    <style>
+        .ql-container {
+            height: 150px;
+            font-size: 1rem;
+        }
+    </style>
 </head>
 <body class="body"> 
 
@@ -77,13 +83,11 @@ $categories = $categories_query->fetchAll(PDO::FETCH_ASSOC);
                         </div>
 
                         <div class="form-group">
-                            <label for="description">Deskripsi Produk</label>
-                            <textarea 
-                                id="description" 
-                                name="description" 
-                                class="form-control"
-                                placeholder="Jelaskan detail produk Anda..."
-                            ></textarea>
+                            <label for="description-editor">Deskripsi Produk</label>
+                            <div id="description-editor">
+                                <p>Jelaskan detail produk Anda...</p>
+                            </div>
+                            <input type="hidden" id="description" name="description">
                         </div>
 
                         <div class="form-group">
@@ -166,7 +170,7 @@ $categories = $categories_query->fetchAll(PDO::FETCH_ASSOC);
 
                         <div class="btn-group">
                             <a href="/seller/products" class="btn btn-secondary">Batal</a>
-                            <button type="submit" class="btn btn-primary" id="submitBtn">
+                            <button type="submit" class="btn-primary" id="submitBtn">
                                 Tambah Produk
                             </button>
                         </div>
@@ -176,7 +180,14 @@ $categories = $categories_query->fetchAll(PDO::FETCH_ASSOC);
         </div>
     </div>
 
+    <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
     <script>
+        var quill = new Quill('#description-editor', {
+            theme: 'snow',
+            placeholder: 'Jelaskan detail produk Anda...'
+        });
+        quill.setContents([]); 
+
         const form = document.getElementById('addProductForm');
         const fileInput = document.getElementById('main_image');
         const fileLabel = document.getElementById('fileLabel');
@@ -186,6 +197,13 @@ $categories = $categories_query->fetchAll(PDO::FETCH_ASSOC);
         const alert = document.getElementById('alert');
         const loading = document.getElementById('loading');
         const submitBtn = document.getElementById('submitBtn');
+        
+        const descriptionInput = document.getElementById('description');
+
+        quill.on('text-change', function() {
+            descriptionInput.value = quill.root.innerHTML;
+        });
+
 
         fileInput.addEventListener('change', function(e) {
             const file = e.target.files[0];
@@ -214,6 +232,9 @@ $categories = $categories_query->fetchAll(PDO::FETCH_ASSOC);
 
         form.addEventListener('submit', async function(e) {
             e.preventDefault();
+            
+            descriptionInput.value = quill.root.innerHTML;
+            
             if (!form.checkValidity()) {
                 showAlert('Mohon lengkapi semua field yang wajib diisi', 'error');
                 return;
@@ -237,6 +258,9 @@ $categories = $categories_query->fetchAll(PDO::FETCH_ASSOC);
                         if (result.status === 'success') {
                             showAlert(result.message, 'success');
                             form.reset();
+                            
+                            quill.setContents([]);
+                            
                             filePreview.style.display = 'none';
                             fileLabel.classList.remove('has-file');
                             setTimeout(() => {
