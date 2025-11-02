@@ -165,7 +165,7 @@ class OrdersManager {
     const refundInfo = this.renderRefundInfo(order);
 
     return `
-            <div class="store-section">
+            <div class="component-container">
                 <div class="store-header">
                     <div class="store-info">
                         <div>
@@ -971,7 +971,6 @@ class OrdersManager {
     const modal = document.getElementById(modalId);
     if (modal) {
       modal.classList.add("show");
-      document.body.style.overflow = "hidden";
     }
   }
 
@@ -979,7 +978,6 @@ class OrdersManager {
     const modal = document.getElementById(modalId);
     if (modal) {
       modal.classList.remove("show");
-      document.body.style.overflow = "";
     }
   }
 
@@ -987,7 +985,6 @@ class OrdersManager {
     document.querySelectorAll(".modal.show").forEach((modal) => {
       modal.classList.remove("show");
     });
-    document.body.style.overflow = "";
   }
 
   startStatusPolling() {
