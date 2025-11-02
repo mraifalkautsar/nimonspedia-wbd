@@ -95,7 +95,7 @@
                 }
 
                 items.forEach(p => {
-                    const imgSrc = p.main_image_path ? p.main_image_path : '/assets/img/no-image.png';
+                    const imgSrc = p.main_image_path ? p.main_image_path.replace('public/', '/') : '/assets/img/no-image.png';
                     const card = document.createElement('div');
                     card.className = 'product';
                     card.innerHTML = `

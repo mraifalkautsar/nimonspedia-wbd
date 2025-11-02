@@ -203,7 +203,7 @@ $current_image = $product['main_image_path'] ?? '';
                             </div>
 
                             <div class="file-preview" id="filePreview" style="<?= $current_image ? 'display:block' : 'display:none' ?>">
-                                <img id="previewImage" src="<?= htmlspecialchars($current_image ?: '', ENT_QUOTES, 'UTF-8') ?>" alt="Preview">
+                                <img id="previewImage" src="<?= str_replace('public/', '/', htmlspecialchars($current_image ?: '', ENT_QUOTES, 'UTF-8')) ?>" alt="Preview">
                                 <p class="file-preview-name" id="fileName"><?= $current_image ? basename($current_image) : '' ?></p>
                             </div>
                         </div>
