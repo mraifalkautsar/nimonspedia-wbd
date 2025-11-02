@@ -67,10 +67,12 @@ class CheckoutManager {
 
       this.bindModalEvents();
 
-      const topupBtn = document.getElementById("topup-btn");
-      if (topupBtn) {
-        topupBtn.addEventListener("click", () => this.showTopupModal());
-      }
+      setTimeout(() => {
+        const topupBtn = document.getElementById("open-topup-modal");
+        if (topupBtn) {
+          topupBtn.addEventListener("click", () => this.showTopupModal());
+        }
+      }, 100);
 
       const viewOrdersBtn = document.getElementById("view-orders-btn");
       if (viewOrdersBtn) {
@@ -165,7 +167,7 @@ class CheckoutManager {
     const validationError = document.getElementById("checkout-error");
     if (validationError) {
       validationError.textContent = message;
-      validationError.style.display = "block";
+      validationError.classList.remove("hidden");
     }
     this.disableCheckoutButton();
   }
@@ -177,7 +179,7 @@ class CheckoutManager {
         "<strong>Masalah ditemukan:</strong><ul>" +
         errors.map((error) => `<li>${error}</li>`).join("") +
         "</ul>";
-      validationError.style.display = "block";
+      validationError.classList.remove("hidden");
     }
     this.disableCheckoutButton();
   }
@@ -185,7 +187,7 @@ class CheckoutManager {
   hideValidationErrors() {
     const validationError = document.getElementById("checkout-error");
     if (validationError) {
-      validationError.style.display = "none";
+      validationError.classList.add("hidden");
     }
   }
 
@@ -197,8 +199,8 @@ class CheckoutManager {
     const validationError = document.getElementById("checkout-error");
     if (validationError) {
       validationError.textContent = "";
-      validationError.style.display = "none";
-      validationError.className = "form-error"; 
+      validationError.classList.add("hidden");
+      validationError.className = "form-error hidden";
     }
 
     
@@ -419,18 +421,18 @@ class CheckoutManager {
 
     if (remainingBalance < 0) {
       if (balanceWarning) {
-        balanceWarning.style.display = "flex";
-        
+        balanceWarning.classList.remove("hidden");
+
         const deficit = Math.abs(remainingBalance);
         const warningText = balanceWarning.querySelector("p");
         if (warningText) {
           warningText.innerHTML = `⚠️ Saldo Anda tidak mencukupi. Kekurangan: Rp ${EcommerceUtils.numberFormat(deficit)}`;
         }
       }
-      
+
       this.disableCheckoutButton();
     } else {
-      if (balanceWarning) balanceWarning.style.display = "none";
+      if (balanceWarning) balanceWarning.classList.add("hidden");
       
       this.validateCheckoutForm();
     }
@@ -600,7 +602,11 @@ class CheckoutManager {
     }
 
     if (spinner) {
-      spinner.style.display = isLoading ? "inline-block" : "none";
+      if (isLoading) {
+        spinner.classList.remove("hidden");
+      } else {
+        spinner.classList.add("hidden");
+      }
     }
 
     const mainCheckoutButton = document.getElementById("checkout-button");
@@ -640,19 +646,19 @@ class CheckoutManager {
   showLoading() {
     this.hideAllStates();
     const loadingState = document.getElementById("loadingState");
-    if (loadingState) loadingState.style.display = "flex";
+    if (loadingState) loadingState.classList.remove("hidden");
   }
 
   hideLoading() {
     const loadingState = document.getElementById("loadingState");
-    if (loadingState) loadingState.style.display = "none";
+    if (loadingState) loadingState.classList.add("hidden");
   }
 
   hideAllStates() {
     const states = ["loadingState", "errorState", "emptyState"];
     states.forEach((stateId) => {
       const element = document.getElementById(stateId);
-      if (element) element.style.display = "none";
+      if (element) element.classList.add("hidden");
     });
   }
 
@@ -662,9 +668,8 @@ class CheckoutManager {
     const errorState = document.getElementById("errorState");
 
     if (errorMessage) errorMessage.textContent = message;
-    if (errorState) errorState.style.display = "flex";
+    if (errorState) errorState.classList.remove("hidden");
 
-    
     EcommerceUtils.showNotification(message, "error", 5000);
   }
 
@@ -676,7 +681,7 @@ class CheckoutManager {
   showEmptyState() {
     this.hideAllStates();
     const emptyState = document.getElementById("emptyState");
-    if (emptyState) emptyState.style.display = "flex";
+    if (emptyState) emptyState.classList.remove("hidden");
   }
 
   
@@ -701,7 +706,7 @@ class CheckoutManager {
       );
 
       modal.classList.add("show");
-      document.body.style.overflow = "hidden";
+      document.body.classList.add("modal-open");
 
       console.log("Modal classes after:", modal.className);
       console.log(
@@ -732,7 +737,7 @@ class CheckoutManager {
     const modal = document.getElementById(modalId);
     if (modal) {
       modal.classList.remove("show");
-      document.body.style.overflow = "";
+      document.body.classList.remove("modal-open");
     }
   }
 
@@ -740,7 +745,7 @@ class CheckoutManager {
     document.querySelectorAll(".modal.show").forEach((modal) => {
       modal.classList.remove("show");
     });
-    document.body.style.overflow = "";
+    document.body.classList.remove("modal-open");
   }
 
   showConfirmModal() {
