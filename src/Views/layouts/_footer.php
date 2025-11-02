@@ -2,6 +2,8 @@
 <script src="/assets/js/register.js"></script>
 <script src="/assets/js/utils.js"></script>
 <script src="/assets/js/script.js"></script>
+<script src="/assets/js/cart.js"></script>
+<script src="/assets/js/checkout.js"></script>
     </main>
     <footer class="site-footer">
         <div class="footer-content">

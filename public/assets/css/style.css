@@ -4,6 +4,7 @@
 @import url("./header.css");
 @import url("./dashboard.css");
 @import url("./auth.css");
+@import url("./pages.css");
 
 .home-container {
     flex-grow: 1;
