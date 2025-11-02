@@ -236,6 +236,9 @@ try {
                             <input type="number" name="max_price" class="form-input" placeholder="Harga Maksimum" min="0">
                         </div>
                     </div>
+                    <button type="button" class="btn btn-secondary flex-1" id="reset-filter-button">
+                        Reset Filter
+                    </button>
                 </div>
 
                 <div class="modal-actions gap-4">
@@ -357,6 +360,28 @@ try {
                 });
 
                 const filterForm = document.getElementById('filter-form');
+                const resetFilterBtn = document.getElementById('reset-filter-button');
+
+                if (filterForm && resetFilterBtn) {
+                    resetFilterBtn.addEventListener('click', () => {
+                        // Reset checkboxes
+                        filterForm.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+                            checkbox.checked = false;
+                        });
+                        // Reset number inputs
+                        filterForm.querySelectorAll('input[type="number"]').forEach(input => {
+                            input.value = '';
+                        });
+                        // Optionally, reset keyword search input if it's part of the filter form
+                        const keywordInput = document.getElementById('product-search-input');
+                        if (keywordInput) {
+                            keywordInput.value = '';
+                        }
+
+                        // Submit the form to apply the reset filters
+                        filterForm.submit();
+                    });
+                }
 
                 const syncFiltersWithURL = () => {
                     const urlParams = new URLSearchParams(window.location.search);
@@ -401,12 +426,12 @@ try {
 
                 if (wrapper) {
                     if (e.target.closest('.user-profile-button')) {
-                         wrapper.classList.toggle('active');
+                         wrapper.lassList.toggle('active');
                     }
                 }
                 if (typeof initializeCartBadge === 'function') {
-205 +                  initializeCartBadge();
-206 +              }
+                    initializeCartBadge();
+                }
             });
 
         });
