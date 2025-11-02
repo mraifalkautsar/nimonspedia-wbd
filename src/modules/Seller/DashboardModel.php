@@ -97,5 +97,37 @@ class DashboardModel {
             throw $e;
         }
     }
+
+    public function getPerformanceData(int $store_id) {
+        $pdo = \Core\Database::getInstance();
+        try {
+            $sql = "
+                SELECT
+                    p.product_id,
+                    p.product_name,
+                    p.price,
+                    p.stock,
+                    COALESCE(SUM(oi.quantity), 0) AS total_units_sold,
+                    COALESCE(SUM(oi.subtotal), 0) AS total_revenue_per_product
+                FROM
+                    products p
+                LEFT JOIN
+                    order_items oi ON p.product_id = oi.product_id
+                LEFT JOIN
+                    orders o ON oi.order_id = o.order_id AND o.status = 'received'
+                WHERE
+                    p.store_id = ? AND p.deleted_at IS NULL
+                GROUP BY
+                    p.product_id, p.product_name, p.price, p.stock
+                ORDER BY
+                    total_revenue_per_product DESC;
+            ";
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute([$store_id]);
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (\Exception $e) {
+            throw $e;
+        }
+    }
 }
 ?>

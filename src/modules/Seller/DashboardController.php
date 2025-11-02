@@ -196,5 +196,41 @@ class DashboardController {
             ]);
         }
     }
+
+    public function exportPerformanceData() {
+        $pdo = \Core\Database::getInstance();
+        $store_id = $this->checkSellerSession($pdo);
+
+        $model = new DashboardModel();
+        $data = $model->getPerformanceData($store_id);
+
+        header('Content-Type: text/csv');
+        header('Content-Disposition: attachment; filename="Nimonspedia-Performance-Report-' . date('Y-m-d') . '.csv"');
+
+        $output = fopen('php://output', 'w');
+
+        fputcsv($output, [
+            'ID Produk',
+            'Nama Produk',
+            'Harga Satuan',
+            'Sisa Stok',
+            'Total Unit Terjual',
+            'Total Pendapatan / Produk'
+        ]);
+
+        foreach ($data as $row) {
+            fputcsv($output, [
+                $row['product_id'],
+                $row['product_name'],
+                $row['price'],
+                $row['stock'],
+                $row['total_units_sold'],
+                $row['total_revenue_per_product'
+            ]]);
+        }
+
+        fclose($output);
+        exit;
+    }
 }
 ?>
