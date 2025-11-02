@@ -277,14 +277,16 @@ const deleteItem = (cartItemId) => {
 };
 
 const updateCartBadge = (count) => {
-  const badge = document.querySelector(".cart-badge");
-  if (!badge) return;
+  const badges = document.querySelectorAll(".cart-badge");
+  if (badges.length === 0) {
+    return;
+  }
 
   if (count !== undefined) {
-    setBadgeCount(badge, count);
+    badges.forEach(badge => setBadgeCount(badge, count));
   } else {
     fetchCartCount().then(serverCount => {
-      setBadgeCount(badge, serverCount);
+      badges.forEach(badge => setBadgeCount(badge, serverCount));
     }).catch(error => {
       console.error('Failed to fetch cart count:', error);
     });
@@ -331,7 +333,9 @@ const fetchCartCount = () => {
         }
       }
     };
-    xhr.onerror = () => reject('Network error');
+    xhr.onerror = () => {
+      reject('Network error');
+    };
     xhr.send();
   });
 };
@@ -363,3 +367,19 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   });
 });
+setTimeout(function() {
+  const badges = document.querySelectorAll(".cart-badge");
+  if (badges.length > 0) {
+    let needsUpdate = false;
+    badges.forEach(badge => {
+      if (badge.textContent.trim() === '0') {
+        needsUpdate = true;
+      }
+    });
+
+    if (needsUpdate) {
+      
+      initializeCartBadge();
+    }
+  }
+}, 500);
