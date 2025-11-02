@@ -118,48 +118,51 @@ if (!function_exists('format_rupiah')) {
             messageDiv.className = ''; 
             messageDiv.textContent = 'Menyimpan...';
 
-            fetch('/api/seller/store/update', {
-                method: 'POST',
-                body: formData
-            })
-            .then(response => { 
-                if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
-                }
-                const contentType = response.headers.get('content-type');
-                if (!contentType || !contentType.includes('application/json')) {
-                    return response.text().then(text => {
-                        console.error('Response is not JSON. Got:', text.substring(0, 500));
-                        throw new Error('Server returned non-JSON response');
-                    });
-                }
-                
-                return response.json();
-            })
-            .then(data => {
-                if (data.status === 'success') {
-                    messageDiv.className = 'success'; 
-                    messageDiv.textContent = data.message;
-                    
-                    const logoInput = document.getElementById('store_logo');
-                    if (logoInput.files && logoInput.files[0]) {
-                        const reader = new FileReader();
-                        reader.onload = function(e) {
-                            document.getElementById('logo-preview-img').src = e.target.result;
+            const xhr = new XMLHttpRequest();
+            
+            xhr.open('POST', '/api/seller/store/update', true);
+            
+            xhr.onload = function() {
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    try {
+                        const data = JSON.parse(xhr.responseText);
+                        
+                        if (data.status === 'success') {
+                            messageDiv.className = 'success'; 
+                            messageDiv.textContent = data.message;
+                            
+                            const logoInput = document.getElementById('store_logo');
+                            if (logoInput.files && logoInput.files[0]) {
+                                const reader = new FileReader();
+                                reader.onload = function(e) {
+                                    document.getElementById('logo-preview-img').src = e.target.result;
+                                }
+                                reader.readAsDataURL(logoInput.files[0]);
+                            }
+                        } else {
+                            messageDiv.className = 'error'; 
+                            messageDiv.textContent = 'Error: ' + data.message;
                         }
-                        reader.readAsDataURL(logoInput.files[0]);
+                    } catch (e) {
+                        // Response bukan JSON valid
+                        console.error('Response is not JSON. Got:', xhr.responseText.substring(0, 500));
+                        messageDiv.className = 'error';
+                        messageDiv.textContent = 'Server returned invalid response';
                     }
-
                 } else {
-                    messageDiv.className = 'error'; 
-                    messageDiv.textContent = 'Error: ' + data.message;
+                    // HTTP error
+                    messageDiv.className = 'error';
+                    messageDiv.textContent = 'HTTP error! status: ' + xhr.status;
                 }
-            })
-            .catch(error => {
+            };
+            
+            xhr.onerror = function() {
                 messageDiv.className = 'error';
                 messageDiv.textContent = 'Terjadi error jaringan. Silakan coba lagi.';
-                console.error('Fetch error:', error);
-            });
+                console.error('XHR error');
+            };
+            
+            xhr.send(formData);
         });
 
         const logoInput = document.getElementById('store_logo');

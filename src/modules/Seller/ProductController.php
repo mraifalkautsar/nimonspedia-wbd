@@ -367,7 +367,7 @@ class ProductController {
             if (!move_uploaded_file($file['tmp_name'], $target_file)) {
                  throw new \Exception('Gagal memindahkan file yang diupload. Cek perizinan folder.');
             }
-            $image_path_for_db = '/uploads/images' . $file_name;
+            $image_path_for_db = '/uploads/images/' . $file_name;
 
             $model = new ProductModel();
             $new_product_id = $model->create(

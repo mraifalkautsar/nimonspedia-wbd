@@ -36,8 +36,8 @@
                 
                 <form class="filter-bar" id="filterForm">
                     <div class="filter-group">
-                        <label for="search">Cari (ID Pesanan / Nama Pembeli)</label>
-                        <input type="search" id="search" name="search" class="filter-control" placeholder="Cari...">
+                        <label for="search">Cari Pesanan</label>
+                        <input type="search" id="search" name="search" class="filter-control" placeholder="Masukkan ID Pesanan...">
                     </div>
                     <div class="filter-group">
                         <label for="status">Status</label>
@@ -163,39 +163,49 @@
             currentStatus = status;
             currentSearch = search;
 
-            try {
-                const params = new URLSearchParams();
-                params.append('page', page);
-                if (status) params.append('status', status);
-                if (search) params.append('search', search);
+            const params = new URLSearchParams();
+            params.append('page', page);
+            if (status) params.append('status', status);
+            if (search) params.append('search', search);
 
-                const res = await fetch(`/api/seller/orders?${params.toString()}`, { 
-                    method: 'GET', 
-                    credentials: 'same-origin' 
-                });
-                
-                const json = await res.json();
-
-                if (!res.ok || json.status !== 'success') {
-                    throw new Error(json.message || 'Gagal memuat pesanan');
-                }
-
-                const orders = json.data.orders || [];
-                const pagination = json.data.pagination || {};
-                
-                if (orders.length === 0) {
-                    emptyEl.style.display = 'block';
-                } else {
-                    renderOrders(orders);
-                    renderPagination(pagination);
-                    table.style.display = 'table';
-                }
-
-            } catch (err) {
-                showAlert(err.message || 'Gagal memuat data pesanan');
-            } finally {
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', `/api/seller/orders?${params.toString()}`, true);
+            
+            xhr.onload = function() {
                 loadingEl.style.display = 'none';
-            }
+                
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    try {
+                        const json = JSON.parse(xhr.responseText);
+                        
+                        if (json.status !== 'success') {
+                            throw new Error(json.message || 'Gagal memuat pesanan');
+                        }
+
+                        const orders = json.data.orders || [];
+                        const pagination = json.data.pagination || {};
+                        
+                        if (orders.length === 0) {
+                            emptyEl.style.display = 'block';
+                        } else {
+                            renderOrders(orders);
+                            renderPagination(pagination);
+                            table.style.display = 'table';
+                        }
+                    } catch (e) {
+                        showAlert(e.message || 'Gagal memuat data pesanan');
+                    }
+                } else {
+                    showAlert('HTTP error! status: ' + xhr.status);
+                }
+            };
+            
+            xhr.onerror = function() {
+                loadingEl.style.display = 'none';
+                showAlert('Gagal memuat data pesanan');
+            };
+            
+            xhr.send();
         }
 
         function renderOrders(orders) {
@@ -334,21 +344,36 @@
 
             clickedRow.after(newRow);
 
-            try {
-                const res = await fetch(`/api/seller/order/${orderId}`, { credentials: 'same-origin' });
-                const json = await res.json();
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', `/api/seller/order/${orderId}`, true);
+            
+            xhr.onload = function() {
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    try {
+                        const json = JSON.parse(xhr.responseText);
+                        
+                        if (json.status !== 'success') {
+                            throw new Error(json.message || 'Gagal memuat detail');
+                        }
 
-                if (!res.ok || json.status !== 'success') {
-                    throw new Error(json.message || 'Gagal memuat detail');
+                        const detailHtml = renderDetailHtml(json.data);
+                        newCell.innerHTML = detailHtml;
+                    } catch (e) {
+                        newCell.innerHTML = `<div class="order-detail-content" style="text-align: center; color: red;">${escapeHtml(e.message)}</div>`;
+                        clickedRow.classList.remove('is-open');
+                    }
+                } else {
+                    newCell.innerHTML = `<div class="order-detail-content" style="text-align: center; color: red;">HTTP error: ${xhr.status}</div>`;
+                    clickedRow.classList.remove('is-open');
                 }
-
-                const detailHtml = renderDetailHtml(json.data);
-                newCell.innerHTML = detailHtml;
-
-            } catch (err) {
-                newCell.innerHTML = `<div class="order-detail-content" style="text-align: center; color: red;">${escapeHtml(err.message)}</div>`;
-                clickedRow.classList.remove('is-open'); 
-            }
+            };
+            
+            xhr.onerror = function() {
+                newCell.innerHTML = `<div class="order-detail-content" style="text-align: center; color: red;">Gagal memuat detail</div>`;
+                clickedRow.classList.remove('is-open');
+            };
+            
+            xhr.send();
         }
 
         function renderDetailHtml(data) {
@@ -456,30 +481,38 @@
         }
         
         async function handleOrderAction(id, action, data) {
-            try {
-                const formData = new FormData();
-                for (const key in data) {
-                    formData.append(key, data[key]);
-                }
-
-                const res = await fetch(`/api/seller/order/${id}/${action}`, {
-                    method: 'POST',
-                    body: formData,
-                    credentials: 'same-origin'
-                });
-                
-                const json = await res.json();
-                
-                if (!res.ok || json.status !== 'success') {
-                    throw new Error(json.message || `Gagal ${action} pesanan`);
-                }
-                
-                showAlert(json.message, 'success');
-                loadOrders(currentPage, currentStatus, currentSearch); 
-                
-            } catch (err) {
-                showAlert(err.message, 'error');
+            const formData = new FormData();
+            for (const key in data) {
+                formData.append(key, data[key]);
             }
+
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', `/api/seller/order/${id}/${action}`, true);
+            
+            xhr.onload = function() {
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    try {
+                        const json = JSON.parse(xhr.responseText);
+                        
+                        if (json.status !== 'success') {
+                            throw new Error(json.message || `Gagal ${action} pesanan`);
+                        }
+                        
+                        showAlert(json.message, 'success');
+                        loadOrders(currentPage, currentStatus, currentSearch);
+                    } catch (e) {
+                        showAlert(e.message, 'error');
+                    }
+                } else {
+                    showAlert('HTTP error! status: ' + xhr.status, 'error');
+                }
+            };
+            
+            xhr.onerror = function() {
+                showAlert(`Gagal ${action} pesanan`, 'error');
+            };
+            
+            xhr.send(formData);
         }
 
         loadOrders();

@@ -256,38 +256,58 @@ $current_image = $product['main_image_path'] ?? '';
             }
         });
 
-        form.addEventListener('submit', async function(e) {
+        form.addEventListener('submit', function(e) {
             e.preventDefault();
+            
             if (!form.checkValidity()) {
                 showAlert('Mohon lengkapi semua field yang wajib diisi', 'error');
                 return;
             }
+            
             loading.style.display = 'block';
             submitBtn.disabled = true;
             alertBox.style.display = 'none';
+            
             const formData = new FormData(form);
-            try {
-                const action = form.getAttribute('action');
-                const response = await fetch(action, {
-                    method: 'POST',
-                    body: formData
-                });
-                const result = await response.json();
-                if (response.ok && result.status === 'success') {
-                    showAlert(result.message, 'success');
-                    setTimeout(() => {
-                        window.location.href = '/seller/products';
-                    }, 1200);
+            const action = form.getAttribute('action');
+
+            const xhr = new XMLHttpRequest();
+            
+            xhr.open('POST', action, true);
+            
+            xhr.onload = function() {
+                loading.style.display = 'none';
+                
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    try {
+                        const result = JSON.parse(xhr.responseText);
+                        
+                        if (result.status === 'success') {
+                            showAlert(result.message, 'success');
+                            setTimeout(() => {
+                                window.location.href = '/seller/products';
+                            }, 1200);
+                        } else {
+                            showAlert(result.message || 'Terjadi kesalahan saat menyimpan perubahan', 'error');
+                            submitBtn.disabled = false;
+                        }
+                    } catch (e) {
+                        showAlert('Gagal memproses respons server.', 'error');
+                        submitBtn.disabled = false;
+                    }
                 } else {
-                    showAlert(result.message || 'Terjadi kesalahan saat menyimpan perubahan', 'error');
+                    showAlert('Terjadi kesalahan server: ' + xhr.statusText, 'error');
                     submitBtn.disabled = false;
                 }
-            } catch (err) {
+            };
+            
+            xhr.onerror = function() {
+                loading.style.display = 'none';
                 showAlert('Terjadi kesalahan koneksi. Silakan coba lagi.', 'error');
                 submitBtn.disabled = false;
-            } finally {
-                loading.style.display = 'none';
-            }
+            };
+            
+            xhr.send(formData);
         });
 
         function showAlert(message, type) {
