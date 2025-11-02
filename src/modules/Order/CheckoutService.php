@@ -5,7 +5,6 @@ use Core\Database;
 use Modules\Cart\CartItem;
 use Modules\User\User;
 use Modules\Product\Product;
-use Modules\Store\Store;
 use PDO;
 use Exception;
 
@@ -17,106 +16,103 @@ class CheckoutService
     {
         $this->pdo = Database::getInstance();
     }
-    public function process(int $userId, string $shippingAddress): array
-    {
-        try {
-            $this->pdo->beginTransaction();
-            $user = User::findById($userId);
-            $cartItems = CartItem::findByBuyerId($userId);
 
-            if ($user === null || strtoupper($user->role) !== "BUYER") {
-                throw new Exception("User not found or is not a buyer.");
-            }
-            if (empty($cartItems)) {
-                throw new Exception("Shopping cart is empty.");
-            }
-            if (empty($shippingAddress)) {
-                throw new Exception("Shipping address cannot be empty.");
-            }
+    public function processCheckout(
+        int $buyerId,
+        string $shippingAddress,
+    ): array {
+        $user = User::findById($buyerId);
+        if ($user === null || strtoupper($user->role) !== "BUYER") {
+            throw new Exception("User not found or is not a buyer.");
+        }
 
-            $itemsByStore = [];
-            $grandTotal = 0;
-            foreach ($cartItems as $item) {
-                $product = Product::findById($item->product_id);
+        if (empty($shippingAddress)) {
+            throw new Exception("Shipping address cannot be empty.");
+        }
+
+        $cartItemsByStore = CartItem::getByBuyerIdGroupedByStore($buyerId);
+        if (empty($cartItemsByStore)) {
+            throw new Exception("Shopping cart is empty.");
+        }
+
+        $grandTotal = 0;
+        $productIdsToClear = [];
+        foreach ($cartItemsByStore as $storeData) {
+            foreach ($storeData["items"] as $item) {
+                $product = Product::findById($item["product_id"]);
                 if ($product === null) {
                     throw new Exception(
-                        "Product with ID {$item->product_id} not found.",
+                        "Product '{$item["product_name"]}' is no longer available.",
                     );
                 }
-                if ($product->stock < $item->quantity) {
+                if ($product->stock < $item["quantity"]) {
                     throw new Exception(
-                        "Insufficient stock for product: {$product->product_name}. Available: {$product->stock}, Requested: {$item->quantity}.",
+                        "Insufficient stock for product: {$product->product_name}. Available: {$product->stock}, Requested: {$item["quantity"]}.",
                     );
                 }
-                $itemsByStore[$product->store_id]["items"][] = [
-                    "cart_item" => $item,
-                    "product" => $product,
-                ];
-                if (!isset($itemsByStore[$product->store_id]["subtotal"])) {
-                    $itemsByStore[$product->store_id]["subtotal"] = 0;
-                }
-                $itemsByStore[$product->store_id]["subtotal"] +=
-                    $product->price * $item->quantity;
-                $grandTotal += $product->price * $item->quantity;
+                $grandTotal += $item["subtotal"];
+                $productIdsToClear[] = $item["product_id"];
             }
+        }
 
-            if ($user->balance < $grandTotal) {
-                throw new Exception(
-                    "Insufficient balance. Required: {$grandTotal}, Available: {$user->balance}.",
-                );
-            }
+        if ($user->balance < $grandTotal) {
+            throw new Exception(
+                "Insufficient balance. Required: {$grandTotal}, Available: {$user->balance}.",
+            );
+        }
+
+        try {
+            $this->pdo->beginTransaction();
+
+            $newBalance = $user->balance - $grandTotal;
+            User::updateBalance($buyerId, $newBalance);
 
             $createdOrderIds = [];
 
-            foreach ($itemsByStore as $storeId => $storeOrderData) {
-                $orderSubtotal = $storeOrderData["subtotal"];
-
-                $order = new Order([
-                    "buyer_id" => $userId,
-                    "store_id" => $storeId,
-                    "total_price" => $orderSubtotal,
+            foreach ($cartItemsByStore as $storeData) {
+                $orderData = [
+                    "buyer_id" => $buyerId,
+                    "store_id" => $storeData["store_id"],
+                    "total_price" => $storeData["subtotal"],
                     "shipping_address" => $shippingAddress,
-                ]);
-                $isCreated = $order->save();
-                if (!$isCreated || $order->order_id === null) {
+                    "status" => "waiting_approval",
+                ];
+                $order = new Order($orderData);
+                $order->save();
+                $orderId = $order->order_id;
+                if ($orderId === null) {
                     throw new Exception(
-                        "Failed to create order for store ID: {$storeId}.",
+                        "Failed to create order for store ID: {$storeData["store_id"]}.",
                     );
                 }
-                $createdOrderIds[] = $order->order_id;
+                $createdOrderIds[] = $orderId;
 
-                foreach ($storeOrderData["items"] as $itemData) {
-                    $product = $itemData["product"];
-                    $cartItem = $itemData["cart_item"];
-
-                    $orderItem = new OrderItem([
-                        "order_id" => $order->order_id,
-                        "product_id" => $product->product_id,
-                        "quantity" => $cartItem->quantity,
-                        "price_at_order" => $product->price,
-                        "subtotal" => $product->price * $cartItem->quantity,
-                    ]);
+                foreach ($storeData["items"] as $item) {
+                    $orderItemData = [
+                        "order_id" => $orderId,
+                        "product_id" => $item["product_id"],
+                        "quantity" => $item["quantity"],
+                        "price_at_order" => $item["price"],
+                        "subtotal" => $item["subtotal"],
+                    ];
+                    $orderItem = new OrderItem($orderItemData);
                     $orderItem->save();
 
                     Product::updateStock(
-                        $product->product_id,
-                        $cartItem->quantity,
+                        $item["product_id"],
+                        $item["quantity"],
                     );
                 }
-
-                Store::updateBalance($storeId, $orderSubtotal);
             }
 
-            User::updateBalance($userId, $user->balance - $grandTotal);
-
-            CartItem::deleteByBuyerId($userId);
+            CartItem::deleteByBuyerId($buyerId);
 
             $this->pdo->commit();
 
             return $createdOrderIds;
         } catch (Exception $e) {
             $this->pdo->rollBack();
-            throw $e;
+            throw new Exception("Checkout failed: " . $e->getMessage());
         }
     }
 }
