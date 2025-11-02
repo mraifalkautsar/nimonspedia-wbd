@@ -131,7 +131,7 @@ function download_image($url, $product_name) {
             return null;
         }
         echo "Successfully downloaded '" . $product_name . "'.\n";
-        return "public/uploads/images/" . $image_name;
+        return "public//" . $image_name;
     } else {
         echo "Failed to download '" . $product_name . "'.\n";
         return null;

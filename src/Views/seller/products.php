@@ -79,76 +79,103 @@
             emptyEl.style.display = 'none';
             loadingEl.style.display = 'block';
 
-            try {
-                const res = await fetch('/api/seller/products', { method: 'GET', credentials: 'same-origin' });
-                const json = await res.json();
-
-                if (!res.ok || json.status !== 'success') {
-                    throw new Error(json.message || 'Gagal memuat produk');
-                }
-
-                const items = Array.isArray(json.data) ? json.data : [];
-                if (items.length === 0) {
-                    emptyEl.style.display = 'block';
-                    loadingEl.style.display = 'none';
-                    return;
-                }
-
-                items.forEach(p => {
-                    const imgSrc = p.main_image_path ? p.main_image_path.replace('public/', '/') : '/assets/img/no-image.png';
-                    const card = document.createElement('div');
-                    card.className = 'product';
-                    card.innerHTML = `
-                        <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(p.product_name || 'Produk')}">
-                        <div class="product-body">
-                            <div class="product-title">${escapeHtml(p.product_name || '')}</div>
-                            <div class="product-meta">
-                                <div>${formatPrice(Number(p.price || 0))}</div>
-                                <div>Stok: ${Number(p.stock || 0)}</div>
-                                <div>Kategori: ${p.category_names ? escapeHtml(p.category_names) : '-'}</div>
-                            </div>
-                            <div class="product-actions">
-                                <a href="/seller/product/edit/${p.product_id}" class="btn-sm btn-edit">Edit</a>
-                                <button class="btn-sm btn-delete" data-id="${p.product_id}">Hapus</button>
-                            </div>
-                        </div>
-                    `;
-                    productGrid.appendChild(card);
-                });
-
-                
-                productGrid.querySelectorAll('.btn-delete').forEach(btn => {
-                    btn.addEventListener('click', async (e) => {
-                        const id = e.currentTarget.getAttribute('data-id');
-                        if (!id) return;
-                        if (!confirm('Yakin ingin menghapus produk ini?')) return;
-
-                        e.currentTarget.disabled = true;
-                        try {
-                            const resp = await fetch('/api/seller/product/delete/' + encodeURIComponent(id), {
-                                method: 'POST', 
-                                credentials: 'same-origin'
-                            });
-                            const j = await resp.json();
-                            if (resp.ok && j.status === 'success') {
-                                showAlert(j.message || 'Produk berhasil dihapus', 'success');
-                                loadProducts();
-                            } else {
-                                throw new Error(j.message || 'Gagal menghapus produk');
-                            }
-                        } catch (err) {
-                            showAlert(err.message || 'Terjadi kesalahan saat menghapus produk');
-                        } finally {
-                            e.currentTarget.disabled = false;
-                        }
-                    });
-                });
-
-            } catch (err) {
-                showAlert(err.message || 'Gagal memuat data produk');
-            } finally {
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', '/api/seller/products', true);
+            
+            xhr.onload = function() {
                 loadingEl.style.display = 'none';
-            }
+                
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    try {
+                        const json = JSON.parse(xhr.responseText);
+                        
+                        if (json.status !== 'success') {
+                            throw new Error(json.message || 'Gagal memuat produk');
+                        }
+
+                        const items = Array.isArray(json.data) ? json.data : [];
+                        if (items.length === 0) {
+                            emptyEl.style.display = 'block';
+                            return;
+                        }
+
+                        items.forEach(p => {
+                            const imgSrc = p.main_image_path ? p.main_image_path.replace('public/', '/') : '/assets/img/no-image.png';
+                            const card = document.createElement('div');
+                            card.className = 'product';
+                            card.innerHTML = `
+                                <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(p.product_name || 'Produk')}">
+                                <div class="product-body">
+                                    <div class="product-title">${escapeHtml(p.product_name || '')}</div>
+                                    <div class="product-meta">
+                                        <div>${formatPrice(Number(p.price || 0))}</div>
+                                        <div>Stok: ${Number(p.stock || 0)}</div>
+                                        <div>Kategori: ${p.category_names ? escapeHtml(p.category_names) : '-'}</div>
+                                    </div>
+                                    <div class="product-actions">
+                                        <a href="/seller/product/edit/${p.product_id}" class="btn-sm btn-edit">Edit</a>
+                                        <button class="btn-sm btn-delete" data-id="${p.product_id}">Hapus</button>
+                                    </div>
+                                </div>
+                            `;
+                            productGrid.appendChild(card);
+                        });
+
+                        productGrid.querySelectorAll('.btn-delete').forEach(btn => {
+                            btn.addEventListener('click', function(e) {
+                                const id = e.currentTarget.getAttribute('data-id');
+                                if (!id) return;
+                                if (!confirm('Yakin ingin menghapus produk ini?')) return;
+
+                                e.currentTarget.disabled = true;
+                                
+                                const xhrDelete = new XMLHttpRequest();
+                                xhrDelete.open('POST', '/api/seller/product/delete/' + encodeURIComponent(id), true);
+                                
+                                xhrDelete.onload = function() {
+                                    if (xhrDelete.status >= 200 && xhrDelete.status < 300) {
+                                        try {
+                                            const j = JSON.parse(xhrDelete.responseText);
+                                            
+                                            if (j.status === 'success') {
+                                                showAlert(j.message || 'Produk berhasil dihapus', 'success');
+                                                loadProducts();
+                                            } else {
+                                                throw new Error(j.message || 'Gagal menghapus produk');
+                                            }
+                                        } catch (err) {
+                                            showAlert(err.message || 'Terjadi kesalahan saat menghapus produk');
+                                            e.currentTarget.disabled = false;
+                                        }
+                                    } else {
+                                        showAlert('HTTP error! status: ' + xhrDelete.status);
+                                        e.currentTarget.disabled = false;
+                                    }
+                                };
+                                
+                                xhrDelete.onerror = function() {
+                                    showAlert('Terjadi kesalahan saat menghapus produk');
+                                    e.currentTarget.disabled = false;
+                                };
+                                
+                                xhrDelete.send();
+                            });
+                        });
+
+                    } catch (err) {
+                        showAlert(err.message || 'Gagal memuat data produk');
+                    }
+                } else {
+                    showAlert('HTTP error! status: ' + xhr.status);
+                }
+            };
+            
+            xhr.onerror = function() {
+                loadingEl.style.display = 'none';
+                showAlert('Gagal memuat data produk');
+            };
+            
+            xhr.send();
         }
 
         function escapeHtml(str) {

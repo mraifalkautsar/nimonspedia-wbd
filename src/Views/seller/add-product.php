@@ -222,30 +222,47 @@ $categories = $categories_query->fetchAll(PDO::FETCH_ASSOC);
             submitBtn.disabled = true;
             alert.style.display = 'none';
             const formData = new FormData(form);
-            try {
-                const response = await fetch('/api/seller/product/add', {
-                    method: 'POST',
-                    body: formData
-                });
-                const result = await response.json();
-                if (response.ok && result.status === 'success') {
-                    showAlert(result.message, 'success');
-                    form.reset();
-                    filePreview.style.display = 'none';
-                    fileLabel.classList.remove('has-file');
-                    setTimeout(() => {
-                        window.location.href = '/seller/products';
-                    }, 1500);
+
+            const xhr = new XMLHttpRequest();
+
+            xhr.open('POST', '/api/seller/product/add', true);
+
+            xhr.onload = function() {
+                loading.style.display = 'none';
+
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    try {
+                        const result = JSON.parse(xhr.responseText); 
+                        
+                        if (result.status === 'success') {
+                            showAlert(result.message, 'success');
+                            form.reset();
+                            filePreview.style.display = 'none';
+                            fileLabel.classList.remove('has-file');
+                            setTimeout(() => {
+                                window.location.href = '/seller/products';
+                            }, 1500);
+                        } else {
+                            showAlert(result.message || 'Terjadi kesalahan saat menambah produk', 'error');
+                            submitBtn.disabled = false;
+                        }
+                    } catch (e) {
+                        showAlert('Gagal memproses respons server.', 'error');
+                        submitBtn.disabled = false;
+                    }
                 } else {
-                    showAlert(result.message || 'Terjadi kesalahan saat menambah produk', 'error');
+                    showAlert('Terjadi kesalahan server: ' + xhr.statusText, 'error');
                     submitBtn.disabled = false;
                 }
-            } catch (error) {
+            };
+
+            xhr.onerror = function() {
+                loading.style.display = 'none';
                 showAlert('Terjadi kesalahan koneksi. Silakan coba lagi.', 'error');
                 submitBtn.disabled = false;
-            } finally {
-                loading.style.display = 'none';
-            }
+            };
+
+            xhr.send(formData);
         });
 
         function showAlert(message, type) {
