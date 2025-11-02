@@ -198,9 +198,22 @@
     width: 100%;
     height: 100%;
     background-color: rgba(0, 0, 0, 0.5);
-    z-index: 1000;
+    z-index: 9999; /* Above header (z-sticky: 1020) */
     justify-content: center;
     align-items: center;
+}
+
+.modal-content {
+    margin: 0 !important;
+}
+
+.modal-large {
+    margin: 0 !important;
+}
+
+body {
+    padding: 0 !important;
+    margin: 0 !important;
 }
 
 .modal.show {
@@ -287,7 +300,8 @@
 
 .modal-footer .btn-primary:hover,
 .modal-footer .component-button.primary:hover {
-    background: var(--color-primary-hover);
+    background: var(--text-inverse);
+    color: var(--color-primary);
 }
 
 .modal-footer .btn,
@@ -309,7 +323,6 @@
     background: var(--bg-hover);
     color: var(--text-primary);
 }
-
 
 .modal-content-centered {
     text-align: center;
@@ -962,6 +975,73 @@
     }
 }
 
+.cart-icon {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cart-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    background: var(--brand-color-darker, #fca734);
+    color: var(--white-text, #f8fafc);
+    border-radius: 8px;
+    min-width: 25px;
+    height: 25px;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+    border: 2px solid var(--white-bg, white);
+    line-height: 1;
+    transform: scale(1);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 10;
+}
+
+.cart-badge.hidden {
+    display: none;
+}
+
+.cart-badge.show {
+    display: flex;
+    animation: badgePopIn 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+.cart-badge.update {
+    animation: badgePulse 0.4s ease-in-out;
+}
+
+@keyframes badgePopIn {
+    0% {
+        transform: scale(0);
+        opacity: 0;
+    }
+    50% {
+        transform: scale(1.2);
+    }
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+@keyframes badgePulse {
+    0%,
+    100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.1);
+    }
+}
+
 /* responsive */
 @media (max-width: 1024px) {
     .cart-content,
@@ -1024,14 +1104,14 @@
 
     .modal-large {
         max-width: 95%;
-        margin: 16px;
+        margin: 0 !important;
     }
     .modal-body {
         margin-bottom: 24px;
     }
     .modal-content {
         padding: var(--space-6);
-        margin: var(--space-4);
+        margin: 0 !important; 
     }
 }
 
@@ -1054,7 +1134,7 @@
 
     .modal-content {
         padding: var(--space-6);
-        margin: var(--space-4);
+        margin: 0 !important; 
     }
     .modal-body {
         margin-bottom: 24px;
@@ -1068,6 +1148,87 @@
     .modal-footer .btn,
     .modal-footer .component-button {
         width: 100%;
+    }
+}
+
+.cart-items-section {
+    margin-top: var(--space-6);
+}
+
+.cart-items-section .component-container {
+    margin-bottom: var(--space-6);
+    background: var(--bg-primary);
+    border: 1px solid var(--border-primary);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+    padding: 0;
+    min-height: auto;
+}
+
+.cart-items-section .component-container:last-child {
+    margin-bottom: 0;
+}
+
+@media (max-width: 768px) {
+    .component-header .header-content {
+        flex-direction: column;
+        text-align: left;
+        gap: var(--space-2);
+    }
+
+    .store-info {
+        flex-direction: column;
+        align-items: flex-start;
+        text-align: left;
+    }
+
+    .filter-tabs {
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: var(--space-1);
+    }
+
+    .filter-tab {
+        flex: 1;
+        min-width: 120px;
+        justify-content: center;
+    }
+}
+
+@media (max-width: 480px) {
+    .component-header .header-content {
+        align-items: flex-start;
+    }
+
+    .store-info svg {
+        align-self: flex-start;
+    }
+
+    .empty-cart-icon {
+        text-align: center;
+        width: 100%;
+    }
+
+    .empty-cart h2,
+    .empty-cart p {
+        text-align: center;
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    .pagination-container {
+        flex-direction: column;
+        gap: var(--space-2);
+        text-align: center;
+    }
+
+    .pagination-container .component-button {
+        width: 100%;
+        order: 2;
+    }
+
+    .page-info {
+        order: 1;
     }
 }
 
@@ -1510,6 +1671,8 @@
     height: 100%;
     text-align: center;
     justify-content: center;
+    background: var(--color-primary);
+    color: var(--text-inverse);
     display: flex;
     align-items: center;
     justify-content: center;
