@@ -1,25 +1,13 @@
-
-document.addEventListener('DOMContentLoaded', function () {
-  const urlParams = new URLSearchParams(window.location.search);
-  const error = urlParams.get('error');
-  const success = urlParams.get('success');
-
-  if (error) {
-    showPopup(error, 'error');
-  } else if (success) {
-    showPopup(success, 'success');
-  }
-});
-
-function showPopup(message, type = 'error') {
+function showFlashPopup(message, type = 'error') {
   // Remove any existing popup
-  const existingPopup = document.querySelector('.popup-container');
+  const existingPopup = document.getElementById('flash-popup');
   if (existingPopup) {
     existingPopup.remove();
   }
 
   // Create the popup element
   const popup = document.createElement('div');
+  popup.id = 'flash-popup';
   popup.className = `popup-container popup-${type}`;
 
   const icon = document.createElement('span');
