@@ -1041,3 +1041,215 @@
         min-width: auto;
     }
 }
+
+/* checkout euy 1 2 3 */
+.checkout-container {
+    max-width: var(--container-max-width);
+    margin: 0 auto;
+    padding: 24px;
+    min-height: 100vh;
+    background: var(--bg-primary);
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+}
+
+.checkout-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 32px;
+    box-shadow: 0 2px 8px var(--dry-shadow);
+    background: var(--color-cart-header-bg);
+    border-radius: var(--radius-lg);
+    padding: var(--space-6);
+    border: 1px solid var(--color-cart-border);
+    text-align: center;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.checkout-title {
+    font-size: var(--text-5xl);
+    font-weight: var(--font-weight-bold);
+    color: var(--text-primary);
+    margin-bottom: var(--space-2);
+}
+
+.checkout-subtitle {
+    color: var(--text-secondary);
+    font-size: var(--text-base);
+}
+
+/* style mas */
+.checkout-item {
+    display: flex;
+    gap: var(--space-4);
+    padding: var(--space-4);
+    border-bottom: 1px solid var(--border-light);
+    transition: var(--transition-normal);
+}
+
+.checkout-item:last-child {
+    border-bottom: none;
+}
+
+.checkout-item:hover {
+    background: var(--bg-secondary);
+    border-radius: var(--radius-md);
+    margin: 0 calc(-1 * var(--space-4));
+    padding: var(--space-4);
+}
+
+.checkout-item-image {
+    width: 80px;
+    height: 80px;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.checkout-item-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.checkout-item-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.checkout-item-name {
+    font-size: var(--text-base);
+    font-weight: var(--font-weight-medium);
+    color: var(--text-primary);
+    line-height: var(--leading-normal);
+}
+
+.checkout-item-price {
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-primary);
+}
+
+/* mirip */
+.checkout-item .quantity-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-primary);
+    border-radius: var(--radius-md);
+    padding: 4px;
+}
+
+.checkout-item .quantity-controls .minus,
+.checkout-item .quantity-controls .plus,
+.checkout-item .quantity-control {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    transition: var(--transition-normal);
+    flex-shrink: 0;
+    position: relative;
+    overflow: visible;
+}
+
+.checkout-item .quantity-controls .minus svg,
+.checkout-item .quantity-controls .plus svg,
+.checkout-item .quantity-control svg {
+    width: 16px;
+    height: 16px;
+    display: block;
+    position: relative;
+    z-index: 1;
+}
+
+.checkout-item .quantity-controls .minus:hover,
+.checkout-item .quantity-controls .plus:hover,
+.checkout-item .quantity-control:hover {
+    background: var(--bg-secondary);
+}
+
+/* sectionnn */
+.checkout-section {
+    background: var(--bg-primary);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-primary);
+    padding: var(--space-6);
+}
+
+.order-summary {
+    background: var(--bg-primary);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-primary);
+    padding: var(--space-6);
+}
+
+/* form */
+.checkout-form {
+    padding: var(--space-6);
+}
+
+/* btn */
+.checkout-buttons {
+    display: flex;
+    gap: 12px;
+    align-items: stretch;
+    margin-top: var(--space-4);
+}
+
+.checkout-buttons > a,
+.checkout-buttons > form {
+    flex: 1;
+    min-width: 0;
+}
+
+.checkout-buttons .component-button {
+    width: 100%;
+    height: 100%;
+    text-align: center;
+    justify-content: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+}
+
+.checkout-buttons form {
+    margin: 0;
+    padding: 0;
+}
+
+.checkout-buttons form .component-button {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+}
+
+/* lebih lebih */
+.checkout-main .component-section {
+    margin-bottom: var(--space-6);
+}
+
+.checkout-main .component-section:last-child {
+    margin-bottom: 0;
+}
+
+#shipping-address-section .cart-items {
+    padding: 0;
+}
+
+#shipping-address-section .checkout-form {
+    padding: var(--space-6);
+}
