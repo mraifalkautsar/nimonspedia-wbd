@@ -23,7 +23,7 @@ class Database
             $host = getenv('DB_HOST') ?: 'db';
             $db   = getenv('DB_NAME') ?: 'nimonspedia_db';
             $user = getenv('DB_USER') ?: 'nimons_user';
-            $pass = getenv('DB_PASSWORD') ?: 'nimons_password';
+            $pass = getenv('DB_PASSWORD') ?: 'pass';
             $port = getenv('DB_PORT') ?: '5432';
 
             $dsn = "pgsql:host={$host};port={$port};dbname={$db};";
