@@ -60,20 +60,37 @@
 <?php require_once __DIR__ . "/../layouts/_footer.php"; ?>
 
 <script>
+  // --- STATE ---
   let currentPage = <?php echo $currentPage; ?>;
-  let isLoading = false;
-  const productGrid = document.querySelector('.catalog');
-  const totalProducts = <?php echo $totalProducts; ?>;
+  let totalProducts = <?php echo $totalProducts; ?>;
   const limit = <?php echo $limit; ?>;
-  const keyword = <?php echo json_encode($keyword ?? null); ?>;
+  let isLoading = false;
+  let currentKeyword = <?php echo json_encode($keyword ?? null); ?>;
 
+  // --- DOM ELEMENTS ---
+  const productGrid = document.getElementById('product-grid');
+  const searchInput = document.getElementById('product-search-input');
+
+  // --- DEBOUNCE UTILITY ---
+  function debounce(func, delay) {
+    let timeoutId;
+    return function(...args) {
+      clearTimeout(timeoutId);
+      timeoutId = setTimeout(() => {
+        func.apply(this, args);
+      }, delay);
+    };
+  }
+
+  // --- PRODUCT CARD & SKELETON FUNCTIONS ---
   function createProductCard(product) {
     const link = document.createElement('a');
     link.href = `/product/${product.product_id}`;
     link.className = 'product-card-link';
 
     const card = document.createElement('div');
-            card.className = `product-card ${product.stock <= 0 ? 'out-of-stock' : ''} product-card--hidden`;
+    card.className = `product-card ${product.stock <= 0 ? 'out-of-stock' : ''} product-card--hidden`;
+    
     const imageDiv = document.createElement('div');
     imageDiv.className = 'product-image';
     const img = document.createElement('img');
@@ -94,15 +111,9 @@
     storeDiv.className = 'product-store';
     storeDiv.innerHTML = `
         <div class="store-icon">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" 
-                viewBox="0 0 24 24" fill="none" stroke="currentColor" 
-                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"/>
-                <path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 
-                        2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 
-                        2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 
-                        2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 
-                        1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"/>
+                <path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"/>
                 <path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"/>
             </svg>
         </div>
@@ -123,6 +134,13 @@
     }
 
     link.appendChild(card);
+    
+    // For animation
+    setTimeout(() => {
+        card.classList.remove('product-card--hidden');
+        card.classList.add('product-card--visible');
+    }, 10);
+
     return link;
   }
 
@@ -139,9 +157,9 @@
     `;
   }
 
-  function showLoadingSkeletons() {
+  function showLoadingSkeletons(count = limit) {
     const fragment = document.createDocumentFragment();
-    for (let i = 0; i < limit; i++) {
+    for (let i = 0; i < count; i++) {
       const wrapper = document.createElement('div');
       wrapper.innerHTML = getSkeletonHTML();
       fragment.appendChild(wrapper.firstElementChild);
@@ -151,60 +169,112 @@
 
   function removeLoadingSkeletons() {
     const skeletons = productGrid.querySelectorAll('.product-card--loading');
-    for (let i = 0; i < skeletons.length; i++) {
-      skeletons[i].remove();
-    }
+    skeletons.forEach(s => s.remove());
   }
 
-    function fetchProducts() {
-        if (isLoading || (currentPage * limit >= totalProducts && totalProducts > 0)) {
-            return;
-        }
+  // --- DATA FETCHING FUNCTIONS ---
+  function fetchProducts() {
+    if (isLoading || (productGrid.children.length >= totalProducts && totalProducts > 0)) {
+        return;
+    }
+    isLoading = true;
+    currentPage++;
+    showLoadingSkeletons();
 
-        isLoading = true;
-        currentPage++;
-        showLoadingSkeletons();
+    let url = `/api/products?page=${currentPage}&limit=${limit}`;
+    if (currentKeyword) {
+        url += `&keyword=${encodeURIComponent(currentKeyword)}`;
+    }
 
-        let url = `/api/products?page=${currentPage}&limit=${limit}`;
-        if (keyword) {
-            url += `&keyword=${encodeURIComponent(keyword)}`;
-        }
-
-        const xhr = new XMLHttpRequest();
-        xhr.open('GET', url, true);
-        xhr.onload = function() {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', url, true);
+    xhr.onload = function() {
+        setTimeout(() => {
+            removeLoadingSkeletons();
             if (xhr.status >= 200 && xhr.status < 300) {
                 const data = JSON.parse(xhr.responseText);
-
-                setTimeout(() => {
-                    removeLoadingSkeletons();
-
-                    if (data.data.length > 0) {
-                        data.data.forEach(product => {
-                            const productCardLink = createProductCard(product);
-                            productGrid.appendChild(productCardLink);
-                            setTimeout(() => {
-                                const card = productCardLink.querySelector('.product-card');
-                                card.classList.remove('product-card--hidden');
-                                card.classList.add('product-card--visible');
-                            }, 10);
-                        });
-                    }
-                    isLoading = false;
-                }, 500);
+                if (data.data.length > 0) {
+                    data.data.forEach(product => {
+                        const productCardLink = createProductCard(product);
+                        productGrid.appendChild(productCardLink);
+                    });
+                }
             } else {
-                console.error('Error fetching products:', xhr.statusText);
-                removeLoadingSkeletons();
-                isLoading = false;
+                console.error('Error fetching more products:', xhr.statusText);
             }
-        };
-        xhr.onerror = function() {
-            console.error('Network error occurred while fetching products.');
-            removeLoadingSkeletons();
             isLoading = false;
-        };
-        xhr.send();
+        }, 500);
+    };
+    xhr.onerror = function() {
+        removeLoadingSkeletons();
+        isLoading = false;
+        console.error('Network error occurred while fetching products.');
+    };
+    xhr.send();
+  }
+
+  function performSearch(keyword) {
+    currentKeyword = keyword;
+    isLoading = true;
+    currentPage = 1;
+    productGrid.innerHTML = '';
+    showLoadingSkeletons(limit);
+
+    const newUrl = new URL(window.location);
+    if (keyword) {
+        newUrl.searchParams.set('keyword', keyword);
+    } else {
+        newUrl.searchParams.delete('keyword');
     }
+    window.history.pushState({ path: newUrl.href }, '', newUrl.href);
+
+    let apiUrl = `/api/products?page=1&limit=${limit}`;
+    if (keyword) {
+        apiUrl += `&keyword=${encodeURIComponent(keyword)}`;
+    }
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', apiUrl, true);
+    xhr.onload = function() {
+        removeLoadingSkeletons();
+        if (xhr.status >= 200 && xhr.status < 300) {
+            const data = JSON.parse(xhr.responseText);
+            totalProducts = data.total;
+            if (data.data.length > 0) {
+                data.data.forEach(product => {
+                    productGrid.appendChild(createProductCard(product));
+                });
+            } else {
+                productGrid.innerHTML = '<div class="catalog-no-results">No products found.</div>';
+            }
+        } else {
+            console.error('Error fetching search results:', xhr.statusText);
+            productGrid.innerHTML = '<div class="catalog-no-results">An error occurred.</div>';
+        }
+        isLoading = false;
+    };
+    xhr.onerror = function() {
+        removeLoadingSkeletons();
+        isLoading = false;
+        console.error('Network error on search.');
+        productGrid.innerHTML = '<div class="catalog-no-results">An error occurred.</div>';
+    };
+    xhr.send();
+  }
+
+  // --- EVENT LISTENERS & INITIALIZATION ---
+  const debouncedSearch = debounce(performSearch, 500);
+
+  if (searchInput) {
+    searchInput.addEventListener('input', (e) => {
+        debouncedSearch(e.target.value);
+    });
+  }
+  
+  const searchForm = searchInput ? searchInput.closest('form') : null;
+  if (searchForm) {
+      searchForm.addEventListener('submit', e => e.preventDefault());
+  }
 
   let scrollTimeout = null;
   window.addEventListener('scroll', function() {
@@ -215,11 +285,12 @@
       if (nearBottom && !isLoading) {
         fetchProducts();
       }
-    }, 150); // debounce 150ms
+    }, 150);
   });
 
   (function() {
     var slides = document.querySelectorAll('.carousel-slide');
+    if (slides.length === 0) return;
     var dots = document.querySelectorAll('.dot');
     var current = 0;
     var autoSlideInterval = 4000;

@@ -57,10 +57,10 @@ if (isset($_SESSION['user'])) {
 
             <header class="main-header">
                 <a href="/" class="logo">nimonspedia</a>
-                <form class="search-bar">
+                <form class="search-bar" action="/" method="GET">
                     <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                    <input type="text" name="keyword" placeholder="Cari di Nimonspedia">
+                    <input type="text" name="keyword" id="product-search-input" placeholder="Cari di Nimonspedia" value="<?php echo isset($_GET['keyword']) ? htmlspecialchars($_GET['keyword']) : ''; ?>">
                 </form>
 
                 <div class="filter-dropdown">
@@ -114,7 +114,7 @@ if (isset($_SESSION['user'])) {
             <a href="/" class="logo">nimonspedia</a>
             <form class="search-bar" action="/" method="GET">
                 <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                <input type="text" name="keyword" placeholder="Cari di Nimonspedia" value="<?php echo isset($_GET['keyword']) ? htmlspecialchars($_GET['keyword']) : ''; ?>">
+                <input type="text" name="keyword" id="product-search-input" placeholder="Cari di Nimonspedia" value="<?php echo isset($_GET['keyword']) ? htmlspecialchars($_GET['keyword']) : ''; ?>">
             </form>
 
             <div class="filter-dropdown">
