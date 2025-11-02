@@ -60,13 +60,14 @@ $router->get('/logout', ['modules\\User\\UserController', 'logout']);
 $router->get('/profile', ['modules\\User\\UserController', 'showProfile']);
 $router->post('/profile/update', ['modules\\User\\UserController', 'updateProfile']);
 $router->post('/profile/change-password', ['modules\\User\\UserController', 'changePassword']);
+$router->post('/balance/topup', ['modules\\User\\BalanceController', 'topup']);
 
 
 // Dashboard / product discover
 $router->get('/dashboard', ['modules\\User\\UserController', 'dashboard']);
-$router->get('/products', ['Modules\Product\ProductController', 'index']);
-$router->get('/product/{id}', ['Modules\Product\ProductController', 'show']);
-$router->get('/api/products', ['Modules\Product\ProductController', 'search']);
+$router->get('/products', ['modules\Product\ProductController', 'index']);
+$router->get('/product/{id}', ['modules\Product\ProductController', 'show']);
+$router->get('/api/products', ['modules\Product\ProductController', 'search']);
 
 $router->get('/seller/products', ['modules\\Seller\\ProductController', 'showProductsPage']);
 $router->get('/seller/product/add', ['modules\\Seller\\ProductController', 'showAddPage']);
@@ -85,6 +86,7 @@ $router->post('/api/seller/order/{id}/approve', ['modules\\Seller\\OrderControll
 $router->post('/api/seller/order/{id}/reject', ['modules\\Seller\\OrderController', 'handleRejectOrder']);
 $router->post('/api/seller/order/{id}/delivery', ['modules\\Seller\\OrderController', 'handleSetDelivery']);
 $router->get('/seller/dashboard', ['modules\\Seller\\DashboardController', 'showDashboardPage']);
+$router->get('/seller/dashboard/export', ['modules\\Seller\\DashboardController', 'exportPerformanceData']);
 
 
 // cart CCCCC nguli bet dahhh mana tekan ctrl shift malah ke linting
@@ -114,6 +116,10 @@ $router->post("/checkout/validate", [
     "modules\\Order\\OrderController",
     "validateCheckoutData",
 ]);
+
+
+// user balance 
+$router->get("/api/user/balance", ["modules\\Order\\OrderController", "getUserBalance"]);
 
 // order
 $router->get("/orders", ["modules\\Order\\OrderController", "showOrdersPage"]);
