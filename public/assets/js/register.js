@@ -39,8 +39,10 @@ if (registerForm){
 
     api.postForm('/register', registerForm, { timeout: 30000 })
       .then(resp => {
-        if (resp && resp.data && resp.data.redirect) {
+        if (resp && resp.data && resp.data.redirect && resp.success === true ) {
           window.location.href = resp.data.redirect;
+          return;
+        } else if (resp && resp.success === false) {
           return;
         }
         window.location.href = '/products'; // Fallback
