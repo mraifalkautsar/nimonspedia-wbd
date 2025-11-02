@@ -65,7 +65,7 @@ $router->post('/balance/topup', ['modules\\User\\BalanceController', 'topup']);
 
 // Dashboard / product discover
 $router->get('/dashboard', ['modules\\User\\UserController', 'dashboard']);
-$router->get('/search', ['modules\Product\ProductController', 'searchPage']); // Rute untuk halaman pencarian
+$router->get('/search', ['modules\Product\ProductController', 'index']); // Rute untuk halaman pencarian
 $router->get('/products', ['modules\Product\ProductController', 'index']);
 $router->get('/product/{id}', ['modules\Product\ProductController', 'show']);
 $router->get('/api/products', ['modules\Product\ProductController', 'search']);

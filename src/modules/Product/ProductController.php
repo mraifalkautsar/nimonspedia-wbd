@@ -14,11 +14,15 @@ class ProductController
     {
         $categories = Category::getAll();
 
-        $page = 1;
+        $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
         $limit = 10;
         $keyword = $_GET['keyword'] ?? null;
+        $categoryIds = isset($_GET['categories']) && is_array($_GET['categories']) ? $_GET['categories'] : [];
+        $minPrice = isset($_GET['min_price']) && $_GET['min_price'] !== '' ? (int)$_GET['min_price'] : null;
+        $maxPrice = isset($_GET['max_price']) && $_GET['max_price'] !== '' ? (int)$_GET['max_price'] : null;
+        $advancedSearch = isset($_GET['advanced_search']);
 
-        $productsData = Product::search($keyword, null, null, null, $page, $limit);
+        $productsData = Product::search($keyword, $categoryIds, $minPrice, $maxPrice, $page, $limit, $advancedSearch);
 
         $this->render('buyer/home.php', [
             'products' => $productsData['data'],
@@ -27,6 +31,10 @@ class ProductController
             'limit' => $productsData['limit'],
             'categories' => $categories,
             'keyword' => $keyword,
+            'selectedCategories' => $categoryIds,
+            'minPrice' => $minPrice,
+            'maxPrice' => $maxPrice,
+            'advancedSearch' => $advancedSearch,
         ]);
     }
 
@@ -40,18 +48,24 @@ class ProductController
         header('Content-Type: application/json');
 
         $keyword = $_GET['keyword'] ?? null;
-        $categoryId = isset($_GET['category_id']) ? (int)$_GET['category_id'] : null;
-        $minPrice = isset($_GET['min_price']) ? (int)$_GET['min_price'] : null;
-        $maxPrice = isset($_GET['max_price']) ? (int)$_GET['max_price'] : null;
+        $categoryIds = [];
+        if (isset($_GET['categories']) && is_array($_GET['categories'])) {
+            $categoryIds = $_GET['categories'];
+        } elseif (isset($_GET['category_id'])) {
+            $categoryIds = [(int)$_GET['category_id']];
+        }
+        $minPrice = isset($_GET['min_price']) && $_GET['min_price'] !== '' ? (int)$_GET['min_price'] : null;
+        $maxPrice = isset($_GET['max_price']) && $_GET['max_price'] !== '' ? (int)$_GET['max_price'] : null;
         $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
         $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 10;
+        $advancedSearch = isset($_GET['advanced_search']);
 
         $allowedLimits = [5, 10, 20, 30];
         if (!in_array($limit, $allowedLimits)) {
             $limit = 10;
         }
 
-        $productsData = Product::search($keyword, $categoryId, $minPrice, $maxPrice, $page, $limit);
+        $productsData = Product::search($keyword, $categoryIds, $minPrice, $maxPrice, $page, $limit, $advancedSearch);
 
         echo json_encode($productsData);
     }

@@ -200,6 +200,14 @@ try {
             <form action="/search" method="GET" id="filter-form">
                 
                 <div class="form-group">
+                    <label class="form-checkbox-group">
+                        <input type="checkbox" name="advanced_search" value="1" <?php echo isset($_GET['advanced_search']) ? 'checked' : ''; ?>>
+                        <span class="custom-checkbox"></span>
+                        <span class="checkbox-label">Enable advanced search</span>
+                    </label>
+                </div>
+
+                <div class="form-group">
                     <label class="form-label filter-section-title">Kategori</label>
                     <div class="filter-category-list">
                         <?php if (empty($categories)): ?>
