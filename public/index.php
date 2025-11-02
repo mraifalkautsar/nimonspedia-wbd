@@ -85,6 +85,7 @@ $router->post('/api/seller/order/{id}/approve', ['modules\\Seller\\OrderControll
 $router->post('/api/seller/order/{id}/reject', ['modules\\Seller\\OrderController', 'handleRejectOrder']);
 $router->post('/api/seller/order/{id}/delivery', ['modules\\Seller\\OrderController', 'handleSetDelivery']);
 $router->get('/seller/dashboard', ['modules\\Seller\\DashboardController', 'showDashboardPage']);
+$router->get('/seller/dashboard/export', ['modules\\Seller\\DashboardController', 'exportPerformanceData']);
 
 
 // cart CCCCC nguli bet dahhh mana tekan ctrl shift malah ke linting
