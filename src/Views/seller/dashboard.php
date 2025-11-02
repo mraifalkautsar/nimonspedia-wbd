@@ -6,6 +6,82 @@ if (!function_exists('format_rupiah')) {
 }
 
 $store_description_raw = $storeInfo['store_description'] ?? '';
+
+$form_message = '';
+$form_message_type = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_store'])) {
+    require_once __DIR__ . '/../../../config/config.php';
+    
+    $store_id = $_SESSION['store_id'] ?? null;
+    $store_name = trim($_POST['store_name'] ?? '');
+    $store_description = $_POST['store_description'] ?? '';
+    
+    if (empty($store_name)) {
+        $form_message = 'Nama toko harus diisi';
+        $form_message_type = 'error';
+    } else {
+        try {
+            // Handle file upload
+            $new_logo_path = null;
+            if (isset($_FILES['store_logo']) && $_FILES['store_logo']['error'] === UPLOAD_ERR_OK) {
+                $allowed = ['jpg', 'jpeg', 'png', 'webp'];
+                $filename = $_FILES['store_logo']['name'];
+                $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+                
+                if (!in_array($ext, $allowed)) {
+                    throw new Exception('Format file tidak didukung');
+                }
+                
+                if ($_FILES['store_logo']['size'] > 2 * 1024 * 1024) {
+                    throw new Exception('Ukuran file maksimal 2MB');
+                }
+                
+                $upload_dir = __DIR__ . '/../../../public/uploads/stores/';
+                if (!is_dir($upload_dir)) {
+                    mkdir($upload_dir, 0755, true);
+                }
+                
+                $new_filename = uniqid('store_logo_') . '.' . $ext;
+                $upload_path = $upload_dir . $new_filename;
+                
+                if (move_uploaded_file($_FILES['store_logo']['tmp_name'], $upload_path)) {
+                    $new_logo_path = 'public/uploads/stores/' . $new_filename;
+                }
+            }
+            
+            // Update database
+            if ($new_logo_path) {
+                $stmt = $pdo->prepare("
+                    UPDATE stores 
+                    SET store_name = ?, store_description = ?, store_logo_path = ?, updated_at = NOW()
+                    WHERE store_id = ?
+                ");
+                $stmt->execute([$store_name, $store_description, $new_logo_path, $store_id]);
+                $storeInfo['store_logo_path'] = $new_logo_path;
+            } else {
+                $stmt = $pdo->prepare("
+                    UPDATE stores 
+                    SET store_name = ?, store_description = ?, updated_at = NOW()
+                    WHERE store_id = ?
+                ");
+                $stmt->execute([$store_name, $store_description, $store_id]);
+            }
+            
+            $form_message = 'Informasi toko berhasil diperbarui';
+            $form_message_type = 'success';
+            
+            // Update session data
+            $storeInfo['store_name'] = $store_name;
+            $storeInfo['store_description'] = $store_description;
+            $store_description_raw = $store_description;
+            
+        } catch (Exception $e) {
+            $form_message = $e->getMessage();
+            $form_message_type = 'error';
+        }
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -24,7 +100,8 @@ $store_description_raw = $storeInfo['store_description'] ?? '';
         }
     </style>
 </head>
-<body class="body"> <div class="layout-container">
+<body class="body"> 
+<div class="layout-container">
         
         <div class="sidebar">
             <div class="sidebar-header">
@@ -81,9 +158,16 @@ $store_description_raw = $storeInfo['store_description'] ?? '';
                 
                 <div class="content-block">
                     
-                    <div id="form-message"></div>
+                    <!-- BASIC FORM HANDLING - Show message -->
+                    <?php if ($form_message): ?>
+                        <div id="form-message" class="<?php echo $form_message_type === 'success' ? 'success' : 'error'; ?>">
+                            <?php echo htmlspecialchars($form_message); ?>
+                        </div>
+                    <?php endif; ?>
                     
-                    <form id="store-update-form" action="/api/seller/store/update" method="POST" enctype="multipart/form-data">
+                    <!-- BASIC FORM HANDLING - Traditional form submit -->
+                    <form id="store-update-form" action="/seller/dashboard" method="POST" enctype="multipart/form-data">
+                        <input type="hidden" name="update_store" value="1">
                         
                         <div class="form-group">
                             <label class="form-label">Logo Toko Saat Ini</label>
@@ -119,14 +203,11 @@ $store_description_raw = $storeInfo['store_description'] ?? '';
     <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
     <script>
     document.addEventListener('DOMContentLoaded', function() {
-        
         var quill = new Quill('#store_description_editor', {
             theme: 'snow'
         });
 
         const storeForm = document.getElementById('store-update-form');
-        const messageDiv = document.getElementById('form-message');
-        
         const descriptionInput = document.getElementById('store_description');
         
         descriptionInput.value = quill.root.innerHTML;
@@ -136,57 +217,7 @@ $store_description_raw = $storeInfo['store_description'] ?? '';
         });
 
         storeForm.addEventListener('submit', function(e) {
-            e.preventDefault(); 
-
             descriptionInput.value = quill.root.innerHTML;
-
-            const formData = new FormData(this);
-            messageDiv.className = ''; 
-            messageDiv.textContent = 'Menyimpan...';
-
-            const xhr = new XMLHttpRequest();
-            
-            xhr.open('POST', '/api/seller/store/update', true);
-            
-            xhr.onload = function() {
-                if (xhr.status >= 200 && xhr.status < 300) {
-                    try {
-                        const data = JSON.parse(xhr.responseText);
-                        
-                        if (data.status === 'success') {
-                            messageDiv.className = 'success'; 
-                            messageDiv.textContent = data.message;
-                            
-                            const logoInput = document.getElementById('store_logo');
-                            if (logoInput.files && logoInput.files[0]) {
-                                const reader = new FileReader();
-                                reader.onload = function(e) {
-                                    document.getElementById('logo-preview-img').src = e.target.result;
-                                }
-                                reader.readAsDataURL(logoInput.files[0]);
-                            }
-                        } else {
-                            messageDiv.className = 'error'; 
-                            messageDiv.textContent = 'Error: ' + data.message;
-                        }
-                    } catch (e) {
-                        console.error('Response is not JSON. Got:', xhr.responseText.substring(0, 500));
-                        messageDiv.className = 'error';
-                        messageDiv.textContent = 'Server returned invalid response';
-                    }
-                } else {
-                    messageDiv.className = 'error';
-                    messageDiv.textContent = 'HTTP error! status: ' + xhr.status;
-                }
-            };
-            
-            xhr.onerror = function() {
-                messageDiv.className = 'error';
-                messageDiv.textContent = 'Terjadi error jaringan. Silakan coba lagi.';
-                console.error('XHR error');
-            };
-            
-            xhr.send(formData);
         });
 
         const logoInput = document.getElementById('store_logo');
@@ -199,7 +230,6 @@ $store_description_raw = $storeInfo['store_description'] ?? '';
                 reader.readAsDataURL(this.files[0]);
             }
         });
-
     });
     </script>
 
