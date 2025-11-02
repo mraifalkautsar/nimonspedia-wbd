@@ -1,12 +1,11 @@
-<?php
-if (
+<?php include_once __DIR__ . "/../layouts/_header.php"; ?>
+<?php if (
     !isset($_SESSION["user"]) ||
     strtoupper($_SESSION["user"]["role"]) !== "BUYER"
 ) {
     header("Location: /login");
     exit();
 } ?>
-<?php include_once __DIR__ . "/../layouts/_header.php"; ?>
 <body>
 
 
