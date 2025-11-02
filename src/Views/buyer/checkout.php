@@ -66,7 +66,7 @@
                 <div id="checkout-error" class="form-error hidden"></div>
                 <div id="balance-warning" class="balance-warning hidden">
                     <p> Saldo Anda tidak mencukupi untuk menyelesaikan pembayaran ini.</p>
-                    <button type="button" id="topup-btn" class="component-button">Top-up Saldo</button>
+                    <button type="button" id="open-topup-modal" class="component-button">Top-up Saldo</button>
                 </div>
                 <div class="checkout-buttons">
                     <a href="/cart" class="btn btn-secondary">Kembali</a>
@@ -171,15 +171,7 @@
     </div>
 </div>
 
-<div id="topup-modal" class="modal">
-     <div class="modal-content">
-        <h3>Top-up Saldo</h3>
-        <p>Fitur top-up akan segera hadir!</p>
-        <div class="modal-footer">
-            <button id="close-topup-modal" class="btn btn-secondary">Tutup</button>
-        </div>
-    </div>
-</div>
+
 
 <div id="success-modal" class="modal">
     <div class="modal-content modal-content-centered">
