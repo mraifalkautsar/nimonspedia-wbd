@@ -129,7 +129,7 @@ class ProductController {
                 $debugInfo = [];
 
                 foreach ($candidates as $base) {
-                    $candidate = rtrim($base, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'uploads';
+                    $candidate = rtrim($base, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'images';;
                     
                     $debugInfo[] = [
                         'base' => $base,
@@ -183,7 +183,7 @@ class ProductController {
                     echo json_encode(['status' => 'error', 'message' => 'Gagal upload file. ' . ($err['message'] ?? '')]);
                     return;
                 }
-                $data['image_path'] = '/public/uploads/images/' . $filename;
+                $data['image_path'] = '/uploads/images/' . $filename;
                 // $image_path_for_db = '/public/uploads/images/' . $filename;
             }
 
@@ -348,7 +348,7 @@ class ProductController {
             $uploadDir = null;
 
             foreach ($candidates as $base) {
-                $candidate = rtrim($base, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'uploads';
+                $candidate = rtrim($base, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'images';;
                 if (is_dir($candidate) || @mkdir($candidate, 0755, true)) {
                     $uploadDir = $candidate;
                     break;
@@ -367,7 +367,7 @@ class ProductController {
             if (!move_uploaded_file($file['tmp_name'], $target_file)) {
                  throw new \Exception('Gagal memindahkan file yang diupload. Cek perizinan folder.');
             }
-            $image_path_for_db = '/public/uploads/' . $file_name;
+            $image_path_for_db = '/uploads/images' . $file_name;
 
             $model = new ProductModel();
             $new_product_id = $model->create(
