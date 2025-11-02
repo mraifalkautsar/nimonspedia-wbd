@@ -261,7 +261,10 @@ class CartController
     {
         header("Content-Type: application/json");
 
-        if (!isset($_SESSION["user_id"])) {
+        if (
+            !isset($_SESSION["user"]) ||
+            !isset($_SESSION["user"]["user_id"])
+        ) {
             echo json_encode([
                 "success" => false,
                 "message" => "Not logged in",
@@ -269,7 +272,7 @@ class CartController
             return;
         }
 
-        $cartCount = CartItem::getCartCount($_SESSION["user_id"]);
+        $cartCount = CartItem::getCartCount($_SESSION["user"]["user_id"]);
         echo json_encode([
             "success" => true,
             "cart_count" => $cartCount,

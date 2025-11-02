@@ -47,7 +47,6 @@ const debounceQuantityUpdate =
               }
 
               updateGrandTotal(data.grand_total);
-              updateTotals();
               updateCartBadge();
 
               EcommerceUtils.showNotification(
@@ -230,17 +229,17 @@ window.increaseQuantity = function (cartItemId) {
 
 const showLoading = (cartItemId, isLoading) => {
   const itemElement = document.querySelector(
-    `.cart-item[data-cart-item-id='${cartItemId}']`,
+    `.component-item[data-cart-item-id='${cartItemId}']`,
   );
   if (!itemElement) return;
 
   if (isLoading) {
     itemElement.classList.add("loading");
-    const buttons = itemElement.querySelectorAll(".quantity-btn, .btn-delete");
+    const buttons = itemElement.querySelectorAll(".quantity-control, .delete-button");
     buttons.forEach((btn) => (btn.disabled = true));
   } else {
     itemElement.classList.remove("loading");
-    const buttons = itemElement.querySelectorAll(".quantity-btn, .btn-delete");
+    const buttons = itemElement.querySelectorAll(".quantity-control, .delete-button");
     buttons.forEach((btn) => (btn.disabled = false));
   }
 };
@@ -258,12 +257,12 @@ const deleteItem = (cartItemId) => {
     function (data, error) {
       if (data && data.success) {
         document
-          .querySelector(`.cart-item[data-cart-item-id='${cartItemId}']`)
+          .querySelector(`.component-item[data-cart-item-id='${cartItemId}']`)
           .remove();
         updateGrandTotal(data.grand_total);
         updateCartBadge(data.cart_count);
         EcommerceUtils.showNotification("Item dihapus", "success");
-        if (document.querySelectorAll(".cart-item").length === 0) {
+        if (document.querySelectorAll(".component-item").length === 0) {
           location.reload();
         }
       } else {
