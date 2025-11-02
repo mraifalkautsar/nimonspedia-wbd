@@ -94,7 +94,7 @@ class Product
         $params = [];
 
         if ($keyword) {
-            $where[] = "p.product_name LIKE :keyword";
+            $where[] = "p.product_name ILIKE :keyword";
             $params[":keyword"] = "%$keyword%";
         }
         if ($categoryId) {

@@ -16,8 +16,9 @@ class ProductController
 
         $page = 1;
         $limit = 10;
+        $keyword = $_GET['keyword'] ?? null;
 
-        $productsData = Product::search(null, null, null, null, $page, $limit);
+        $productsData = Product::search($keyword, null, null, null, $page, $limit);
 
         $this->render('buyer/home.php', [
             'products' => $productsData['data'],
@@ -25,6 +26,7 @@ class ProductController
             'currentPage' => $productsData['page'],
             'limit' => $productsData['limit'],
             'categories' => $categories,
+            'keyword' => $keyword,
         ]);
     }
 
