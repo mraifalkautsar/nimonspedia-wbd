@@ -10,7 +10,9 @@
     <link rel="stylesheet" href="/assets/css/products.css">
 </head>
 <body class="body"> 
-
+<?php
+$pdo = \Core\Database::getInstance(); 
+?>
     <div class="layout-container">
         
         <div class="sidebar">
@@ -32,6 +34,49 @@
                 <div class="main-header-title">Daftar Produk</div>
                 <a href="/seller/product/add" class="btn-submit">Tambah Produk</a>
             </header>
+
+            <form class="filter-bar" id="filterForm">
+                <div class="filter-group">
+                    <label for="searchInput">Cari Produk</label>
+                    <input 
+                        type="search" 
+                        id="searchInput" 
+                        name="search"
+                        class="filter-control" 
+                        placeholder="Masukkan nama produk..."
+                    >
+                </div>
+                
+                <div class="filter-group">
+                    <label for="categoryFilter">Kategori</label>
+                    <select id="categoryFilter" name="category_id" class="filter-control">
+                        <option value="">Semua Kategori</option>
+                        <?php
+                        // Query categories untuk dropdown
+                        $categories_query = $pdo->query("SELECT category_id, name FROM categories ORDER BY name ASC");
+                        $categories = $categories_query->fetchAll(PDO::FETCH_ASSOC);
+                        foreach ($categories as $cat) {
+                            echo '<option value="' . htmlspecialchars($cat['category_id']) . '">' 
+                                . htmlspecialchars($cat['name']) . '</option>';
+                        }
+                        ?>
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label for="sortBy">Urutkan</label>
+                    <select id="sortBy" name="sort" class="filter-control">
+                        <option value="product_name">Nama (A-Z)</option>
+                        <option value="product_name_desc">Nama (Z-A)</option>
+                        <option value="price">Harga (Terendah)</option>
+                        <option value="price_desc">Harga (Tertinggi)</option>
+                        <option value="stock">Stok (Terendah)</option>
+                        <option value="stock_desc">Stok (Tertinggi)</option>
+                    </select>
+                </div>
+                
+                <button type="submit" class="btn-filter">Cari</button>
+            </form>
             
             <main class="main-area">
                 
@@ -59,6 +104,42 @@
         const loadingEl = document.getElementById('loading');
         const emptyEl = document.getElementById('empty');
 
+        const searchInput = document.getElementById('searchInput');
+        const categoryFilter = document.getElementById('categoryFilter');
+        const sortBy = document.getElementById('sortBy');
+        const filterForm = document.getElementById('filterForm');
+
+        let debounceTimer;
+
+        // Function untuk build query string dari filters
+        function buildQueryString() {
+            const params = new URLSearchParams();
+            
+            const search = searchInput.value.trim();
+            if (search) {
+                params.append('search', search);
+            }
+            
+            const category = categoryFilter.value;
+            if (category) {
+                params.append('category_id', category);
+            }
+            
+            const sort = sortBy.value;
+            if (sort) {
+                // Parse sort value (e.g., "price_desc" -> sort_by=price, sort_order=DESC)
+                if (sort.endsWith('_desc')) {
+                    params.append('sort_by', sort.replace('_desc', ''));
+                    params.append('sort_order', 'DESC');
+                } else {
+                    params.append('sort_by', sort);
+                    params.append('sort_order', 'ASC');
+                }
+            }
+            
+            return params.toString();
+        }
+
         function showAlert(message, type='error') {
             alertBox.textContent = message;
             alertBox.className = 'alert ' + (type === 'success' ? 'alert-success' : 'alert-error');
@@ -79,8 +160,11 @@
             emptyEl.style.display = 'none';
             loadingEl.style.display = 'block';
 
+            const queryString = buildQueryString();
+            const url = '/api/seller/products' + (queryString ? '?' + queryString : '');
+
             const xhr = new XMLHttpRequest();
-            xhr.open('GET', '/api/seller/products', true);
+            xhr.open('GET', url, true);
             
             xhr.onload = function() {
                 loadingEl.style.display = 'none';
@@ -193,6 +277,28 @@
                 })[s];
             });
         }
+
+        filterForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            loadProducts();
+        });
+
+        searchInput.addEventListener('input', function() {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(() => {
+                loadProducts();
+            }, 500);
+        });
+
+        // Category filter 
+        categoryFilter.addEventListener('change', function() {
+            loadProducts();
+        });
+
+        // Sort
+        sortBy.addEventListener('change', function() {
+            loadProducts();
+        });
 
         loadProducts();
     </script>
