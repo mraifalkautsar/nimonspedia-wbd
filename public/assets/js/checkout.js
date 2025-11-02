@@ -450,7 +450,7 @@ class CheckoutManager {
       }
     }
 
-    
+
     const fullNameInput = document.getElementById("fullName");
     const addressInput = document.getElementById("address");
 
@@ -566,21 +566,23 @@ class CheckoutManager {
       formData,
       (response, error) => {
         this.setLoadingState(false, confirmBtn, buttonText, spinner);
-        this.closeModal("confirmation-modal");
 
         if (error) {
           EcommerceUtils.showNotification(error, "error");
+          this.closeModal("confirmation-modal");
           return;
         }
 
         
         if (response && response.success === true) {
+          this.closeModal("confirmation-modal");
           this.showSuccessModal(response.order_ids);
         } else {
           
           const errorMessage =
             (response && response.message) || "Checkout gagal";
           EcommerceUtils.showNotification(errorMessage, "error");
+          this.closeModal("confirmation-modal");
         }
       },
     );
@@ -621,6 +623,10 @@ class CheckoutManager {
   createCheckoutFormData(shippingAddress) {
     const formData = new FormData();
     formData.append("shipping_address", shippingAddress);
+    const fullNameInput = document.getElementById("fullName");
+    if (fullNameInput) {
+      formData.append("full_name", fullNameInput.value.trim());
+    }
 
     const csrfToken = document.getElementById("csrf-token")?.value;
     if (csrfToken) {
