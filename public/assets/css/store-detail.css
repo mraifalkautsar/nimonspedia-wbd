@@ -1,0 +1,82 @@
+.store-detail-container {
+    max-width: 1500px;
+    margin: var(--space-4) auto;
+    padding: var(--space-0) var(--space-4);
+}
+
+.store-header {
+    margin-bottom: var(--space-8);
+    background-color: var(--bg-primary);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    padding: var(--space-6);
+}
+
+.store-info-card {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+}
+
+.store-avatar {
+    flex-shrink: 0;
+    width: 100px;
+    height: 100px;
+    border-radius: var(--radius-full);
+    overflow: hidden;
+    border: 3px solid var(--gray-100);
+}
+
+.store-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.store-details {
+    flex-grow: 1;
+}
+
+.store-name {
+    font-size: var(--text-3xl);
+    font-weight: var(--font-weight-bold);
+    margin: var(--space-0) var(--space-0) var(--space-2) var(--space-0);
+    color: var(--text-primary);
+}
+
+.store-description {
+    font-size: var(--text-base);
+    color: var(--text-secondary);
+    margin: var(--space-0);
+}
+
+.section-title {
+    font-size: var(--text-2xl);
+    font-weight: var(--font-weight-semibold);
+    margin-bottom: var(--space-6);
+    padding-bottom: var(--space-2);
+    border-bottom: 2px solid var(--border-primary);
+}
+
+.store-detail-container .catalog {
+    padding-top: var(--space-0);
+    grid-template-columns: repeat(5, 1fr);
+    max-width: 100%;
+}
+
+.catalog-no-results {
+    text-align: center;
+    padding: var(--space-12) var(--space-4);
+    background-color: var(--bg-secondary);
+    border-radius: var(--radius-md);
+}
+
+.catalog-no-results p {
+    font-size: var(--text-lg);
+    color: var(--gray-700);
+}
+
+/* Adjust product card within store detail if needed */
+.store-detail-container .product-card .product-store {
+    display: none; /* Hide store name on store page */
+}

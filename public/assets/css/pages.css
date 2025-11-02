@@ -151,7 +151,7 @@
     border: 1px solid var(--border-primary);
     margin-left: auto;
     margin-right: 0;
-    max-width: 380px;
+    max-width: 400px;
     transition: var(--transition-normal);
 }
 
@@ -1649,11 +1649,14 @@ body {
 
 /* form */
 .checkout-form {
+    width: 100%;
     padding: var(--space-6);
+    width: 100%;
 }
 
 /* btn */
 .checkout-buttons {
+    width: 100%;
     display: flex;
     gap: 12px;
     align-items: stretch;
@@ -1662,6 +1665,7 @@ body {
 
 .checkout-buttons > a,
 .checkout-buttons > form {
+    width: 100%;
     flex: 1;
     min-width: 0;
 }
@@ -1680,6 +1684,7 @@ body {
 }
 
 .checkout-buttons form {
+    width: 100%;
     margin: 0;
     padding: 0;
 }

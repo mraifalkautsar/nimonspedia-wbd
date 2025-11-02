@@ -17,7 +17,7 @@
     <img src="/assets/images/slide-2.svg" alt="Slide 2">
   </div>
   <div class="carousel-slide">
-    <img src="/assets/images/slide-3.svg" alt="Slide 3">
+    <a href="/cart"><img src="/assets/images/slide-3.svg" alt="Slide 3"></a>
   </div>
 
   <button class="carousel-btn prev">&#10094;</button>

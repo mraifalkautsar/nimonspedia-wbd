@@ -129,7 +129,10 @@ $router->get("/api/orders/details", ["modules\\Order\\OrderController", "getOrde
 $router->post("/api/orders/confirm-received", ["modules\\Order\\OrderController", "confirmReceived"]);
 $router->get("/api/orders/rejected", ["modules\\Order\\OrderController", "getRejectedOrders"]);
 $router->get("/api/orders/refund", ["modules\\Order\\OrderController", "getRefundAmount"]);
-$router->get("/api/orders/receipt", ["modules\\Order\\OrderController", "downloadReceipt"]);
+$router->get('/api/orders/receipt', ['modules\\Order\\OrderController', 'downloadReceipt']);
+
+// Store routes
+$router->get('/store/{id}', ['modules\\Store\\StoreController', 'show']);
 
 
 $router->resolve();
