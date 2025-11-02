@@ -1,80 +1,89 @@
-
 class CheckoutManager {
   constructor() {
     this.checkoutData = null;
     this.currentStep = 1;
     this.isLoading = false;
     this.debounceTimeout = null;
+    this.eventsBound = false;
+    this.bindAttempts = 0;
+    this.maxBindAttempts = 5;
+
+    if (!document.getElementById("checkout-form")) {
+      console.log("Checkout form not found, skipping initialization");
+      return;
+    }
 
     this.init();
   }
 
   init() {
     this.clearAllErrorMessages();
-    this.bindEvents();
     this.loadCheckoutData();
   }
 
   bindEvents() {
+    if (this.eventsBound) return;
+    this._attemptBindEvents();
+  }
+
+  _attemptBindEvents() {
+    this.bindAttempts++;
     const checkoutForm = document.getElementById("checkout-form");
     if (checkoutForm) {
-      console.log("Checkout form found, binding submit event");
+      this.eventsBound = true;
       checkoutForm.addEventListener("submit", (e) => {
-        console.log("Form submit event triggered");
         e.preventDefault();
         this.handleCheckout();
       });
-    } else {
-      console.log("Checkout form not found!");
-    }
 
-    const shippingForm = document.getElementById("shipping-form");
-    if (shippingForm) {
-      shippingForm.addEventListener("submit", (e) => {
-        e.preventDefault();
-      });
-
-      const inputs = shippingForm.querySelectorAll(
-        ".form-input, .form-textarea",
-      );
-      inputs.forEach((input) => {
-        input.addEventListener("input", () => {
-          this.clearFieldError(input);
-          this.updateCheckoutData();
-          this.debounceFormValidation();
+      const shippingForm = document.getElementById("shipping-form");
+      if (shippingForm) {
+        shippingForm.addEventListener("submit", (e) => {
+          e.preventDefault();
         });
+        const inputs = shippingForm.querySelectorAll(
+          ".form-input, .form-textarea",
+        );
+        inputs.forEach((input) => {
+          input.addEventListener("input", () => {
+            this.clearFieldError(input);
+            this.updateCheckoutData();
+            this.debounceFormValidation();
+          });
 
-        input.addEventListener("blur", () => {
-          this.validateField(input);
-          this.validateCheckoutForm();
-        });
-
-        input.addEventListener("focus", () => {
-          if (input.value.trim()) {
+          input.addEventListener("blur", () => {
             this.validateField(input);
             this.validateCheckoutForm();
-          }
+          });
+
+          input.addEventListener("focus", () => {
+            if (input.value.trim()) {
+              this.validateField(input);
+              this.validateCheckoutForm();
+            }
+          });
         });
-      });
-    }
+      }
 
-    this.bindModalEvents();
+      this.bindModalEvents();
 
-    const topupBtn = document.getElementById("topup-btn");
-    if (topupBtn) {
-      topupBtn.addEventListener("click", () => this.showTopupModal());
-    }
+      const topupBtn = document.getElementById("topup-btn");
+      if (topupBtn) {
+        topupBtn.addEventListener("click", () => this.showTopupModal());
+      }
 
-    const viewOrdersBtn = document.getElementById("view-orders-btn");
-    if (viewOrdersBtn) {
-      viewOrdersBtn.addEventListener("click", () => {
-        window.location.href = "/orders";
-      });
+      const viewOrdersBtn = document.getElementById("view-orders-btn");
+      if (viewOrdersBtn) {
+        viewOrdersBtn.addEventListener("click", () => {
+          window.location.href = "/orders";
+        });
+      }
+    } else if (this.bindAttempts < this.maxBindAttempts) {
+      setTimeout(() => this._attemptBindEvents(), 200);
     }
   }
 
   bindModalEvents() {
-    
     document.querySelectorAll(".modal").forEach((modal) => {
       modal.addEventListener("click", (e) => {
         if (e.target === modal) {
@@ -83,14 +92,12 @@ class CheckoutManager {
       });
     });
 
-    
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         this.closeAllModals();
       }
     });
 
-    
     const confirmBtn = document.getElementById("confirm-checkout-btn");
     if (confirmBtn) {
       confirmBtn.addEventListener("click", () => this.confirmCheckout());
@@ -103,7 +110,6 @@ class CheckoutManager {
       );
     }
 
-    
     const closeTopupBtn = document.getElementById("close-topup-modal");
     if (closeTopupBtn) {
       closeTopupBtn.addEventListener("click", () =>
@@ -112,7 +118,6 @@ class CheckoutManager {
     }
   }
 
-  
   debounceFormValidation() {
     clearTimeout(this.debounceTimeout);
     this.debounceTimeout = setTimeout(() => {
@@ -120,7 +125,6 @@ class CheckoutManager {
     }, 300);
   }
 
-  
   loadCheckoutData() {
     this.showLoading();
 
@@ -136,24 +140,20 @@ class CheckoutManager {
           return;
         }
 
-        
         if (response && response.error === "Authentication required.") {
-          
           window.location.href = "/login";
           return;
         }
 
-        
         if (response && response.error) {
           this.showError(response.error);
           return;
         }
 
-        
         if (response && response.user && response.cart) {
           this.checkoutData = response;
           this.renderCheckoutPage();
-          
+          this.bindEvents();
         } else {
           this.showError("Invalid response format from server");
         }
@@ -875,7 +875,7 @@ window.showTopupModal = function () {
   }
 };
 
-
 document.addEventListener("DOMContentLoaded", function () {
+  if (window.checkoutManager) return;
   window.checkoutManager = new CheckoutManager();
 });
