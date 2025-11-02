@@ -16,6 +16,6 @@
         </div>
     </footer>
 <script src="/assets/js/dropdown_profile.js"></script>
-<script> src="/assets/js/popup.js"></script>
+<script src="/assets/js/popup.js"></script>
 </body>
 </html>
