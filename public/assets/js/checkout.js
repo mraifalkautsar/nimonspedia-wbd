@@ -1,7 +1,4 @@
-/**
- * Checkout Manager - Following Cart Pattern
- * Handles checkout flow with proper error handling and UX
- */
+
 class CheckoutManager {
   constructor() {
     this.checkoutData = null;
@@ -13,15 +10,12 @@ class CheckoutManager {
   }
 
   init() {
-    // Clear any existing error messages first
     this.clearAllErrorMessages();
     this.bindEvents();
     this.loadCheckoutData();
   }
 
-  // Event Binding - Following Cart Pattern
   bindEvents() {
-    // Form submission
     const checkoutForm = document.getElementById("checkout-form");
     if (checkoutForm) {
       console.log("Checkout form found, binding submit event");
@@ -34,7 +28,6 @@ class CheckoutManager {
       console.log("Checkout form not found!");
     }
 
-    // Shipping form - prevent default submission
     const shippingForm = document.getElementById("shipping-form");
     if (shippingForm) {
       shippingForm.addEventListener("submit", (e) => {
@@ -45,21 +38,17 @@ class CheckoutManager {
         ".form-input, .form-textarea",
       );
       inputs.forEach((input) => {
-        // Otomatis update checkout data saat user mengubah form
         input.addEventListener("input", () => {
           this.clearFieldError(input);
           this.updateCheckoutData();
-          // Validasi setelah user berhenti mengetik
           this.debounceFormValidation();
         });
 
-        // Validasi saat user keluar dari field (blur)
         input.addEventListener("blur", () => {
           this.validateField(input);
           this.validateCheckoutForm();
         });
 
-        // Validasi saat field mendapat fokus (focus) - hanya jika sudah ada isi
         input.addEventListener("focus", () => {
           if (input.value.trim()) {
             this.validateField(input);
@@ -69,16 +58,13 @@ class CheckoutManager {
       });
     }
 
-    // Modal events
     this.bindModalEvents();
 
-    // Top-up button
     const topupBtn = document.getElementById("topup-btn");
     if (topupBtn) {
       topupBtn.addEventListener("click", () => this.showTopupModal());
     }
 
-    // View orders button
     const viewOrdersBtn = document.getElementById("view-orders-btn");
     if (viewOrdersBtn) {
       viewOrdersBtn.addEventListener("click", () => {
@@ -88,7 +74,7 @@ class CheckoutManager {
   }
 
   bindModalEvents() {
-    // Modal backdrop clicks
+    
     document.querySelectorAll(".modal").forEach((modal) => {
       modal.addEventListener("click", (e) => {
         if (e.target === modal) {
@@ -97,14 +83,14 @@ class CheckoutManager {
       });
     });
 
-    // Escape key to close modals
+    
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         this.closeAllModals();
       }
     });
 
-    // Confirmation modal buttons
+    
     const confirmBtn = document.getElementById("confirm-checkout-btn");
     if (confirmBtn) {
       confirmBtn.addEventListener("click", () => this.confirmCheckout());
@@ -117,7 +103,7 @@ class CheckoutManager {
       );
     }
 
-    // Top-up modal close
+    
     const closeTopupBtn = document.getElementById("close-topup-modal");
     if (closeTopupBtn) {
       closeTopupBtn.addEventListener("click", () =>
@@ -126,7 +112,7 @@ class CheckoutManager {
     }
   }
 
-  // Debounced form validation
+  
   debounceFormValidation() {
     clearTimeout(this.debounceTimeout);
     this.debounceTimeout = setTimeout(() => {
@@ -134,7 +120,7 @@ class CheckoutManager {
     }, 300);
   }
 
-  // Data Loading
+  
   loadCheckoutData() {
     this.showLoading();
 
@@ -150,24 +136,24 @@ class CheckoutManager {
           return;
         }
 
-        // Check for authentication error
+        
         if (response && response.error === "Authentication required.") {
-          // Redirect to login instead of showing error
+          
           window.location.href = "/login";
           return;
         }
 
-        // Check for other error responses from API
+        
         if (response && response.error) {
           this.showError(response.error);
           return;
         }
 
-        // Check for successful response with expected data structure
+        
         if (response && response.user && response.cart) {
           this.checkoutData = response;
           this.renderCheckoutPage();
-          // Skip server validation for now - just show the page
+          
         } else {
           this.showError("Invalid response format from server");
         }
@@ -204,18 +190,18 @@ class CheckoutManager {
   }
 
   clearAllErrorMessages() {
-    // Hide validation error
+    
     this.hideValidationErrors();
 
-    // Remove any error content from checkout-error element
+    
     const validationError = document.getElementById("checkout-error");
     if (validationError) {
       validationError.textContent = "";
       validationError.style.display = "none";
-      validationError.className = "form-error"; // Reset to default class
+      validationError.className = "form-error"; 
     }
 
-    // Also clear any form field errors
+    
     const formInputs = document.querySelectorAll(
       ".form-input.error, .form-textarea.error",
     );
@@ -243,7 +229,7 @@ class CheckoutManager {
     }
   }
 
-  // Page Rendering
+  
   renderCheckoutPage() {
     if (
       !this.checkoutData ||
@@ -255,7 +241,7 @@ class CheckoutManager {
     }
 
     this.hideAllStates();
-    this.clearAllErrorMessages(); // Clear ALL error messages including validation errors
+    this.clearAllErrorMessages(); 
     this.populateUserData();
     this.renderOrderSummary();
     this.updateBalanceInfo();
@@ -269,17 +255,17 @@ class CheckoutManager {
     const addressInput = document.getElementById("address");
     const csrfTokenInput = document.getElementById("csrf-token");
 
-    // Isi form dengan data dari profil user
+    
     if (fullNameInput) fullNameInput.value = user.name || "";
     if (addressInput) addressInput.value = user.address || "";
     if (csrfTokenInput)
       csrfTokenInput.value = this.checkoutData.csrf_token || "";
 
-    // Jangan validate form saat pertama load, biarkan user mengisi dulu
-    // this.validateCheckoutForm();
+    
+    
   }
 
-  // Otomatis update checkout data saat form berubah
+  
   updateCheckoutData() {
     if (!this.checkoutData || !this.checkoutData.user) return;
 
@@ -287,7 +273,7 @@ class CheckoutManager {
     const addressInput = document.getElementById("address");
 
     if (fullNameInput && addressInput) {
-      // Update checkoutData dengan nilai terbaru dari form
+      
       this.checkoutData.user.name = fullNameInput.value.trim();
       this.checkoutData.user.address = addressInput.value.trim();
     }
@@ -365,7 +351,7 @@ class CheckoutManager {
         `;
   }
 
-  // Balance Management with AJAX validation
+  
   updateBalanceInfo() {
     if (
       !this.checkoutData ||
@@ -385,12 +371,12 @@ class CheckoutManager {
 
     this.updateBalanceWarning(remainingBalance);
 
-    // Real-time balance validation via AJAX
+    
     this.validateBalanceWithServer();
   }
 
   validateBalanceWithServer() {
-    // Check current balance with server using UserController
+    
     EcommerceUtils.makeRequest(
       "/api/user/balance",
       "GET",
@@ -409,7 +395,7 @@ class CheckoutManager {
           const serverBalance = response.balance;
           const localBalance = this.checkoutData.user.balance;
 
-          // Update if server balance is different
+          
           if (serverBalance !== localBalance) {
             this.checkoutData.user.balance = serverBalance;
             this.updateBalanceInfo();
@@ -434,25 +420,25 @@ class CheckoutManager {
     if (remainingBalance < 0) {
       if (balanceWarning) {
         balanceWarning.style.display = "flex";
-        // Update warning message with actual deficit
+        
         const deficit = Math.abs(remainingBalance);
         const warningText = balanceWarning.querySelector("p");
         if (warningText) {
           warningText.innerHTML = `⚠️ Saldo Anda tidak mencukupi. Kekurangan: Rp ${EcommerceUtils.numberFormat(deficit)}`;
         }
       }
-      // Disable button hanya karena balance tidak cukup
+      
       this.disableCheckoutButton();
     } else {
       if (balanceWarning) balanceWarning.style.display = "none";
-      // Enable button kembali, tapi tetap harus cek form validation
+      
       this.validateCheckoutForm();
     }
   }
 
-  // Form Validation - Following Cart Pattern
+  
   validateCheckoutForm() {
-    // Validasi balance cukup
+    
     let isBalanceSufficient = true;
 
     if (this.checkoutData) {
@@ -464,7 +450,7 @@ class CheckoutManager {
       }
     }
 
-    // Validasi form tidak kosong
+    
     const fullNameInput = document.getElementById("fullName");
     const addressInput = document.getElementById("address");
 
@@ -489,7 +475,7 @@ class CheckoutManager {
       fullNameInput.value.trim() !== "" &&
       addressInput.value.trim() !== "";
 
-    // Tombol checkout enabled jika balance cukup dan form terisi
+    
     const isCheckoutEnabled =
       isBalanceSufficient && isFormValid && !this.isLoading;
     this.updateCheckoutButton(isCheckoutEnabled);
@@ -506,17 +492,17 @@ class CheckoutManager {
     let isValid = true;
     let errorMessage = "";
 
-    // Required field validation
+    
     if (field.hasAttribute("required") && !value) {
       isValid = false;
       errorMessage = "Field ini wajib diisi";
     }
-    // Name validation
+    
     else if (field.name === "full_name" && value && value.length < 3) {
       isValid = false;
       errorMessage = "Nama minimal 3 karakter";
     }
-    // Address validation
+    
     else if (field.name === "shipping_address" && value && value.length < 10) {
       isValid = false;
       errorMessage = "Alamat minimal 10 karakter";
@@ -545,7 +531,7 @@ class CheckoutManager {
     }
   }
 
-  // Checkout Process
+  
   handleCheckout() {
     console.log("Checkout button clicked!");
 
@@ -587,11 +573,11 @@ class CheckoutManager {
           return;
         }
 
-        // Check for successful checkout
+        
         if (response && response.success === true) {
           this.showSuccessModal(response.order_ids);
         } else {
-          // Handle error response from API
+          
           const errorMessage =
             (response && response.message) || "Checkout gagal";
           EcommerceUtils.showNotification(errorMessage, "error");
@@ -644,7 +630,7 @@ class CheckoutManager {
     return formData;
   }
 
-  // State Management - Following Cart Pattern
+  
   showLoading() {
     this.hideAllStates();
     const loadingState = document.getElementById("loadingState");
@@ -672,12 +658,12 @@ class CheckoutManager {
     if (errorMessage) errorMessage.textContent = message;
     if (errorState) errorState.style.display = "flex";
 
-    // Also show notification for better visibility
+    
     EcommerceUtils.showNotification(message, "error", 5000);
   }
 
   showSuccess(message) {
-    // Show notification for success messages
+    
     EcommerceUtils.showNotification(message, "success", 3000);
   }
 
@@ -687,7 +673,7 @@ class CheckoutManager {
     if (emptyState) emptyState.style.display = "flex";
   }
 
-  // Modal Management - Following Cart Pattern
+  
   showModal(modalId) {
     console.log(`=== DEBUG: showModal(${modalId}) ===`);
     const modal = document.getElementById(modalId);
@@ -754,7 +740,7 @@ class CheckoutManager {
   showConfirmModal() {
     console.log("showConfirmModal() called");
 
-    // Check if modal exists in DOM before trying to show it
+    
     const modalExists = !!document.getElementById("confirmation-modal");
     console.log("Confirmation modal exists in DOM:", modalExists);
 
@@ -772,7 +758,7 @@ class CheckoutManager {
   populateConfirmationModal() {
     if (!this.checkoutData) return;
 
-    // Populate order details
+    
     const orderDetails = document.getElementById("confirmation-order-details");
     if (orderDetails) {
       let html = "";
@@ -804,7 +790,7 @@ class CheckoutManager {
       orderDetails.innerHTML = html;
     }
 
-    // Populate shipping address
+    
     const shippingAddress = document.getElementById(
       "confirmation-shipping-address",
     );
@@ -817,7 +803,7 @@ class CheckoutManager {
             `;
     }
 
-    // Populate payment details
+    
     const currentBalance = this.checkoutData.user.balance;
     const grandTotal = this.checkoutData.cart.grand_total;
     const remainingBalance = currentBalance - grandTotal;
@@ -841,10 +827,10 @@ class CheckoutManager {
     }
     this.showModal("success-modal");
 
-    // Direct redirect using PHP router (like cart to checkout)
+    
     setTimeout(() => {
       window.location.href = "/orders";
-    }, 1500); // Short delay to show success modal
+    }, 1500); 
   }
 
   generateSuccessSummary(orderIds) {
@@ -864,7 +850,7 @@ class CheckoutManager {
   }
 }
 
-// Global Functions (Legacy Support)
+
 window.closeConfirmModal = function () {
   if (window.checkoutManager) {
     window.checkoutManager.closeModal("confirmation-modal");
@@ -883,7 +869,7 @@ window.showTopupModal = function () {
   }
 };
 
-// Initialize Checkout Manager
+
 document.addEventListener("DOMContentLoaded", function () {
   window.checkoutManager = new CheckoutManager();
 });
