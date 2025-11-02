@@ -35,12 +35,13 @@ class ProductModel {
         }
     }
     
-    public function getAllByStore($store_id) {
+    public function getAllByStore($store_id, $filters = []) {
         $pdo = \Core\Database::getInstance();
         try {
             $sql = "SELECT 
                         p.*, 
-                        STRING_AGG(c.name, ', ') AS category_names
+                        STRING_AGG(c.name, ', ') AS category_names,
+                        STRING_AGG(CAST(c.category_id AS TEXT), ',') AS category_ids_list
                     FROM 
                         products p
                     LEFT JOIN 
@@ -48,13 +49,41 @@ class ProductModel {
                     LEFT JOIN
                         categories c ON ci.category_id = c.category_id
                     WHERE 
-                        p.store_id = ? AND (p.deleted_at IS NULL)
-                    GROUP BY 
-                        p.product_id
-                    ORDER BY 
-                        p.product_name ASC";
+                        p.store_id = ? AND (p.deleted_at IS NULL)";
+            
+            $params = [$store_id];
+            
+            // Filter search 
+            if (!empty($filters['search'])) {
+                $sql .= " AND LOWER(p.product_name) LIKE LOWER(?)";
+                $params[] = '%' . $filters['search'] . '%';
+            }
+            
+            $sql .= " GROUP BY p.product_id";
+            
+            // Filter kategori
+            if (!empty($filters['category_id'])) {
+                $sql .= " HAVING STRING_AGG(CAST(c.category_id AS TEXT), ',') LIKE ?";
+                $params[] = '%' . $filters['category_id'] . '%';
+            }
+            
+            // Sort
+            $allowed_sort = ['product_name', 'price', 'stock'];
+            $sort_by = 'product_name';
+            $sort_order = 'ASC';
+            
+            if (!empty($filters['sort_by']) && in_array($filters['sort_by'], $allowed_sort)) {
+                $sort_by = $filters['sort_by'];
+            }
+            
+            if (!empty($filters['sort_order']) && in_array(strtoupper($filters['sort_order']), ['ASC', 'DESC'])) {
+                $sort_order = strtoupper($filters['sort_order']);
+            }
+            
+            $sql .= " ORDER BY p.$sort_by $sort_order";
+            
             $stmt = $pdo->prepare($sql);
-            $stmt->execute([$store_id]);
+            $stmt->execute($params);
             return $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (\Exception $e) {
             throw $e;

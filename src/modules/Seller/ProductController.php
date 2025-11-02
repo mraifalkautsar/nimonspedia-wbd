@@ -39,9 +39,15 @@ class ProductController {
         try {
             $store_id = $this->checkSellerSession($pdo);
 
-            // Panggil model untuk mengambil semua produk
+            $filters = [
+                'search' => isset($_GET['search']) ? trim($_GET['search']) : null,
+                'category_id' => isset($_GET['category_id']) ? (int)$_GET['category_id'] : null,
+                'sort_by' => isset($_GET['sort_by']) ? $_GET['sort_by'] : 'product_name',
+                'sort_order' => isset($_GET['sort_order']) ? $_GET['sort_order'] : 'ASC'
+            ];
+
             $model = new ProductModel();
-            $products = $model->getAllByStore($store_id);
+            $products = $model->getAllByStore($store_id, $filters);
 
             // Kirim response sukses
             http_response_code(200);
