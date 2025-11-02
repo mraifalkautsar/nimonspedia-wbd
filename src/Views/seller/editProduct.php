@@ -45,7 +45,7 @@ $categories_query = $pdo->query("SELECT category_id, name FROM categories ORDER 
 $categories = $categories_query->fetchAll(PDO::FETCH_ASSOC);
 
 $name = htmlspecialchars($product['product_name'] ?? '', ENT_QUOTES, 'UTF-8');
-$description = htmlspecialchars($product['description'] ?? '', ENT_QUOTES, 'UTF-8');
+$description = $product['description'] ?? ''; 
 $price = htmlspecialchars($product['price'] ?? '', ENT_QUOTES, 'UTF-8');
 $stock = htmlspecialchars($product['stock'] ?? '', ENT_QUOTES, 'UTF-8');
 $selected_category = (int)($product['category_id'] ?? 0);
@@ -59,8 +59,15 @@ $current_image = $product['main_image_path'] ?? '';
     <title>Edit Produk - Seller Dashboard</title>
     
     <link rel="stylesheet" href="/assets/css/dashboard.css">
-    
     <link rel="stylesheet" href="/assets/css/forms.css">
+
+    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+    <style>
+        .ql-container {
+            height: 150px;
+            font-size: 1rem;
+        }
+    </style>
 </head>
 <body class="body"> 
 
@@ -117,13 +124,9 @@ $current_image = $product['main_image_path'] ?? '';
                         </div>
 
                         <div class="form-group">
-                            <label for="description">Deskripsi Produk</label>
-                            <textarea 
-                                id="description" 
-                                name="description" 
-                                class="form-control"
-                                placeholder="Jelaskan detail produk Anda..."
-                            ><?= $description ?></textarea>
+                            <label for="description-editor">Deskripsi Produk</label>
+                            <div id="description-editor"><?= $description ?></div>
+                            <input type="hidden" id="description" name="description">
                         </div>
 
                         <div class="form-group">
@@ -220,7 +223,12 @@ $current_image = $product['main_image_path'] ?? '';
         </div>
     </div>
 
+    <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
     <script>
+        var quill = new Quill('#description-editor', {
+            theme: 'snow'
+        });
+    
         const form = document.getElementById('editProductForm');
         const fileInput = document.getElementById('main_image');
         const fileLabel = document.getElementById('fileLabel');
@@ -230,6 +238,14 @@ $current_image = $product['main_image_path'] ?? '';
         const alertBox = document.getElementById('alert');
         const loading = document.getElementById('loading');
         const submitBtn = document.getElementById('submitBtn');
+
+        const descriptionInput = document.getElementById('description');
+        
+        descriptionInput.value = quill.root.innerHTML;
+
+        quill.on('text-change', function() {
+            descriptionInput.value = quill.root.innerHTML;
+        });
 
         fileInput.addEventListener('change', function(e) {
             const file = e.target.files[0];
@@ -258,6 +274,8 @@ $current_image = $product['main_image_path'] ?? '';
 
         form.addEventListener('submit', function(e) {
             e.preventDefault();
+            
+            descriptionInput.value = quill.root.innerHTML;
             
             if (!form.checkValidity()) {
                 showAlert('Mohon lengkapi semua field yang wajib diisi', 'error');
