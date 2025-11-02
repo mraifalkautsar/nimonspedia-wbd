@@ -69,10 +69,10 @@
                     <button type="button" id="topup-btn" class="component-button">Top-up Saldo</button>
                 </div>
                 <div class="checkout-buttons">
-                    <a href="/cart" class="component-button">← Kembali</a>
+                    <a href="/cart" class="btn btn-secondary">Kembali</a>
                     <form id="checkout-form" method="post" action="">
                         <input type="hidden" id="csrf-token" name="csrf_token" value="">
-                        <button type="submit" id="checkout-button" class="component-button primary" disabled>
+                        <button type="submit" id="checkout-button" class="btn btn-primary" disabled>
                             <span class="btn-text">Bayar Sekarang</span>
                             <div class="spinner"></div>
                         </button>

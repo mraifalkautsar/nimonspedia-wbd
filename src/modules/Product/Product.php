@@ -142,4 +142,23 @@ class Product
             "limit" => $limit,
         ];
     }
+
+    public static function findByStoreId(int $storeId): array
+    {
+        $pdo = Database::getInstance();
+        $stmt = $pdo->prepare(
+            "SELECT p.*, s.store_name FROM products p JOIN stores s ON p.store_id = s.store_id WHERE p.store_id = :store_id AND p.deleted_at IS NULL ORDER BY p.product_id DESC"
+        );
+        $stmt->execute([':store_id' => $storeId]);
+        $productsData = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $products = [];
+        foreach ($productsData as $data) {
+            $product = new self($data);
+            $product->store_name = $data['store_name'];
+            $products[] = $product;
+        }
+
+        return $products;
+    }
 }
