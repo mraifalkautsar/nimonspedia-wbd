@@ -1,41 +1,78 @@
-# How to Run
+# Nimonspedia Web Application
+# Tugas Besar Milestone 1 IF3110 2025/2026
 
-## Running the docker
-1. Install docker
-2. Install docker-compose
-3. ```docker-compose up --build```
+## Deskripsi Aplikasi Web
+Nimonspedia adalah aplikasi web e-commerce yang dibangun menggunakan arsitektur MVC (Model-View-Controller) dengan PHP. Aplikasi ini menyediakan fungsionalitas lengkap untuk pembeli dan penjual, termasuk manajemen produk, keranjang belanja, proses checkout, manajemen pesanan, profil pengguna, dan dashboard penjual. Basis data yang digunakan adalah PostgreSQL, dan seluruh aplikasi di-containerisasi menggunakan Docker dan Docker Compose untuk kemudahan deployment dan pengembangan.
 
-## Running the seeder manually
-1. Run the docker first
-2. ```docker exec nimonspedia-php php /var/www/html/src/scripts/seeder.php```
+**Fitur Utama:**
+-   **Autentikasi Pengguna:** Login, registrasi, dan logout.
+-   **Manajemen Profil:** Pembaruan profil pengguna dan perubahan kata sandi.
+-   **Manajemen Saldo:** Top-up saldo pengguna.
+-   **Produk:** Penemuan produk, tampilan detail produk, dan pencarian produk.
+-   **Keranjang Belanja:** Menambah, memperbarui kuantitas, dan menghapus item dari keranjang.
+-   **Checkout & Pesanan:** Proses checkout, validasi data checkout, melihat riwayat pesanan, konfirmasi penerimaan pesanan, pengembalian dana, dan unduh resi.
+-   **Fitur Penjual:**
+    -   Manajemen produk (tambah, edit, hapus).
+    -   Manajemen pesanan (lihat, setujui, tolak, set status pengiriman).
+    -   Dashboard penjual dengan data performa yang dapat diekspor.
+-   **Toko:** Tampilan detail toko.
 
-## Loading the database dump
-To load the database dump, follow these steps:
+## Architecture
+Aplikasi ini menggunakan asitektur MVC (Model-View-Controller) sederhana:
 
-1.  Ensure your Docker containers are running (`docker-compose up -d`).
-2.  Copy the `database_dump.sql` file into the `nimonspedia-db` container:
+-   **Model**: Interaksi dengan database dilakukan di sini.
+-   **View**: Template HTML berada di sini.
+-   **Controller**: Logika bisnis dan routing ditangani di sini. Controller memutuskan template HTML mana yang akan dimuat, melakukan autentikasi/validasi, dan memuat model.
+
+**Alur Permintaan Browser:**
+Browser -> Permintaan HTTP ke `public/index.php` (router) -> Controller (autentikasi/validasi/memuat model) -> Memilih antara merender View (HTML) atau mengarahkan ulang atau mengembalikan JSON -> Browser.
+
+## Requirements
+Untuk menjalankan aplikasi ini, diperlukan:
+-   **Docker**: Untuk mengelola container aplikasi.
+-   **Docker Compose**: Untuk mendefinisikan dan menjalankan aplikasi multi-container Docker.
+
+## Cara Instalasi
+1.  **Clone Repositori:**
     ```bash
-    docker cp sql/database_dump.sql nimonspedia-db:/tmp/database_dump.sql
+    git clone <URL_REPOSITORI>
+    cd milestone-1-tugas-besar-if-3110-web-based-development-k01-20
     ```
-3.  Clear the database first:
-    ```
-    docker exec nimonspedia-db psql -U nimons_user -d nimonspedia_db -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
-    ```
-4.  Execute the `psql` command inside the database container to restore the dump:
+
+2.  **Bangun dan Jalankan Container Docker:**
+    Perintah ini akan membangun image Docker dan menjalankan semua layanan yang didefinisikan dalam `docker-compose.yml` (Nginx, PHP-FPM, PostgreSQL).
     ```bash
-    docker exec nimonspedia-db psql -U nimons_user -d nimonspedia_db -f /tmp/database_dump.sql
+    docker-compose up --build -d
     ```
-    You will be prompted for the password, which is `nimons_password`.
+    Opsi `-d` akan menjalankan container di latar belakang.
 
-# Architecture
+3.  **Memuat Database Dump (Opsional):**
+    a.  Pastikan container Docker berjalan (`docker-compose up -d`).
+    b.  Salin file `database_dump.sql` ke dalam container `nimonspedia-db`:
+        ```bash
+        docker cp sql/database_dump.sql nimonspedia-db:/tmp/database_dump.sql
+        ```
+    c.  Bersihkan database terlebih dahulu (opsional, jika ingin memulai dari awal):
+        ```bash
+        docker exec nimonspedia-db psql -U nimons_user -d nimonspedia_db -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
+        ```
+    d.  Jalankan perintah `psql` di dalam container database untuk mengembalikan dump:
+        ```bash
+        docker exec nimonspedia-db psql -U nimons_user -d nimonspedia_db -f /tmp/database_dump.sql
+        ```
+        Jika diminta kata sandi, isi `nimons_password`.
 
-Here, we use MVC architecture, simply put
+4.  **Menjalankan Seeder Secara Manual (Opsional):**
+    Jika database perlu diisi dengan data awal menggunakan seeder:
+    a.  Pastikan container Docker berjalan.
+    b.  Jalankan perintah berikut:
+        ```bash
+        docker exec nimonspedia-php php /var/www/html/src/scripts/seeder.php
+        ```
 
-**Model**: Interaction to DB is done here.
+## Cara Menjalankan Server
+Setelah langkah instalasi (terutama langkah 2) selesai, server web akan otomatis berjalan. Aplikasi dapat diakses melalui browser di:
 
-**View**: HTML templates are here.
-
-**Controller**: Logic is here. Routes are also directed here, that means the controller decides which HTML template to load. 
-
-The flow on browser request is like this:
-Browser -> HTTP request to public/index.php (router) → Controller (authentication/validate/load models) → Choose between render View (HTML) or redirect or return JSON → Browser.
+```
+http://localhost:8000
+```
