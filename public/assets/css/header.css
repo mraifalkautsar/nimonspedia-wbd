@@ -864,6 +864,16 @@ input:checked + .slider:before {
 
 .mobile-navigation--active {
     display: block;
+    animation: mobileNavFadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes mobileNavFadeIn {
+    0% {
+        opacity: 0;
+    }
+    100% {
+        opacity: 1;
+    }
 }
 
 
