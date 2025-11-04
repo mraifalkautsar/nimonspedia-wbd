@@ -121,6 +121,7 @@ $router->post("/checkout/validate", [
 
 // user balance 
 $router->get("/api/user/balance", ["modules\\Order\\OrderController", "getUserBalance"]);
+$router->post("/api/balance/hold", ["modules\\Order\\OrderController", "holdBalance"]);
 
 // order
 $router->get("/orders", ["modules\\Order\\OrderController", "showOrdersPage"]);
