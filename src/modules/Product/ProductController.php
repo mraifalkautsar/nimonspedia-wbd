@@ -49,11 +49,14 @@ class ProductController
 
         $keyword = $_GET['keyword'] ?? null;
         $categoryIds = [];
+        
+        // Handle both array and single category formats
         if (isset($_GET['categories']) && is_array($_GET['categories'])) {
-            $categoryIds = $_GET['categories'];
+            $categoryIds = array_map('intval', $_GET['categories']);
         } elseif (isset($_GET['category_id'])) {
             $categoryIds = [(int)$_GET['category_id']];
         }
+        
         $minPrice = isset($_GET['min_price']) && $_GET['min_price'] !== '' ? (int)$_GET['min_price'] : null;
         $maxPrice = isset($_GET['max_price']) && $_GET['max_price'] !== '' ? (int)$_GET['max_price'] : null;
         $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;

@@ -78,6 +78,11 @@ if (!$isSearchOrFilter):
   const limit = <?php echo $limit; ?>;
   let isLoading = false;
   let currentKeyword = <?php echo json_encode($keyword ?? null); ?>;
+  
+  let currentCategories = <?php echo json_encode($selectedCategories ?? []); ?>;
+  let currentMinPrice = <?php echo json_encode($minPrice ?? null); ?>;
+  let currentMaxPrice = <?php echo json_encode($maxPrice ?? null); ?>;
+  let currentAdvancedSearch = <?php echo json_encode($advancedSearch ?? false); ?>;
 
   // --- DOM ELEMENTS ---
   const productGrid = document.getElementById('product-grid');
@@ -88,9 +93,8 @@ if (!$isSearchOrFilter):
     let timeoutId;
     return function(...args) {
       clearTimeout(timeoutId);
-      timeoutId = setTimeout(() => {
-        func.apply(this, args);
-      }, delay);
+      timeoutId = setTimeout(() => 
+      func.apply(this, args), delay);
     };
   }
 
@@ -141,7 +145,10 @@ if (!$isSearchOrFilter):
     if (product.stock <= 0) {
       const overlay = document.createElement('div');
       overlay.className = 'overlay';
-      overlay.innerHTML = '<div class="sold-out-label">Stok Habis</div>';
+      const label = document.createElement('div');
+      label.className = 'sold-out-label';
+      label.textContent = 'Stok Habis';
+      overlay.appendChild(label);
       card.appendChild(overlay);
     }
 
@@ -149,7 +156,6 @@ if (!$isSearchOrFilter):
     
     // For animation
     setTimeout(() => {
-        card.classList.remove('product-card--hidden');
         card.classList.add('product-card--visible');
     }, 10);
 
@@ -158,23 +164,23 @@ if (!$isSearchOrFilter):
 
   function getSkeletonHTML() {
     return `
-        <div class="product-card product-card--loading">
-            <div class="product-card__image-skeleton"></div>
-            <div class="product-card__info-skeleton">
-                <div class="skeleton-bar green"></div>
-                <div class="skeleton-bar red"></div>
-                <div class="skeleton-bar gray"></div>
-            </div>
+      <div class="product-card product-card--loading">
+        <div class="product-card__image-skeleton"></div>
+        <div class="product-card__info-skeleton">
+          <div class="skeleton-line skeleton-line-title"></div>
+          <div class="skeleton-line skeleton-line-price"></div>
+          <div class="skeleton-line skeleton-line-store"></div>
         </div>
+      </div>
     `;
   }
 
   function showLoadingSkeletons(count = limit) {
     const fragment = document.createDocumentFragment();
     for (let i = 0; i < count; i++) {
-      const wrapper = document.createElement('div');
-      wrapper.innerHTML = getSkeletonHTML();
-      fragment.appendChild(wrapper.firstElementChild);
+      const div = document.createElement('div');
+      div.innerHTML = getSkeletonHTML();
+      fragment.appendChild(div.firstElementChild);
     }
     productGrid.appendChild(fragment);
   }
@@ -187,178 +193,194 @@ if (!$isSearchOrFilter):
   // --- DATA FETCHING FUNCTIONS ---
   function fetchProducts() {
     if (isLoading || (productGrid.children.length >= totalProducts && totalProducts > 0)) {
-        return;
+      return;
     }
+    
     isLoading = true;
     currentPage++;
     showLoadingSkeletons();
 
-    let url = `/api/products?page=${currentPage}&limit=${limit}`;
+    // Build URL with current filter state
+    const params = new URLSearchParams();
+    params.append('page', currentPage);
+    params.append('limit', limit);
+    
     if (currentKeyword) {
-        url += `&keyword=${encodeURIComponent(currentKeyword)}`;
+      params.append('keyword', currentKeyword);
     }
+    
+    if (currentCategories && currentCategories.length > 0) {
+      currentCategories.forEach(cat => params.append('categories[]', cat));
+    }
+    
+    if (currentMinPrice !== null) {
+      params.append('min_price', currentMinPrice);
+    }
+    
+    if (currentMaxPrice !== null) {
+      params.append('max_price', currentMaxPrice);
+    }
+    
+    if (currentAdvancedSearch) {
+      params.append('advanced_search', '1');
+    }
+
+    const url = `/api/products?${params.toString()}`;
 
     const xhr = new XMLHttpRequest();
     xhr.open('GET', url, true);
     xhr.onload = function() {
-        setTimeout(() => {
-            removeLoadingSkeletons();
-            if (xhr.status >= 200 && xhr.status < 300) {
-                const data = JSON.parse(xhr.responseText);
-                if (data.data.length > 0) {
-                    data.data.forEach(product => {
-                        const productCardLink = createProductCard(product);
-                        productGrid.appendChild(productCardLink);
-                    });
-                }
-            } else {
-                console.error('Error fetching more products:', xhr.statusText);
-            }
-            isLoading = false;
-        }, 500);
+      removeLoadingSkeletons();
+      isLoading = false;
+      
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          const response = JSON.parse(xhr.responseText);
+          if (response && response.data) {
+            totalProducts = response.total || totalProducts;
+            
+            const fragment = document.createDocumentFragment();
+            response.data.forEach(product => {
+              fragment.appendChild(createProductCard(product));
+            });
+            productGrid.appendChild(fragment);
+          }
+        } catch (e) {
+          console.error('Error parsing response:', e);
+        }
+      } else {
+        console.error('Error loading products:', xhr.status);
+      }
     };
     xhr.onerror = function() {
-        removeLoadingSkeletons();
-        isLoading = false;
-        console.error('Network error occurred while fetching products.');
+      removeLoadingSkeletons();
+      isLoading = false;
+      console.error('Network error loading products');
     };
     xhr.send();
   }
 
   function performSearch(keyword) {
+    // Hide carousel when searching
     const carousel = document.getElementById('home-carousel');
     if (carousel) {
-        carousel.style.display = 'none';
+      carousel.style.display = keyword ? 'none' : 'block';
     }
 
     currentKeyword = keyword;
-    isLoading = true;
-    currentPage = 1;
+    resetAndReload();
+  }
+
+  function resetAndReload() {
+    // Reset pagination state
+    currentPage = 0;
+    totalProducts = 0;
+    
+    // Clear current products
     productGrid.innerHTML = '';
-    showLoadingSkeletons(limit);
+    
+    // Load first page with new filters
+    fetchProducts();
+  }
 
-    const newUrl = new URL(window.location);
-    if (keyword) {
-        newUrl.searchParams.set('keyword', keyword);
-    } else {
-        newUrl.searchParams.delete('keyword');
-    }
-    window.history.pushState({ path: newUrl.href }, '', newUrl.href);
-
-    let apiUrl = `/api/products?page=1&limit=${limit}`;
-    if (keyword) {
-        apiUrl += `&keyword=${encodeURIComponent(keyword)}`;
-    }
-
-    const xhr = new XMLHttpRequest();
-    xhr.open('GET', apiUrl, true);
-    xhr.onload = function() {
-        removeLoadingSkeletons();
-        if (xhr.status >= 200 && xhr.status < 300) {
-            const data = JSON.parse(xhr.responseText);
-            totalProducts = data.total;
-            if (data.data.length > 0) {
-                data.data.forEach(product => {
-                    productGrid.appendChild(createProductCard(product));
-                });
-            } else {
-                productGrid.innerHTML = `
-                    <div class="catalog-no-results">
-                        <h2>Tidak ada produk yang ditemukan</h2>
-                        <p>Coba gunakan kata kunci lain atau hapus filter.</p>
-                    </div>
-                `;
-            }
-        } else {
-            console.error('Error fetching search results:', xhr.statusText);
-            productGrid.innerHTML = '<div class="catalog-no-results">An error occurred.</div>';
-        }
-        isLoading = false;
-    };
-    xhr.onerror = function() {
-        removeLoadingSkeletons();
-        isLoading = false;
-        console.error('Network error on search.');
-        productGrid.innerHTML = '<div class="catalog-no-results">An error occurred.</div>';
-    };
-    xhr.send();
+  // Add filter change handler
+  function handleFilterChange(filters) {
+    currentCategories = filters.categories || [];
+    currentMinPrice = filters.min_price || null;
+    currentMaxPrice = filters.max_price || null;
+    currentAdvancedSearch = filters.advanced_search || false;
+    
+    resetAndReload();
   }
 
   // --- EVENT LISTENERS & INITIALIZATION ---
   const debouncedSearch = debounce(performSearch, 500);
 
   if (searchInput) {
-    searchInput.addEventListener('input', (e) => {
-        debouncedSearch(e.target.value);
+    searchInput.addEventListener('input', function(e) {
+      debouncedSearch(e.target.value);
     });
   }
   
   const searchForm = searchInput ? searchInput.closest('form') : null;
   if (searchForm) {
-      searchForm.addEventListener('submit', e => e.preventDefault());
+    searchForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+      performSearch(searchInput.value);
+    });
   }
+
+  // Listen for filter modal submissions
+  document.addEventListener('filterApplied', function(e) {
+    handleFilterChange(e.detail);
+  });
 
   let scrollTimeout = null;
   window.addEventListener('scroll', function() {
-    if (scrollTimeout) clearTimeout(scrollTimeout);
-
-    scrollTimeout = setTimeout(function() {
-      const nearBottom = window.innerHeight + window.scrollY >= document.body.offsetHeight - 400;
-      if (nearBottom && !isLoading) {
+    if (scrollTimeout) {
+      clearTimeout(scrollTimeout);
+    }
+    scrollTimeout = setTimeout(() => {
+      if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 1000) {
         fetchProducts();
       }
     }, 150);
   });
 
+  // Carousel functionality
   (function() {
-    var slides = document.querySelectorAll('.carousel-slide');
-    if (slides.length === 0) return;
-    var dots = document.querySelectorAll('.dot');
-    var current = 0;
-    var autoSlideInterval = 4000;
-    var timer;
+    const carousel = document.getElementById('home-carousel');
+    if (!carousel) return;
+
+    const slides = carousel.querySelectorAll('.carousel-slide');
+    const dots = carousel.querySelectorAll('.dot');
+    const prevBtn = carousel.querySelector('.prev');
+    const nextBtn = carousel.querySelector('.next');
+    
+    let currentSlide = 0;
+    let intervalId;
 
     function showSlide(index) {
-      slides.forEach(function(slide, i) {
+      slides.forEach((slide, i) => {
         slide.classList.toggle('active', i === index);
-        dots[i].classList.toggle('active', i === index);
       });
-      current = index;
+      dots.forEach((dot, i) => {
+        dot.classList.toggle('active', i === index);
+      });
+      currentSlide = index;
     }
 
     function nextSlide() {
-      showSlide((current + 1) % slides.length);
+      showSlide((currentSlide + 1) % slides.length);
     }
 
     function prevSlide() {
-      showSlide((current - 1 + slides.length) % slides.length);
+      showSlide((currentSlide - 1 + slides.length) % slides.length);
     }
 
-    document.querySelector('.next').addEventListener('click', function() {
-      nextSlide();
-      resetTimer();
-    });
+    function startTimer() {
+      intervalId = setInterval(nextSlide, 5000);
+    }
 
-    document.querySelector('.prev').addEventListener('click', function() {
-      prevSlide();
-      resetTimer();
-    });
+    function stopTimer() {
+      if (intervalId) {
+        clearInterval(intervalId);
+      }
+    }
 
-    dots.forEach(function(dot, i) {
-      dot.addEventListener('click', function() {
-        showSlide(i);
-        resetTimer();
+    if (nextBtn) nextBtn.addEventListener('click', () => { stopTimer(); nextSlide(); startTimer(); });
+    if (prevBtn) prevBtn.addEventListener('click', () => { stopTimer(); prevSlide(); startTimer(); });
+
+    dots.forEach((dot, index) => {
+      dot.addEventListener('click', () => {
+        stopTimer();
+        showSlide(index);
+        startTimer();
       });
     });
 
-    function startTimer() {
-      timer = setInterval(nextSlide, autoSlideInterval);
-    }
-
-    function resetTimer() {
-      clearInterval(timer);
-      startTimer();
-    }
+    carousel.addEventListener('mouseenter', stopTimer);
+    carousel.addEventListener('mouseleave', startTimer);
 
     startTimer();
   })();
