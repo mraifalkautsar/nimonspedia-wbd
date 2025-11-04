@@ -154,4 +154,11 @@
     --color-cart-bg: var(--bg-primary);
     --color-cart-border: var(--border-light);
     --color-cart-header-bg: linear-gradient(135deg, var(--bg-secondary), var(--bg-subtle));
+
+    
+    --mobile-nav-width: 320px;
+    --mobile-nav-backdrop-opacity: 0.5;
+    --mobile-nav-transition: cubic-bezier(0.4, 0, 0.2, 1);
+    --mobile-nav-touch-target: 44px;
+    --mobile-nav-animation-duration: 0.3s;
 }
