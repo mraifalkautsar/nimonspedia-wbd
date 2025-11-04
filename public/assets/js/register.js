@@ -32,6 +32,16 @@ if (registerForm){
     e.preventDefault();
     clearFormErrors();
 
+    const logoInput = document.getElementById('logo');
+    if (logoInput && logoInput.files.length > 0) {
+      const file = logoInput.files[0];
+      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+      if (!allowedTypes.includes(file.type)) {
+        displayFormErrors({ logo: ['Format gambar tidak valid. Hanya JPEG, PNG, dan WebP yang diizinkan.'] });
+        return;
+      }
+    }
+
     const submit = document.getElementById('registerSubmit');
     const loading = document.getElementById('registerLoading');
     submit.disabled = true;

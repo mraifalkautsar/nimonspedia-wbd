@@ -195,7 +195,7 @@ class UserService
         } catch (Exception $e) {
             $this->pdo->rollBack();
             error_log('registerSeller error: ' . $e->getMessage());
-            return ['success' => false, 'errors' => ['form' => ['Terjadi kesalahan pada server. Silakan coba lagi nanti.']]];
+            return ['success' => false, 'errors' => ['logo' => [$e->getMessage()]]];
         }
     }
 
