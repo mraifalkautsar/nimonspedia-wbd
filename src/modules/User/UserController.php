@@ -160,6 +160,7 @@ class UserController
             'email'   => $user->email,
             'role'    => $user->role,
             'name'    => $user->name ?? '',
+            'address' => $user->address ?? null,
         ];
         
         $role = strtoupper($user->role ?? 'BUYER');
@@ -245,6 +246,7 @@ class UserController
             'email'   => $user->email,
             'role'    => $user->role,
             'name'    => $user->name ?? '',
+            'address' => $user->address ?? null,
         ];
 
         $redirect = strtoupper($user->role) === 'SELLER' ? '/seller/dashboard' : '/products';
@@ -289,6 +291,7 @@ class UserController
         if ($updated) {
             // update session copy
             $_SESSION['user']['name'] = $name;
+            $_SESSION['user']['address'] = $address;
             $_SESSION['profile_flash'] = ['success' => true, 'message' => 'Profil berhasil diperbarui.'];
         } else {
             $_SESSION['profile_flash'] = ['success' => false, 'message' => 'Terjadi kesalahan saat menyimpan. Coba lagi nanti.'];
