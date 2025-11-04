@@ -1,4 +1,4 @@
-# Nimonspedia Web Application
+<img width="626" height="972" alt="Screenshot 2025-11-04 235403" src="https://github.com/user-attachments/assets/71a7e401-5c9a-4232-ae35-ad24777870d9" /># Nimonspedia Web Application
 # Tugas Besar Milestone 1 IF3110 2025/2026
 
 ## Deskripsi Aplikasi Web
@@ -87,7 +87,6 @@ http://localhost:8000
 
 <img width="1911" height="1080" alt="image" src="https://github.com/user-attachments/assets/027407b4-bdd8-443e-8d68-583ac614839f" />
 <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/3549ba5c-7e26-42a3-ab70-9f6c5b914f3c" />
-<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/ffb6223b-0426-4697-a16c-e6a28741b8fc" />
 <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/4cf6a083-31bc-46e4-abb0-2e89b1c7dac9" />
 <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/d021c514-b177-429d-8347-64e444d9b688" />
 <img width="1919" height="971" alt="Screenshot 2025-11-04 234802" src="https://github.com/user-attachments/assets/832832ed-b8ac-4053-ac21-47fd1e1a9261" />
@@ -97,7 +96,6 @@ http://localhost:8000
 <img width="1919" height="967" alt="image" src="https://github.com/user-attachments/assets/7b567d8e-fe9a-4555-afb5-8439f0c6dde9" />
 <img width="1919" height="970" alt="image" src="https://github.com/user-attachments/assets/4d06eb6c-2108-4f00-b6bd-71b2aa2e20ed" />
 <img width="1917" height="962" alt="image" src="https://github.com/user-attachments/assets/75bd02b4-5f07-4f9b-8092-e04f4f63e2f1" />
-<img width="1917" height="962" alt="image" src="https://github.com/user-attachments/assets/24adaa01-f701-4f67-bc29-d437940416eb" />
 <img width="1919" height="971" alt="image" src="https://github.com/user-attachments/assets/2cb9ad9a-c26e-4600-b738-d628041ea2fb" />
 <img width="1919" height="971" alt="image" src="https://github.com/user-attachments/assets/af653d05-0b9e-48c8-9dd7-b0d4b360070a" />
 <img width="626" height="970" alt="Screenshot 2025-11-04 235331" src="https://github.com/user-attachments/assets/18dd4ec4-7ae6-4bc2-805b-7ce3dd117734" />
@@ -121,7 +119,7 @@ http://localhost:8000
 
 | Fitur | Server-side | Client-side |
 | :--- | :--- | :--- |
-| Autentikasi, session management, data export, data seeding, filter, advanced search | 13523011 | 13523011 |
+| Autentikasi, session management, hashing password, data seeding, filter, advanced search | 13523011 | 13523011 |
 | Product discovery, server-side pagination, logic detail produk/toko, UI/UX, lazy loading | 13523019 | 13523019 |
 | Cart persistence, logic balance management, logic checkout, header, global variable css, arsitecture | 13523057 | 13523057 |
 | Logic CRUD produk seller, logic order management, logic order history buyer | 13523047 | 13523047 |
