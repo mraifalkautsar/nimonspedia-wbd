@@ -13,6 +13,27 @@
 
 <body>
 
+<?php
+    $itemsPerPage = isset($_GET['limit']) ? (int)$_GET['limit'] : 5;
+    if (!in_array($itemsPerPage, [5, 10, 15, 20])) {
+        $itemsPerPage = 10;
+    }
+    $currentPage = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+
+    $totalProducts = $totalProducts ?? 0;
+    $totalPages = ($totalProducts > 0) ? ceil($totalProducts / $itemsPerPage) : 1;
+    $currentPage = max(1, min($currentPage, $totalPages));
+
+    $queryParams = $_GET;
+    $queryParams['limit'] = $itemsPerPage;
+
+    $queryParams['page'] = $currentPage - 1;
+    $prevPageLink = '?' . http_build_query($queryParams);
+
+    $queryParams['page'] = $currentPage + 1;
+    $nextPageLink = '?' . http_build_query($queryParams);
+?>
+
 <main class="store-detail-container">
     <?php if (isset($store) && is_object($store)) : ?>
         <div class="store-header">
@@ -48,6 +69,35 @@
                     </a>
                 <?php endforeach; ?>
             </main>
+
+            <div class="pagination-controls">
+                <div class="items-per-page">
+                    <span>Items per page:</span>
+                    <div class="items-per-page-buttons">
+                        <?php
+                        $limits = [5, 10, 15, 20];
+                        foreach ($limits as $limitOption) {
+                            $tempQueryParams = $_GET; 
+                            $tempQueryParams['limit'] = $limitOption;
+                            $tempQueryParams['page'] = 1;
+                            $limitLink = '?' . http_build_query($tempQueryParams);
+                            $activeClass = ($itemsPerPage == $limitOption) ? 'active' : '';
+                            echo "<a href=\"{$limitLink}\" class=\"{$activeClass}\">{$limitOption}</a>";
+                        }
+                        ?>
+                    </div>
+                </div>
+                <div class="pagination-buttons">
+                    <a href="<?php echo $prevPageLink; ?>" class="<?php echo ($currentPage <= 1) ? 'disabled' : ''; ?>">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-left-icon lucide-chevron-left"><path d="m15 18-6-6 6-6"/></svg>
+                    </a>
+                    <span>Halaman <?php echo $currentPage; ?> dari <?php echo $totalPages; ?></span>
+                    <a href="<?php echo $nextPageLink; ?>" class="<?php echo ($currentPage >= $totalPages) ? 'disabled' : ''; ?>">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right-icon lucide-chevron-right"><path d="m9 18 6-6-6-6"/></svg>
+                    </a>
+                </div>
+            </div>
+
         <?php else : ?>
             <div class="catalog-no-results">
                 <p>Toko ini belum memiliki produk untuk dijual.</p>

@@ -18,12 +18,17 @@ class StoreController extends Controller
             return;
         }
 
-        // Fetch products for this store
-        $products = Product::findByStoreId($storeId);
+        $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+        $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 8; // Default limit
+
+        $productsData = Product::findByStoreId($storeId, $page, $limit);
 
         $this->view('buyer/store-detail', [
             'store' => $store,
-            'products' => $products
+            'products' => $productsData['data'],
+            'totalProducts' => $productsData['total'],
+            'currentPage' => $productsData['page'],
+            'limit' => $productsData['limit'],
         ]);
     }
 }
