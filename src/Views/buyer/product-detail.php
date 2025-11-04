@@ -34,8 +34,29 @@
       Rp<?php echo number_format($product->price ?? 0, 0, ",", "."); ?>
     </div>
 
-    <div class="product-stock">
-      Kategori: <?php echo htmlspecialchars($product->category_name ?? "Tidak ada kategori"); ?>
+    <div class="product-category">
+      Kategori: 
+      <?php if (!empty($product->category_name) && $product->category_name !== "Tidak ada kategori"): ?>
+        <?php
+        $categoryId = null;
+        if (!empty($product->category_name)) {
+          $pdo = \Core\Database::getInstance();
+          $stmt = $pdo->prepare("SELECT category_id FROM categories WHERE name = ?");
+          $stmt->execute([$product->category_name]);
+          $category = $stmt->fetch();
+          if ($category) {
+              $categoryId = $category['category_id'];
+          }
+        }
+        ?>
+        <a href="/search?categories[]=<?php echo htmlspecialchars($categoryId ?? ''); ?>" 
+           class="category-link"
+           title="Lihat produk lain dalam kategori <?php echo htmlspecialchars($product->category_name); ?>">
+          <?php echo htmlspecialchars($product->category_name); ?>
+        </a>
+      <?php else: ?>
+        <span class="category-text">Tidak ada kategori</span>
+      <?php endif; ?>
     </div>
 
     <div class="product-description">

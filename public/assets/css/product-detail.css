@@ -391,3 +391,34 @@
         flex-direction: column;
     }
 }
+
+.product-category {
+    color: #666;
+    font-size: 14px;
+    margin-bottom: 8px;
+    padding: 4px 0;
+}
+
+.category-link {
+    color: var(--selected);
+    text-decoration: none;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 4px;
+    transition: all 0.2s ease;
+    display: inline-block;
+}
+
+.category-link:hover {
+    color: var(--selected-dark);
+    text-decoration: none;
+}
+
+.category-link:visited {
+    color: var(--selected);
+}
+
+.category-text {
+    color: #9ca3af;
+    font-style: italic;
+}
