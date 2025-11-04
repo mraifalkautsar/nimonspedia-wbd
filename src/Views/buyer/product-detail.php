@@ -73,7 +73,6 @@
     <?php endif; ?>
   </div>
 
-  <!-- Kolom 3: Form Add to Cart -->
   <div class="quantity-card<?php if (($product->stock ?? 0) <= 0) {
       echo " disabled";
   } ?>">
@@ -168,21 +167,44 @@
 
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/api/cart/add', true);
+    xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+    
     xhr.onload = function() {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        const response = JSON.parse(xhr.responseText);
+      try {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          const response = JSON.parse(xhr.responseText);
 
-        if (response.success) {
-          showNotification('Produk berhasil ditambahkan ke keranjang!', 'success');
+          if (response.success) {
+            if (typeof showFlashPopup === 'function') {
+              showFlashPopup('Produk berhasil ditambahkan ke keranjang!', 'success');
+            }
 
-          document.getElementById('quantity-input').value = 1;
-          document.getElementById('quantity-value').textContent = 1;
-          document.getElementById('subtotal').textContent = 'Rp' + price.toLocaleString('id-ID');
+            if (typeof updateCartBadge === 'function' && response.cart_count) {
+              updateCartBadge(response.cart_count);
+            }
+
+            document.getElementById('quantity-input').value = 1;
+            document.getElementById('quantity-value').textContent = 1;
+            
+            const subtotalElement = document.getElementById('subtotal');
+            if (subtotalElement) {
+              subtotalElement.textContent = 'Rp' + price.toLocaleString('id-ID');
+            }
+          } else {
+            if (typeof showFlashPopup === 'function') {
+              showFlashPopup(response.message || 'Gagal menambahkan produk ke keranjang', 'error');
+            }
+          }
         } else {
-          showNotification(response.message || 'Gagal menambahkan produk ke keranjang', 'error');
+          if (typeof showFlashPopup === 'function') {
+            showFlashPopup('Terjadi kesalahan. Silakan coba lagi.', 'error');
+          }
         }
-      } else {
-        showNotification('Terjadi kesalahan. Silakan coba lagi.', 'error');
+      } catch (error) {
+        console.error('Error parsing response:', error);
+        if (typeof showFlashPopup === 'function') {
+          showFlashPopup('Terjadi kesalahan. Silakan coba lagi.', 'error');
+        }
       }
 
       cartButton.innerHTML = originalText;
@@ -190,7 +212,9 @@
     };
 
     xhr.onerror = function() {
-      showNotification('Terjadi kesalahan jaringan. Silakan coba lagi.', 'error');
+      if (typeof showFlashPopup === 'function') {
+        showFlashPopup('Terjadi kesalahan jaringan. Silakan coba lagi.', 'error');
+      }
       cartButton.innerHTML = originalText;
       cartButton.disabled = false;
     };
@@ -198,52 +222,66 @@
     xhr.send(formData);
   }
 
-  function showNotification(message, type = 'success') {
-    const notification = document.createElement('div');
-    notification.className = `notification notification-${type}`;
-    notification.textContent = message;
-    notification.style.cssText = `
-      position: fixed;
-      top: 20px;
-      right: 20px;
-      padding: 12px 20px;
-      background: ${type === 'success' ? '#22c55e' : '#ef4444'};
-      color: white;
-      border-radius: 8px;
-      z-index: 1000;
-      font-size: 14px;
-      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-      animation: slideIn 0.3s ease-out;
-    `;
-
-    document.body.appendChild(notification);
-
-    setTimeout(() => {
-      notification.style.animation = 'slideOut 0.3s ease-out';
-      setTimeout(() => {
-        document.body.removeChild(notification);
-      }, 300);
-    }, 3000);
-  }
-
   function showLoginPopup() {
     const popup = document.createElement('div');
     popup.className = 'login-popup-overlay';
+    popup.style.cssText = `
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    `;
+    
     popup.innerHTML = `
-      <div class="login-popup">
-        <h2>Masuk Diperlukan</h2>
-        <h1>Anda harus masuk untuk melanjutkan.</h1>
-        <div class="popup-buttons">
-          <button class="btn-close-popup">Tutup</button>
-          <a href="/login" class="btn-login-popup">Masuk</a>
+      <div class="login-popup" style="
+        background: white;
+        padding: 32px;
+        border-radius: 12px;
+        text-align: center;
+        max-width: 400px;
+        width: 90%;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      ">
+        <h2 style="margin: 0 0 8px 0; color: #dc2626;">Masuk Diperlukan</h2>
+        <p style="margin: 0 0 24px 0; color: #6b7280;">Anda harus masuk untuk melanjutkan.</p>
+        <div class="popup-buttons" style="display: flex; gap: 12px; justify-content: center;">
+          <button class="btn-close-popup" style="
+            padding: 8px 16px;
+            background: #f3f4f6;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            cursor: pointer;
+            color: #374151;
+          ">Tutup</button>
+          <a href="/login" class="btn-login-popup" style="
+            padding: 8px 16px;
+            background: var(--selected, #059669);
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            border: none;
+          ">Masuk</a>
         </div>
       </div>
     `;
+    
     document.body.appendChild(popup);
 
     const closeButton = popup.querySelector('.btn-close-popup');
     closeButton.addEventListener('click', function() {
       document.body.removeChild(popup);
+    });
+
+    popup.addEventListener('click', function(e) {
+      if (e.target === popup) {
+        document.body.removeChild(popup);
+      }
     });
   }
 
@@ -263,16 +301,16 @@
       subtotal.textContent = "Rp" + (qty * price).toLocaleString("id-ID");
     }
 
-    increase.addEventListener("click", () => {
-      let qty = parseInt(quantityInput.value);
+    increase.addEventListener("click", function() {
+      var qty = parseInt(quantityInput.value);
       if (qty < stock) {
         qty++;
         updateQuantity(qty);
       }
     });
 
-    decrease.addEventListener("click", () => {
-      let qty = parseInt(quantityInput.value);
+    decrease.addEventListener("click", function() {
+      var qty = parseInt(quantityInput.value);
       if (qty > 1) {
         qty--;
         updateQuantity(qty);
