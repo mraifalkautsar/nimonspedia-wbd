@@ -1,7 +1,7 @@
 <?php require_once __DIR__ . "/../layouts/_header.php"; ?>
+<?php require_once __DIR__ . "/../components/loading.php"; ?>
 
 <?php if (!empty($success)): ?><div class="success"><?= htmlspecialchars($success) ?></div><?php endif; ?>
-
 <div class="auth-page">
   <div class="auth-container">
     <div class="logo-section">
@@ -17,7 +17,6 @@
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
 
         <?php
-        // General form errors
         $formErrors = $errors['form'] ?? [];
         require __DIR__ . '/../components/form_error.php';
         ?>
@@ -39,7 +38,6 @@
 
         <a href="#" class="forgot-password">Lupa Password?</a>
         <button type="submit" class="btn btn-primary" id="loginSubmit">Masuk</button>
-        <span id="loginLoading" style="display:none;margin-left:8px;">Loading…</span>
       </form>
 
       <div class="decorative-left"></div>
@@ -51,18 +49,20 @@
 <?php require_once __DIR__ . "/../layouts/_footer.php"; ?>
 
 <script>
-const api = new XHttp();
-
 const loginForm = document.getElementById('loginForm');
 if (loginForm){
   loginForm.addEventListener('submit', function(e){
     e.preventDefault();
-    clearFormErrors();
+    if (typeof clearFormErrors === 'function') {
+        clearFormErrors();
+    }
 
     const submit = document.getElementById('loginSubmit');
-    const loading = document.getElementById('loginLoading');
-    submit.disabled = true;
-    loading.style.display = 'inline';
+    if (submit) {
+        submit.disabled = true;
+    }
+    
+    showLoadingSpinner();
 
     api.postForm('/login', loginForm, { timeout: 15000 })
       .then(resp => {
@@ -70,7 +70,6 @@ if (loginForm){
           window.location.href = resp.data.redirect;
           return;
         }
-        // Fallback for unexpected success responses
         window.location.href = '/products';
       })
       .catch(err => {
@@ -81,8 +80,10 @@ if (loginForm){
         }
       })
       .finally(() => {
-        submit.disabled = false;
-        loading.style.display = 'none';
+        if (submit) {
+            submit.disabled = false;
+        }
+        hideLoadingSpinner();
       });
   });
 }
