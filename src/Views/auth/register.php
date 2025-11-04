@@ -1,4 +1,5 @@
 <?php require_once __DIR__ . "/../layouts/_header.php"; ?>
+<?php require_once __DIR__ . "/../components/loading.php"; ?>
 <link rel="stylesheet" href="/assets/css/forms.css">
 
 <?php if (!empty($success)): ?><div class="success"><?= htmlspecialchars($success) ?></div><?php endif; ?>
@@ -91,7 +92,6 @@
         </div>
 
         <button type="submit" class="btn btn-primary" id="registerSubmit">Daftar</button>
-        <span id="registerLoading" style="display:none;margin-left:8px;">Loading…</span>
       </form>
 
       <div class="decorative-left"></div>

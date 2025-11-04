@@ -7,7 +7,6 @@ const storeNameInput = document.getElementById('store_name');
 const storeDescriptionTextarea = document.getElementById('store_description');
 
 function toggleSellerFields() {
-  console.log('toggleSellerFields called');
   const isSeller = document.querySelector('input[name="user_type"]:checked').value === 'seller';
   if (isSeller) {
     sellerFields.style.display = 'block';
@@ -21,7 +20,6 @@ function toggleSellerFields() {
 }
 
 userTypeRadios.forEach(radio => {
-  console.log('Attaching event listener to radio:', radio);
   radio.addEventListener('change', toggleSellerFields);
 });
 
@@ -43,9 +41,8 @@ if (registerForm){
     }
 
     const submit = document.getElementById('registerSubmit');
-    const loading = document.getElementById('registerLoading');
     submit.disabled = true;
-    loading.style.display = 'inline';
+    showLoadingSpinner();
 
     api.postForm('/register', registerForm, { timeout: 30000 })
       .then(resp => {
@@ -66,7 +63,7 @@ if (registerForm){
       })
       .finally(() => {
         submit.disabled = false;
-        loading.style.display = 'none';
+        hideLoadingSpinner();
       });
   });
 }

@@ -36,7 +36,9 @@ try {
     <link rel="stylesheet" href="/assets/css/style.css">
     <link rel="stylesheet" href="/assets/css/popup.css">
     <link rel="stylesheet" href="/assets/css/header.css">
+    <link rel="stylesheet" href="/assets/css/loading.css">
     <script src="/assets/js/popup.js"></script>
+    <script src="/assets/js/loading.js"></script>
     <?php if (isset($_ENV['APP_ENV']) && $_ENV['APP_ENV'] === 'development'): ?>
     <script src="/assets/js/cart-badge-debug.js"></script>
     <?php endif; ?>
