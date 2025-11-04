@@ -7,6 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">    
     <link rel="stylesheet" href="/assets/css/style.css">
     <link rel="stylesheet" href="/assets/css/catalog.css">
+    <link rel="stylesheet" href="/assets/css/loading.css">
 </head>
 
 <?php
@@ -154,7 +155,6 @@ if (!$isSearchOrFilter):
 
     link.appendChild(card);
     
-    // For animation
     setTimeout(() => {
         card.classList.add('product-card--visible');
     }, 10);
@@ -164,100 +164,137 @@ if (!$isSearchOrFilter):
 
   function getSkeletonHTML() {
     return `
-      <div class="product-card product-card--loading">
-        <div class="product-card__image-skeleton"></div>
-        <div class="product-card__info-skeleton">
-          <div class="skeleton-line skeleton-line-title"></div>
-          <div class="skeleton-line skeleton-line-price"></div>
-          <div class="skeleton-line skeleton-line-store"></div>
+      <div class="product-card-link">
+        <div class="product-card product-card--loading">
+          <div class="product-image">
+              <div class="product-card__image-skeleton"></div>
+          </div>
+          <div class="product-info">
+            <div class="product-card__info-skeleton">
+              <div class="skeleton-bar green"></div>
+              <div class="skeleton-bar red"></div>
+              <div class="skeleton-bar gray"></div>
+            </div>
+          </div>
         </div>
       </div>
     `;
   }
 
   function showLoadingSkeletons(count = limit) {
-    const fragment = document.createDocumentFragment();
-    for (let i = 0; i < count; i++) {
-      const div = document.createElement('div');
-      div.innerHTML = getSkeletonHTML();
-      fragment.appendChild(div.firstElementChild);
-    }
-    productGrid.appendChild(fragment);
+      console.log('Showing loading skeletons:', count); // Debug log
+      
+      const fragment = document.createDocumentFragment();
+      for (let i = 0; i < count; i++) {
+          const wrapper = document.createElement('div');
+          wrapper.innerHTML = getSkeletonHTML();
+          fragment.appendChild(wrapper.firstElementChild);
+      }
+      productGrid.appendChild(fragment);
+      
+      // Debug: check if skeletons were added
+      console.log('Skeletons added. Current grid children:', productGrid.children.length);
   }
 
   function removeLoadingSkeletons() {
-    const skeletons = productGrid.querySelectorAll('.product-card--loading');
-    skeletons.forEach(s => s.remove());
+      console.log('Removing loading skeletons'); // Debug log
+      
+      const skeletons = productGrid.querySelectorAll('.product-card--loading');
+      console.log('Found skeletons to remove:', skeletons.length); // Debug log
+      
+      skeletons.forEach(skeleton => {
+          // Remove the parent link element, not just the card
+          const parentLink = skeleton.closest('.product-card-link');
+          if (parentLink) {
+              parentLink.remove();
+          } else {
+              skeleton.remove();
+          }
+      });
   }
 
   // --- DATA FETCHING FUNCTIONS ---
   function fetchProducts() {
-    if (isLoading || (productGrid.children.length >= totalProducts && totalProducts > 0)) {
-      return;
-    }
-    
-    isLoading = true;
-    currentPage++;
-    showLoadingSkeletons();
-
-    // Build URL with current filter state
-    const params = new URLSearchParams();
-    params.append('page', currentPage);
-    params.append('limit', limit);
-    
-    if (currentKeyword) {
-      params.append('keyword', currentKeyword);
-    }
-    
-    if (currentCategories && currentCategories.length > 0) {
-      currentCategories.forEach(cat => params.append('categories[]', cat));
-    }
-    
-    if (currentMinPrice !== null) {
-      params.append('min_price', currentMinPrice);
-    }
-    
-    if (currentMaxPrice !== null) {
-      params.append('max_price', currentMaxPrice);
-    }
-    
-    if (currentAdvancedSearch) {
-      params.append('advanced_search', '1');
-    }
-
-    const url = `/api/products?${params.toString()}`;
-
-    const xhr = new XMLHttpRequest();
-    xhr.open('GET', url, true);
-    xhr.onload = function() {
-      removeLoadingSkeletons();
-      isLoading = false;
+      console.log('fetchProducts called'); // Debug log
       
-      if (xhr.status >= 200 && xhr.status < 300) {
-        try {
-          const response = JSON.parse(xhr.responseText);
-          if (response && response.data) {
-            totalProducts = response.total || totalProducts;
-            
-            const fragment = document.createDocumentFragment();
-            response.data.forEach(product => {
-              fragment.appendChild(createProductCard(product));
-            });
-            productGrid.appendChild(fragment);
-          }
-        } catch (e) {
-          console.error('Error parsing response:', e);
-        }
-      } else {
-        console.error('Error loading products:', xhr.status);
+      if (isLoading || (productGrid.children.length >= totalProducts && totalProducts > 0)) {
+          console.log('fetchProducts blocked:', { isLoading, children: productGrid.children.length, totalProducts });
+          return;
       }
-    };
-    xhr.onerror = function() {
-      removeLoadingSkeletons();
-      isLoading = false;
-      console.error('Network error loading products');
-    };
-    xhr.send();
+      
+      isLoading = true;
+      currentPage++;
+      
+      showLoadingSkeletons();
+
+      const params = new URLSearchParams();
+      params.append('page', currentPage);
+      params.append('limit', limit);
+      
+      if (currentKeyword) {
+          params.append('keyword', currentKeyword);
+      }
+      
+      if (currentCategories && currentCategories.length > 0) {
+          currentCategories.forEach(cat => params.append('categories[]', cat));
+      }
+      
+      if (currentMinPrice !== null) {
+          params.append('min_price', currentMinPrice);
+      }
+      
+      if (currentMaxPrice !== null) {
+          params.append('max_price', currentMaxPrice);
+      }
+      
+      if (currentAdvancedSearch) {
+          params.append('advanced_search', '1');
+      }
+
+      const url = `/api/products?${params.toString()}`;
+      console.log('Fetching URL:', url);
+
+      const xhr = new XMLHttpRequest();
+      xhr.open('GET', url, true);
+      xhr.onload = function() {
+          setTimeout(() => {
+              removeLoadingSkeletons();
+              isLoading = false;
+              
+              if (xhr.status >= 200 && xhr.status < 300) {
+                  try {
+                      const response = JSON.parse(xhr.responseText);
+                      console.log('API Response:', response); // Debug log
+                      
+                      if (response && response.data) {
+                          totalProducts = response.total || totalProducts;
+                          
+                          const fragment = document.createDocumentFragment();
+                          response.data.forEach(product => {
+                              fragment.appendChild(createProductCard(product));
+                          });
+                          productGrid.appendChild(fragment);
+                          
+                          console.log('Products added. Total in grid:', productGrid.children.length);
+                      }
+                  } catch (e) {
+                      console.error('Error parsing response:', e);
+                  }
+              } else {
+                  console.error('Error loading products:', xhr.status);
+              }
+          }, 500); // Minimum 500ms delay
+      };
+      
+      xhr.onerror = function() {
+          setTimeout(() => {
+              removeLoadingSkeletons();
+              isLoading = false;
+              console.error('Network error loading products');
+          }, 500);
+      };
+      
+      xhr.send();
   }
 
   function performSearch(keyword) {
@@ -324,7 +361,7 @@ if (!$isSearchOrFilter):
       if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 1000) {
         fetchProducts();
       }
-    }, 150);
+    }, 500);
   });
 
   // Carousel functionality
