@@ -108,10 +108,10 @@
 .items-per-page-buttons a {
     text-decoration: none;
     padding: 5px 10px;
-    border: 1px solid #ddd;
+    border: 1px solid var(--gray-300);
     border-radius: 5px;
-    color: #333;
-    background-color: #f9f9f9;
+    color: var(--gray-700);
+    background-color: var(--gray-100);
     transition: background-color 0.2s ease;
 }
 
@@ -133,16 +133,16 @@
 .pagination-buttons a {
     text-decoration: none;
     padding: 8px 12px;
-    border: 1px solid #ddd;
+    border: 1px solid var(--gray-300);
     margin: 0 4px;
     border-radius: 5px;
-    color: #333;
+    color: var(--gray-700);
 }
 
 .pagination-buttons a.disabled {
     pointer-events: none;
     color: var(--gray-100);
-    border-color: #eee;
+    border-color: var(--gray-200);
 }
 
 .pagination-buttons span {
