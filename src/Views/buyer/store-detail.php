@@ -72,7 +72,7 @@
 
             <div class="pagination-controls">
                 <div class="items-per-page">
-                    <span>Items per page:</span>
+                    <span>Jumlah produk per halaman</span>
                     <div class="items-per-page-buttons">
                         <?php
                         $limits = [5, 10, 15, 20];

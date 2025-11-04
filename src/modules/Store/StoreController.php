@@ -19,7 +19,7 @@ class StoreController extends Controller
         }
 
         $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
-        $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 8; // Default limit
+        $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 5;
 
         $productsData = Product::findByStoreId($storeId, $page, $limit);
 
