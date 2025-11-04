@@ -548,7 +548,7 @@ try {
     <main class="main-content">
 
     <script>
-
+        document.addEventListener("DOMContentLoaded", () => {
             const topupModal = document.getElementById('topup-modal');
             const openTopupBtn = document.getElementById('open-topup-modal');
             const closeTopupBtn = document.getElementById('close-topup-modal');
