@@ -72,6 +72,7 @@
         </div>
 
         <div id="sellerFields" style="display: <?= $type === 'seller' ? 'block' : 'none' ?>;">
+          <button type="button" id="backButton" class="btn btn-secondary mb-3">Kembali</button>
           <div class="form-group">
             <label for="store_name">Nama Toko</label>
             <input type="text" id="store_name" name="store_name" placeholder="Nama Toko Anda" maxlength="100" value="<?= htmlspecialchars($store_name ?? '') ?>" <?= $type === 'seller' ? 'required' : '' ?> class="<?= isset($errors['store_name']) ? 'is-invalid' : '' ?>">

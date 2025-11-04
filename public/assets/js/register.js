@@ -1,69 +1,132 @@
 const api = new XHttp();
 
 const registerForm = document.getElementById('registerForm');
-const userTypeRadios = document.querySelectorAll('input[name="user_type"]');
-const sellerFields = document.getElementById('sellerFields');
-const storeNameInput = document.getElementById('store_name');
-const storeDescriptionTextarea = document.getElementById('store_description');
+if (!registerForm) return;
 
-function toggleSellerFields() {
-  const isSeller = document.querySelector('input[name="user_type"]:checked').value === 'seller';
-  if (isSeller) {
-    sellerFields.style.display = 'block';
-    storeNameInput.setAttribute('required', 'required');
-    storeDescriptionTextarea.setAttribute('required', 'required');
-  } else {
-    sellerFields.style.display = 'none';
-    storeNameInput.removeAttribute('required');
-    storeDescriptionTextarea.removeAttribute('required');
-  }
+const userTypeRadios = document.querySelectorAll('input[name="user_type"]');
+const commonFields = document.getElementById('commonFields');
+const sellerFields = document.getElementById('sellerFields');
+const submitButton = document.getElementById('registerSubmit');
+const backButton = document.getElementById('backButton');
+
+let currentStep = 1;
+let formData = new FormData();
+
+function updateButtonAndFields() {
+    const isSeller = document.querySelector('input[name="user_type"]:checked').value === 'seller';
+
+    if (isSeller) {
+        if (currentStep === 1) {
+            submitButton.textContent = 'Lanjut';
+            commonFields.style.display = 'block';
+            sellerFields.style.display = 'none';
+        } else { // currentStep === 2
+            submitButton.textContent = 'Daftar';
+            commonFields.style.display = 'none';
+            sellerFields.style.display = 'block';
+        }
+    } else { // isBuyer
+        submitButton.textContent = 'Daftar';
+        commonFields.style.display = 'block';
+        sellerFields.style.display = 'none';
+        currentStep = 1; 
+    }
 }
 
 userTypeRadios.forEach(radio => {
-  radio.addEventListener('change', toggleSellerFields);
+    radio.addEventListener('change', () => {
+        currentStep = 1;
+        updateButtonAndFields();
+    });
 });
 
-toggleSellerFields(); // Initial call
+if (backButton) {
+    backButton.addEventListener('click', () => {
+        if (currentStep === 2) {
+            currentStep = 1;
+            updateButtonAndFields();
+        }
+    });
+}
 
-if (registerForm){
-  registerForm.addEventListener('submit', function(e){
+registerForm.addEventListener('submit', function(e) {
     e.preventDefault();
     clearFormErrors();
 
-    const logoInput = document.getElementById('logo');
-    if (logoInput && logoInput.files.length > 0) {
-      const file = logoInput.files[0];
-      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
-      if (!allowedTypes.includes(file.type)) {
-        displayFormErrors({ logo: ['Format gambar tidak valid. Hanya JPEG, PNG, dan WebP yang diizinkan.'] });
-        return;
-      }
-    }
+    const isSeller = document.querySelector('input[name="user_type"]:checked').value === 'seller';
 
-    const submit = document.getElementById('registerSubmit');
-    submit.disabled = true;
-    showLoadingSpinner();
+    if (isSeller && currentStep === 1) {
+        // --- Step 1 for Seller: Validate and move to Step 2 ---
+        formData = new FormData(registerForm);
+        
+        // Quick validation before proceeding
+        let hasErrors = false;
+        document.querySelectorAll('#commonFields input[required]').forEach(input => {
+            if (!input.value) {
+                displayFormErrors({ [input.name]: ['This field is required.'] });
+                hasErrors = true;
+            }
+        });
 
-    api.postForm('/register', registerForm, { timeout: 30000 })
-      .then(resp => {
-        if (resp && resp.data && resp.data.redirect && resp.success === true ) {
-          window.location.href = resp.data.redirect;
-          return;
-        } else if (resp && resp.success === false) {
-          return;
-        }
-        window.location.href = '/products'; // Fallback
-      })
-      .catch(err => {
-        if (err && err.data && err.data.errors) {
-          displayFormErrors(err.data.errors);
+        if (hasErrors) return;
+
+        currentStep = 2;
+        updateButtonAndFields();
+
+    } else {
+        // --- Final Submission for Buyer or Seller Step 2 ---
+        const submit = submitButton;
+        submit.disabled = true;
+        showLoadingSpinner();
+
+        let finalFormData;
+        if (isSeller) {
+            // Append step 2 data to existing form data
+            const sellerForm = new FormData(registerForm);
+            for (let pair of sellerForm.entries()) {
+                formData.set(pair[0], pair[1]);
+            }
+            finalFormData = formData;
         } else {
-          displayFormErrors({ form: ['An unexpected error occurred. Please try again.'] });
+            // Buyer submits in one go
+            finalFormData = new FormData(registerForm);
         }
-      })
-      .finally(() => {
-        submit.disabled = false;
-        hideLoadingSpinner();
-      });
-  });
-}
+
+        api.postForm('/register', finalFormData, { timeout: 30000 })
+            .then(resp => {
+                if (resp && resp.redirect) {
+                    window.location.href = resp.redirect;
+                } else {
+                    // Handle cases where redirect is not provided
+                    window.location.href = '/products';
+                }
+            })
+            .catch(err => {
+                if (err && err.errors) {
+                    displayFormErrors(err.errors);
+                    // If error is on step 1 fields, go back
+                    const step1Fields = ['name', 'email', 'password', 'confirm_password', 'address'];
+                    if (isSeller && Object.keys(err.errors).some(key => step1Fields.includes(key))) {
+                        currentStep = 1;
+                        updateButtonAndFields();
+                    }
+                } else {
+                    displayFormErrors({ form: ['An unexpected error occurred. Please try again.'] });
+                }
+            })
+            .finally(() => {
+                submit.disabled = false;
+                hideLoadingSpinner();
+            });
+    }
+});
+
+// Initial setup
+updateButtonAndFields();
+
+// Assume these helper functions are defined globally or imported
+// function clearFormErrors() { ... }
+// function displayFormErrors(errors) { ... }
+// function showLoadingSpinner() { ... }
+// function hideLoadingSpinner() { ... }
+// class XHttp { ... }
