@@ -475,7 +475,7 @@ class OrderController
     {
         header("Content-Type: application/json");
 
-        
+
         if (ob_get_level()) {
             ob_clean();
         }
@@ -498,8 +498,9 @@ class OrderController
             $fullName = $_POST["full_name"] ?? "";
             $address = $_POST["shipping_address"] ?? "";
             $csrfToken = $_POST["csrf_token"] ?? "";
+            $holdToken = $_POST["hold_token"] ?? "";
 
-            
+
             if (empty($fullName) || empty($address)) {
                 echo json_encode([
                     "success" => false,
@@ -525,47 +526,6 @@ class OrderController
             }
 
             
-            $cartItems = \Modules\Cart\CartItem::getByBuyerIdGroupedByStore($buyerId);
-
-            if (empty($cartItems)) {
-                echo json_encode([
-                    "success" => false,
-                    "error" => "Keranjang belanja kosong"
-                ]);
-                return;
-            }
-
-            
-            $grandTotal = 0;
-            foreach ($cartItems as $store) {
-                $grandTotal += $store["subtotal"];
-            }
-
-            
-            $pdo = \Core\Database::getInstance();
-            $stmt = $pdo->prepare("SELECT balance FROM users WHERE user_id = :user_id");
-            $stmt->execute(["user_id" => $buyerId]);
-            $user = $stmt->fetch(\PDO::FETCH_ASSOC);
-
-            if (!$user) {
-                echo json_encode([
-                    "success" => false,
-                    "error" => "User data not found"
-                ]);
-                return;
-            }
-
-            $currentBalance = (int)$user["balance"];
-
-            if ($currentBalance < $grandTotal) {
-                echo json_encode([
-                    "success" => false,
-                    "error" => "Saldo tidak mencukupi"
-                ]);
-                return;
-            }
-
-            
             $checkoutService = new \Modules\Order\CheckoutService();
             $orderIds = $checkoutService->processCheckout($buyerId, $address);
 
@@ -578,7 +538,7 @@ class OrderController
         } catch (\Exception $e) {
             http_response_code(500);
 
-            
+
             if (ob_get_level()) {
                 ob_clean();
             }
@@ -666,6 +626,82 @@ class OrderController
         }
     }
 
+    public function holdBalance()
+    {
+        header("Content-Type: application/json");
+
+        if (
+            !isset($_SESSION["user"]) ||
+            !isset($_SESSION["user"]["user_id"]) ||
+            !isset($_SESSION["user"]["role"]) ||
+            strtoupper($_SESSION["user"]["role"]) !== "BUYER"
+        ) {
+            echo json_encode([
+                "success" => false,
+                "error" => "Authentication required"
+            ]);
+            return;
+        }
+
+        try {
+            $buyerId = $_SESSION["user"]["user_id"];
+            $amount = $_POST["amount"] ?? 0;
+
+            if ($amount <= 0) {
+                echo json_encode([
+                    "success" => false,
+                    "error" => "Invalid amount"
+                ]);
+                return;
+            }
+
+            $pdo = \Core\Database::getInstance();
+
+            $stmt = $pdo->prepare("SELECT balance FROM users WHERE user_id = :user_id");
+            $stmt->execute(["user_id" => $buyerId]);
+            $user = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+            if (!$user) {
+                echo json_encode([
+                    "success" => false,
+                    "error" => "User not found"
+                ]);
+                return;
+            }
+
+            $currentBalance = (int)$user["balance"];
+
+            if ($currentBalance < $amount) {
+                echo json_encode([
+                    "success" => false,
+                    "error" => "Insufficient balance",
+                    "required_amount" => $amount,
+                    "available_amount" => $currentBalance,
+                    "deficit" => $amount - $currentBalance
+                ]);
+                return;
+            }
+
+           
+            $holdToken = bin2hex(random_bytes(16));
+
+            echo json_encode([
+                "success" => true,
+                "message" => "Balance validated successfully",
+                "hold_token" => $holdToken,
+                "balance_available" => $currentBalance
+            ]);
+
+        } catch (\Exception $e) {
+            http_response_code(500);
+            echo json_encode([
+                "success" => false,
+                "error" => "Failed to validate balance: " . $e->getMessage()
+            ]);
+        }
+    }
+
+    
     private function getOrderStatusCounts(int $buyerId): array
     {
         $pdo = \Core\Database::getInstance();

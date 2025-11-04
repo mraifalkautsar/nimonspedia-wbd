@@ -76,3 +76,13 @@ Setelah langkah instalasi (terutama langkah 2) selesai, server web akan otomatis
 ```
 http://localhost:8000
 ```
+
+## Pembagian Tugas
+Setiap anggota kelompok diwajibkan untuk mengerjakan bagian server-side (PHP) dan client-side (HTML, CSS, JS), dengan harapan kalian bisa mencoba mempelajari semua bagian dan cara kerjanya.
+
+| Fitur | Server-side | Client-side |
+| :--- | :--- | :--- |
+| Autentikasi, session management, hashing password, data seeding, filter, advanced search | 13523011 | 13523011 |
+| Product discovery, server-side pagination, logic detail produk/toko, UI/UX | 13523019 | 13523019 |
+| Cart persistence, logic balance management, logic checkout, UI/UX | 13523057 | 13523057 |
+| Logic CRUD produk seller, logic order management, logic order history buyer | 13523047 | 13523047 |
