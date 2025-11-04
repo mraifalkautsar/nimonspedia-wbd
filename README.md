@@ -1,4 +1,4 @@
-# Nimonspedia Web Application
+<img width="2879" height="1543" alt="image" src="https://github.com/user-attachments/assets/11f6d320-e78a-4d87-abea-f0ece3a49e53" /># Nimonspedia Web Application
 # Tugas Besar Milestone 1 IF3110 2025/2026
 
 ## Deskripsi Aplikasi Web
@@ -77,8 +77,16 @@ Setelah langkah instalasi (terutama langkah 2) selesai, server web akan otomatis
 http://localhost:8000
 ```
 
+## Lighthouse
+
+<img width="2879" height="1543" alt="image" src="https://github.com/user-attachments/assets/c62289a0-aebc-4993-8f59-241dfddc0f13" />
+<img width="2879" height="1552" alt="image" src="https://github.com/user-attachments/assets/10300048-7e9f-47b7-93ea-a9c7ba8671cd" />
+<img width="2879" height="1549" alt="image" src="https://github.com/user-attachments/assets/148f8f4b-8cd3-47c3-bf74-492166df6ace" />
+<img width="2879" height="1550" alt="image" src="https://github.com/user-attachments/assets/c0157238-da9f-4af9-a220-7bc580d70613" />
+<img width="2878" height="1548" alt="image" src="https://github.com/user-attachments/assets/8f7d79a2-298e-455d-9509-4eb4d3c7f4fb" />
+
 ## Pembagian Tugas
-Setiap anggota kelompok diwajibkan untuk mengerjakan bagian server-side (PHP) dan client-side (HTML, CSS, JS), dengan harapan kalian bisa mencoba mempelajari semua bagian dan cara kerjanya.
+
 
 | Fitur | Server-side | Client-side |
 | :--- | :--- | :--- |
