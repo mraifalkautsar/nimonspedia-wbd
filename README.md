@@ -77,6 +77,16 @@ Setelah langkah instalasi (terutama langkah 2) selesai, server web akan otomatis
 http://localhost:8000
 ```
 
+## Screenshots
+
+<img width="2879" height="1415" alt="image" src="https://github.com/user-attachments/assets/d0c2b026-4a91-48b2-95c0-5a912d5cb166" />
+<img width="2876" height="1461" alt="image" src="https://github.com/user-attachments/assets/e92e03c1-fe27-4036-8080-8f3a1b982cd2" />
+<img width="2870" height="1461" alt="image" src="https://github.com/user-attachments/assets/eb4861d0-78b7-4e17-944b-9179f02fa6cd" />
+<img width="2878" height="1470" alt="image" src="https://github.com/user-attachments/assets/7ad37ff9-0207-4ed3-929b-da7a8ca9bccf" />
+<img width="2861" height="1470" alt="image" src="https://github.com/user-attachments/assets/5bcb5575-eb54-4617-ae49-4b6e1459a246" />
+
+
+
 ## Lighthouse
 
 <img width="2879" height="1543" alt="image" src="https://github.com/user-attachments/assets/c62289a0-aebc-4993-8f59-241dfddc0f13" />
@@ -85,6 +95,10 @@ http://localhost:8000
 <img width="2879" height="1550" alt="image" src="https://github.com/user-attachments/assets/c0157238-da9f-4af9-a220-7bc580d70613" />
 <img width="2878" height="1548" alt="image" src="https://github.com/user-attachments/assets/8f7d79a2-298e-455d-9509-4eb4d3c7f4fb" />
 <img width="2879" height="1543" alt="image" src="https://github.com/user-attachments/assets/11f6d320-e78a-4d87-abea-f0ece3a49e53" />
+<img width="2878" height="1368" alt="image" src="https://github.com/user-attachments/assets/27918263-82a0-478d-81cc-65dfb91ed77e" />
+<img width="2879" height="1375" alt="image" src="https://github.com/user-attachments/assets/c98d3522-01e5-4156-ac6b-02ad222a2077" />
+<img width="2878" height="1385" alt="image" src="https://github.com/user-attachments/assets/cf79da9a-62f8-479c-8fee-333c203d839a" />
+
 
 ## Pembagian Tugas
 
