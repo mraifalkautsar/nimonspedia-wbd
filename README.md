@@ -1,4 +1,4 @@
-# Nimonspedia Web Application
+<img width="1919" height="971" alt="Screenshot 2025-11-04 234802" src="https://github.com/user-attachments/assets/832832ed-b8ac-4053-ac21-47fd1e1a9261" /># Nimonspedia Web Application
 # Tugas Besar Milestone 1 IF3110 2025/2026
 
 ## Deskripsi Aplikasi Web
@@ -90,6 +90,15 @@ http://localhost:8000
 <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/ffb6223b-0426-4697-a16c-e6a28741b8fc" />
 <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/4cf6a083-31bc-46e4-abb0-2e89b1c7dac9" />
 <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/d021c514-b177-429d-8347-64e444d9b688" />
+
+<img width="1918" height="909" alt="image" src="https://github.com/user-attachments/assets/ec6ff219-7daf-4fc6-9425-e3a2bf94464e" />
+<img width="1915" height="969" alt="image" src="https://github.com/user-attachments/assets/bac8b3d4-5ad5-4dc9-b645-ef03b0a4267d" />
+<img width="1919" height="967" alt="image" src="https://github.com/user-attachments/assets/7b567d8e-fe9a-4555-afb5-8439f0c6dde9" />
+<img width="1919" height="970" alt="image" src="https://github.com/user-attachments/assets/4d06eb6c-2108-4f00-b6bd-71b2aa2e20ed" />
+<img width="1917" height="962" alt="image" src="https://github.com/user-attachments/assets/75bd02b4-5f07-4f9b-8092-e04f4f63e2f1" />
+<img width="1917" height="962" alt="image" src="https://github.com/user-attachments/assets/24adaa01-f701-4f67-bc29-d437940416eb" />
+<img width="1919" height="971" alt="image" src="https://github.com/user-attachments/assets/2cb9ad9a-c26e-4600-b738-d628041ea2fb" />
+<img width="1919" height="971" alt="image" src="https://github.com/user-attachments/assets/af653d05-0b9e-48c8-9dd7-b0d4b360070a" />
 
 
 ## Lighthouse
