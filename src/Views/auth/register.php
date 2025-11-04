@@ -27,8 +27,16 @@
 
         <div class="form-group">
           <label>Role</label>
-          <label><input type="radio" name="user_type" value="buyer" <?= $type === 'buyer' ? 'checked' : '' ?>> Buyer</label>
-          <label><input type="radio" name="user_type" value="seller" <?= $type === 'seller' ? 'checked' : '' ?>> Seller</label>
+          <div class="user-type-toggle">
+            <div class="user-type-option">
+              <input type="radio" name="user_type" id="buyer" value="buyer" <?= $type === 'buyer' ? 'checked' : '' ?>>
+              <label for="buyer">Buyer</label>
+            </div>
+            <div class="user-type-option">
+              <input type="radio" name="user_type" id="seller" value="seller" <?= $type === 'seller' ? 'checked' : '' ?>>
+              <label for="seller">Seller</label>
+            </div>
+          </div>
           <?php $fieldName = 'user_type'; require __DIR__ . '/../components/field_error.php'; ?>
         </div>
 
@@ -48,7 +56,7 @@
           <div class="form-group">
             <label for="password">Password</label>
             <div class="password-wrapper">
-              <input type="password" id="password" name="password" placeholder="Minimal 8 karakter" required class="<?= isset($errors['password']) ? 'is-invalid' : '' ?>">
+              <input type="password" id="password" name="password" placeholder="••••••••••" required class="<?= isset($errors['password']) ? 'is-invalid' : '' ?>">
               <button type="button" class="toggle-password" data-target="password" aria-label="Toggle password visibility"></button>
             </div>
             <small>Password minimal 8 karakter, harus mengandung huruf besar, huruf kecil, angka, dan simbol.</small>
@@ -56,9 +64,9 @@
           </div>
 
           <div class="form-group">
-            <label for="confirm_password">Confirm Password</label>
+            <label for="confirm_password">Konfirmasi Password</label>
             <div class="password-wrapper">
-              <input type="password" id="confirm_password" name="confirm_password" placeholder="Ulangi password Anda" required class="<?= isset($errors['confirm_password']) ? 'is-invalid' : '' ?>">
+              <input type="password" id="confirm_password" name="confirm_password" placeholder="••••••••••" required class="<?= isset($errors['confirm_password']) ? 'is-invalid' : '' ?>">
               <button type="button" class="toggle-password" data-target="confirm_password" aria-label="Toggle password visibility"></button>
             </div>
             <?php $fieldName = 'confirm_password'; require __DIR__ . '/../components/field_error.php'; ?>
@@ -66,7 +74,7 @@
 
           <div class="form-group">
             <label for="address">Alamat</label>
-            <input type="text" id="address" name="address" placeholder="Alamat lengkap Anda" required value="<?= htmlspecialchars($address ?? '') ?>" class="<?= isset($errors['address']) ? 'is-invalid' : '' ?>">
+            <textarea id="address" name="address" placeholder="Alamat lengkap Anda" required class="<?= isset($errors['address']) ? 'is-invalid' : '' ?>"><?= htmlspecialchars($address ?? '') ?></textarea>
             <?php $fieldName = 'address'; require __DIR__ . '/../components/field_error.php'; ?>
           </div>
         </div>
@@ -75,20 +83,21 @@
           <button type="button" id="backButton" class="btn btn-secondary mb-3">Kembali</button>
           <div class="form-group">
             <label for="store_name">Nama Toko</label>
-            <input type="text" id="store_name" name="store_name" placeholder="Nama Toko Anda" maxlength="100" value="<?= htmlspecialchars($store_name ?? '') ?>" <?= $type === 'seller' ? 'required' : '' ?> class="<?= isset($errors['store_name']) ? 'is-invalid' : '' ?>">
+            <input type="text" id="store_name" name="store_name" placeholder="Nama toko Anda" value="<?= htmlspecialchars($store_name ?? '') ?>" class="<?= isset($errors['store_name']) ? 'is-invalid' : '' ?>">
             <?php $fieldName = 'store_name'; require __DIR__ . '/../components/field_error.php'; ?>
           </div>
 
           <div class="form-group">
             <label for="store_description">Deskripsi Toko</label>
-            <textarea id="store_description" name="store_description" rows="3" placeholder="Deskripsi singkat toko Anda" <?= $type === 'seller' ? 'required' : '' ?> class="<?= isset($errors['store_description']) ? 'is-invalid' : '' ?>"><?= htmlspecialchars($store_description ?? '') ?></textarea>
+            <textarea id="store_description" name="store_description" placeholder="Deskripsi singkat tentang toko Anda" class="<?= isset($errors['store_description']) ? 'is-invalid' : '' ?>"><?= htmlspecialchars($store_description ?? '') ?></textarea>
             <?php $fieldName = 'store_description'; require __DIR__ . '/../components/field_error.php'; ?>
           </div>
 
           <div class="form-group">
-            <label for="logo">Logo Toko</label>
-            <input type="file" id="logo" name="logo" accept="image/jpeg,image/png,image/webp" class="<?= isset($errors['logo']) ? 'is-invalid' : '' ?>">
-            <?php $fieldName = 'logo'; require __DIR__ . '/../components/field_error.php'; ?>
+            <label for="store_image">Gambar Toko</label>
+            <input type="file" id="store_image" name="store_image" accept="image/*" class="<?= isset($errors['store_image']) ? 'is-invalid' : '' ?>">
+            <small>Format yang didukung: JPG, PNG, GIF. Maksimal 5MB.</small>
+            <?php $fieldName = 'store_image'; require __DIR__ . '/../components/field_error.php'; ?>
           </div>
         </div>
 
