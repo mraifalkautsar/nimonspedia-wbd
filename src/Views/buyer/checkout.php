@@ -1,8 +1,6 @@
 <?php require_once __DIR__ . "/../layouts/_header.php"; ?>
 <?php require_once __DIR__ . "/../components/loading.php"; ?>
 
-<link rel="stylesheet" href="/assets/css/ecommerce.css">
-<link rel="stylesheet" href="/assets/css/checkout.css">
 
 <div class="component-container">
     <div class="checkout-content">
@@ -49,6 +47,18 @@
         <div class="checkout-summary">
             <div class="component-summary-card">
                 <h3>Ringkasan Pembayaran</h3>
+
+                <!-- Daftar Produk Section -->
+                <div class="payment-products-section">
+                    <h4 class="section-title">Daftar Produk</h4>
+                    <div id="payment-products-container">
+                        <div class="loading-skeleton">Memuat produk...</div>
+                    </div>
+                </div>
+
+                <div class="divider"></div>
+
+                <!-- Payment Details Section -->
                 <div class="summary-details">
                     <div class="summary-row">
                         <span>Saldo Anda</span>
