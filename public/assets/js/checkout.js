@@ -599,15 +599,137 @@ class CheckoutManager {
 
   
   handleCheckout() {
-    if (!this.validateCheckoutForm()) {
-      EcommerceUtils.showNotification(
-        "Mohon lengkapi semua field yang diperlukan",
-        "error",
-      );
+    if (this.isLoading) return;
+
+    const validationResult = this.validateCheckoutData();
+    if (!validationResult.isValid) {
+      this.showValidationErrors(validationResult.errors);
       return;
     }
 
     this.showConfirmModal();
+  }
+
+  validateCheckoutData() {
+    const errors = [];
+    let isValid = true;
+
+    const inputValidation = this.validateUserInput();
+    if (!inputValidation.isValid) {
+      errors.push(...inputValidation.errors);
+      isValid = false;
+    }
+
+    const cartValidation = this.validateCartItems();
+    if (!cartValidation.isValid) {
+      errors.push(...cartValidation.errors);
+      isValid = false;
+    }
+
+    const balanceValidation = this.validateBalance();
+    if (!balanceValidation.isValid) {
+      errors.push(...balanceValidation.errors);
+      isValid = false;
+    }
+
+    return { isValid, errors };
+  }
+
+  validateUserInput() {
+    const errors = [];
+
+    const fullNameInput = document.getElementById("fullName");
+    const addressInput = document.getElementById("address");
+
+    if (!fullNameInput || !fullNameInput.value.trim()) {
+      errors.push("Nama lengkap wajib diisi");
+    } else if (fullNameInput.value.trim().length < 3) {
+      errors.push("Nama lengkap minimal 3 karakter");
+    } else if (fullNameInput.value.trim().length > 100) {
+      errors.push("Nama lengkap maksimal 100 karakter");
+    }
+
+    if (!addressInput || !addressInput.value.trim()) {
+      errors.push("Alamat pengiriman wajib diisi");
+    } else if (addressInput.value.trim().length < 10) {
+      errors.push("Alamat pengiriman minimal 10 karakter");
+    } else if (addressInput.value.trim().length > 500) {
+      errors.push("Alamat pengiriman maksimal 500 karakter");
+    }
+
+    // Validate address format (basic)
+    const address = addressInput?.value.trim() || "";
+    if (address && !/^(?=.*[a-zA-Z0-9\s])/.test(address)) {
+      errors.push("Format alamat tidak valid");
+    }
+
+    return { isValid: errors.length === 0, errors };
+  }
+
+  validateCartItems() {
+    const errors = [];
+
+    if (!this.checkoutData?.cart?.stores || this.checkoutData.cart.stores.length === 0) {
+      errors.push("Keranjang belanja kosong");
+      return { isValid: false, errors };
+    }
+
+    let totalItems = 0;
+    for (const store of this.checkoutData.cart.stores) {
+      if (!store.items || store.items.length === 0) {
+        errors.push(`Tidak ada produk di toko ${store.store_name}`);
+        continue;
+      }
+
+      for (const item of store.items) {
+        totalItems++;
+
+        if (item.quantity > item.stock) {
+          errors.push(`Stok tidak mencukupi untuk produk "${item.product_name}". Tersedia: ${item.stock}, Diminta: ${item.quantity}`);
+        }
+
+        if (item.quantity <= 0) {
+          errors.push(`Jumlah produk "${item.product_name}" tidak valid`);
+        }
+
+        if (item.price <= 0) {
+          errors.push(`Harga produk "${item.product_name}" tidak valid`);
+        }
+      }
+    }
+
+    if (totalItems === 0) {
+      errors.push("Tidak ada produk yang dapat diproses");
+    }
+
+    return { isValid: errors.length === 0, errors };
+  }
+
+  validateBalance() {
+    const errors = [];
+
+    if (!this.checkoutData?.user) {
+      errors.push("Data pengguna tidak ditemukan");
+      return { isValid: false, errors };
+    }
+
+    const currentBalance = this.checkoutData.user.balance;
+    const grandTotal = this.checkoutData.cart?.grand_total || 0;
+
+    if (typeof currentBalance !== 'number' || currentBalance < 0) {
+      errors.push("Data saldo tidak valid");
+    }
+
+    if (typeof grandTotal !== 'number' || grandTotal <= 0) {
+      errors.push("Total pembelian tidak valid");
+    }
+
+    if (currentBalance < grandTotal) {
+      const deficit = grandTotal - currentBalance;
+      errors.push(`Saldo tidak mencukupi. Kekurangan: Rp ${EcommerceUtils.numberFormat(deficit)}`);
+    }
+
+    return { isValid: errors.length === 0, errors };
   }
 
   confirmCheckout() {
@@ -619,6 +741,86 @@ class CheckoutManager {
 
     this.setLoadingState(true, confirmBtn, buttonText, spinner);
 
+    const validationResult = this.validateCheckoutData();
+    if (!validationResult.isValid) {
+      this.showValidationErrors(validationResult.errors);
+      this.setLoadingState(false, confirmBtn, buttonText, spinner);
+      return;
+    }
+
+    this.holdBalanceWithRetry((balanceResult) => {
+      if (!balanceResult.success) {
+        EcommerceUtils.showNotification(balanceResult.error, "error");
+        this.setLoadingState(false, confirmBtn, buttonText, spinner);
+        return;
+      }
+
+      this.processCheckoutWithRetry((checkoutResult) => {
+        this.setLoadingState(false, confirmBtn, buttonText, spinner);
+
+        if (checkoutResult.success) {
+          this.closeModal("checkout-confirmation-modal");
+          this.showLocalizedSuccess(checkoutResult.data.order_ids);
+        } else {
+          this.releaseBalance(balanceResult.data.hold_id);
+
+          const errorMessage = this.getLocalizedErrorMessage(checkoutResult.error);
+          EcommerceUtils.showNotification(errorMessage, "error");
+          this.closeModal("checkout-confirmation-modal");
+        }
+      });
+    });
+  }
+
+  holdBalanceWithRetry(callback, maxRetries = 3, currentAttempt = 1) {
+    const grandTotal = this.checkoutData.cart.grand_total;
+    const formData = new FormData();
+    formData.append("amount", grandTotal);
+    formData.append("csrf_token", this.checkoutData.csrf_token);
+
+    EcommerceUtils.makeRequest(
+      "/api/balance/hold",
+      "POST",
+      formData,
+      (response, error) => {
+        if (error) {
+          if (currentAttempt < maxRetries) {
+            setTimeout(() => {
+              this.showRetryNotification(currentAttempt, maxRetries);
+              this.holdBalanceWithRetry(callback, maxRetries, currentAttempt + 1);
+            }, currentAttempt * 1000);
+          } else {
+            callback({ success: false, error: `Gagal menahan saldo: ${error}` });
+          }
+          return;
+        }
+
+        if (response && response.success) {
+          callback({
+            success: true,
+            data: {
+              hold_id: response.hold_id,
+              held_amount: response.amount
+            }
+          });
+        } else {
+          if (currentAttempt < maxRetries) {
+            setTimeout(() => {
+              this.showRetryNotification(currentAttempt, maxRetries);
+              this.holdBalanceWithRetry(callback, maxRetries, currentAttempt + 1);
+            }, currentAttempt * 1000);
+          } else {
+            callback({
+              success: false,
+              error: response?.message || "Gagal menahan saldo"
+            });
+          }
+        }
+      }
+    );
+  }
+
+  processCheckoutWithRetry(callback, maxRetries = 3, currentAttempt = 1) {
     const shippingAddress = this.getShippingAddress();
     const formData = this.createCheckoutFormData(shippingAddress);
 
@@ -627,27 +829,94 @@ class CheckoutManager {
       "POST",
       formData,
       (response, error) => {
-        this.setLoadingState(false, confirmBtn, buttonText, spinner);
-
         if (error) {
-          EcommerceUtils.showNotification(error, "error");
-          this.closeModal("checkout-confirmation-modal");
+          if (currentAttempt < maxRetries) {
+            setTimeout(() => {
+              this.showRetryNotification(currentAttempt, maxRetries);
+              this.processCheckoutWithRetry(callback, maxRetries, currentAttempt + 1);
+            }, currentAttempt * 1000);
+          } else {
+            callback({ success: false, error: error });
+          }
           return;
         }
 
-        
-        if (response && response.success === true) {
-          this.closeModal("checkout-confirmation-modal");
-          this.showSuccessModal(response.order_ids);
+        if (response && response.success) {
+          callback({
+            success: true,
+            data: {
+              order_ids: response.order_ids,
+              total_orders: response.total_orders || response.order_ids?.length || 0
+            }
+          });
         } else {
-          
-          const errorMessage =
-            (response && response.message) || "Checkout gagal";
-          EcommerceUtils.showNotification(errorMessage, "error");
-          this.closeModal("checkout-confirmation-modal");
+          if (currentAttempt < maxRetries) {
+            setTimeout(() => {
+              this.showRetryNotification(currentAttempt, maxRetries);
+              this.processCheckoutWithRetry(callback, maxRetries, currentAttempt + 1);
+            }, currentAttempt * 1000);
+          } else {
+            callback({
+              success: false,
+              error: response?.message || "Checkout gagal"
+            });
+          }
         }
-      },
+      }
     );
+  }
+
+  releaseBalance(holdId) {
+    if (!holdId) return;
+
+    const formData = new FormData();
+    formData.append("hold_id", holdId);
+    formData.append("csrf_token", this.checkoutData.csrf_token);
+
+    EcommerceUtils.makeRequest(
+      "/api/balance/release",
+      "POST",
+      formData,
+      (response, error) => {
+        if (error) {
+          console.warn("Failed to release balance:", error);
+          return;
+        }
+      }
+    );
+  }
+
+  showRetryNotification(currentAttempt, maxRetries) {
+    EcommerceUtils.showNotification(
+      `Percobaan ulang (${currentAttempt}/${maxRetries})...`,
+      "warning",
+      2000
+    );
+  }
+
+  getLocalizedErrorMessage(error) {
+    const errorMap = {
+      "insufficient_balance": "Saldo tidak mencukupi untuk menyelesaikan pembayaran.",
+      "stock_unavailable": "Stok produk tidak mencukupi. Silakan perbarui keranjang Anda.",
+      "database_error": "Terjadi kesalahan pada database. Silakan coba lagi.",
+      "network_error": "Terjadi masalah koneksi. Silakan periksa internet Anda.",
+      "authentication_failed": "Sesi Anda telah berakhir. Silakan login kembali.",
+      "invalid_cart": "Keranjang belanja tidak valid. Silakan periksa kembali.",
+      "payment_failed": "Pembayaran gagal diproses. Silakan coba lagi.",
+      "order_creation_failed": "Gagal membuat pesanan. Silakan coba lagi."
+    };
+
+    // Check if error matches any known error codes
+    for (const [code, message] of Object.entries(errorMap)) {
+      if (error && typeof error === 'string' && error.toLowerCase().includes(code)) {
+        return message;
+      }
+      if (error && error.message && error.message.toLowerCase().includes(code)) {
+        return message;
+      }
+    }
+
+    return typeof error === 'string' ? error : (error?.message || "Terjadi kesalahan yang tidak diketahui");
   }
 
   setLoadingState(isLoading, button, buttonText, spinner) {
@@ -853,6 +1122,174 @@ class CheckoutManager {
       remainingElement.textContent = `Rp ${EcommerceUtils.numberFormat(remainingBalance)}`;
   }
 
+  showLocalizedSuccess(orderIds) {
+    EcommerceUtils.showNotification(
+      "✅ Sukses! Pesanan Anda telah berhasil dibuat.",
+      "success",
+      3000
+    );
+
+    this.showEnhancedSuccessModal(orderIds);
+
+    this.redirectWithTransition("/orders", 4000);
+  }
+
+  showEnhancedSuccessModal(orderIds) {
+    const successSummary = document.getElementById("orderSummarySuccess");
+    if (successSummary && orderIds) {
+      successSummary.innerHTML = this.generateEnhancedSuccessSummary(orderIds);
+    }
+
+    const modal = document.getElementById("success-modal");
+    if (modal) {
+      modal.classList.add("success-animation");
+      this.showModal("success-modal");
+
+      setTimeout(function() {
+        modal.classList.remove("success-animation");
+      }, 1000);
+    }
+  }
+
+  generateEnhancedSuccessSummary(orderIds) {
+    const orderCount = orderIds ? orderIds.length : 0;
+    const isMultiple = orderCount > 1;
+
+    let html = `
+      <div class="success-content">
+        <div class="success-icon-large">
+          <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+        </div>
+
+        <h3 class="success-title">Pesanan Berhasil Dibuat!</h3>
+
+        <div class="success-details">
+          <p class="success-message">
+            ${isMultiple
+              ? orderCount + " pesanan telah berhasil dibuat dan menunggu konfirmasi dari seller."
+              : "Pesanan Anda telah berhasil dibuat dan menunggu konfirmasi dari seller."
+            }
+          </p>
+
+          <div class="order-details-section">
+            <h4>Detail Pesanan:</h4>
+            <div class="order-list">
+    `;
+
+    for (let i = 0; i < orderIds.length; i++) {
+      const orderId = orderIds[i];
+      html += `
+        <div class="order-item">
+          <span class="order-label">Order #${i + 1}:</span>
+          <span class="order-id">${orderId}</span>
+          <button class="copy-order-btn" onclick="window.checkoutManager.copyOrderId('${orderId}')" title="Salin Order ID">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+          </button>
+        </div>
+      `;
+    }
+
+    html += `
+            </div>
+          </div>
+
+          <div class="next-steps">
+            <h4>Langkah Selanjutnya:</h4>
+            <ul>
+              <li>Menunggu konfirmasi dari seller (maksimal 2x24 jam)</li>
+              <li>Periksa status pesanan di halaman Riwayat Pesanan</li>
+              <li>Siapkan pembayaran jika diperlukan</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    `;
+
+    return html;
+  }
+
+  copyOrderId(orderId) {
+    const self = this;
+
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(orderId).then(function() {
+        EcommerceUtils.showNotification("Order ID " + orderId + " berhasil disalin!", "success", 2000);
+      }).catch(function() {
+        self.fallbackCopyToClipboard(orderId);
+      });
+    } else {
+      this.fallbackCopyToClipboard(orderId);
+    }
+  }
+
+  fallbackCopyToClipboard(text) {
+    const textArea = document.createElement("textarea");
+    textArea.value = text;
+    textArea.style.position = "fixed";
+    textArea.style.left = "-999999px";
+    textArea.style.top = "-999999px";
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+
+    try {
+      document.execCommand('copy');
+      EcommerceUtils.showNotification("Order ID " + text + " berhasil disalin!", "success", 2000);
+    } catch (err) {
+      EcommerceUtils.showNotification("Gagal menyalin Order ID", "error", 2000);
+    }
+
+    document.body.removeChild(textArea);
+  }
+
+  redirectWithTransition(url, delay) {
+    delay = delay || 3000;
+    const self = this;
+
+    const viewOrdersBtn = document.getElementById("view-orders-btn");
+    if (viewOrdersBtn) {
+      let countdown = Math.floor(delay / 1000);
+      const originalText = "Lihat Pesanan Sekarang";
+
+      const updateCountdown = function() {
+        if (countdown > 0) {
+          viewOrdersBtn.textContent = "Lihat Pesanan (" + countdown + "s)";
+          countdown--;
+          setTimeout(updateCountdown, 1000);
+        } else {
+          viewOrdersBtn.textContent = originalText;
+        }
+      };
+
+      updateCountdown();
+
+      // Add click handler to redirect immediately
+      viewOrdersBtn.onclick = function() {
+        self.performRedirect(url);
+      };
+    }
+
+    // Auto-redirect after delay
+    setTimeout(function() {
+      self.performRedirect(url);
+    }, delay);
+  }
+
+  performRedirect(url) {
+    document.body.style.transition = 'opacity 0.3s ease-out';
+    document.body.style.opacity = '0';
+
+    setTimeout(function() {
+      window.location.href = url;
+    }, 300);
+  }
+
   showSuccessModal(orderIds) {
     const successSummary = document.getElementById("orderSummarySuccess");
     if (successSummary && orderIds) {
@@ -863,7 +1300,7 @@ class CheckoutManager {
     
     setTimeout(() => {
       window.location.href = "/orders";
-    }, 1500); 
+    }, 1500);
   }
 
   generateSuccessSummary(orderIds) {
