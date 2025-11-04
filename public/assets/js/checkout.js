@@ -246,6 +246,7 @@ class CheckoutManager {
     this.populateUserData();
     this.disableCheckoutButton();
     this.renderOrderSummary();
+    this.renderPaymentProducts();
     this.updateBalanceInfo();
     this.validateCheckoutForm();
   }
@@ -333,6 +334,85 @@ class CheckoutManager {
         `;
 
     return html;
+  }
+  renderPaymentProducts() {
+    const container = document.getElementById("payment-products-container");
+    if (!container || !this.checkoutData?.cart) return;
+
+    container.innerHTML = '<div class="loading-skeleton">Memuat produk...</div>';
+
+    setTimeout(() => {
+      let html = "";
+
+      this.checkoutData.cart.stores.forEach((store) => {
+        html += this.renderPaymentStoreSection(store);
+      });
+
+      html += this.renderPaymentGrandTotal();
+
+      container.innerHTML = html;
+    }, 100);
+  }
+
+  renderPaymentStoreSection(store) {
+    let html = `
+      <div class="payment-store-section" data-store-id="${store.store_id}">
+        <div class="payment-store-header">
+          <div class="payment-store-info">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+              <polyline points="9 22 9 12 15 12 15 22"/>
+            </svg>
+            <span class="payment-store-name">${EcommerceUtils.escapeHtml(store.store_name)}</span>
+          </div>
+        </div>
+        <div class="payment-products-list">
+    `;
+
+    store.items.forEach((item) => {
+      html += this.renderPaymentProductItem(item);
+    });
+
+    html += `
+        </div>
+        <div class="payment-store-total">
+          <span class="store-total-label">Total ${EcommerceUtils.escapeHtml(store.store_name)}</span>
+          <span class="store-total-amount">Rp ${EcommerceUtils.numberFormat(store.subtotal)}</span>
+        </div>
+      </div>
+    `;
+
+    return html;
+  }
+
+  renderPaymentProductItem(item) {
+    return `
+      <div class="payment-product-item">
+        <div class="payment-product-info">
+          <span class="payment-product-name">${EcommerceUtils.escapeHtml(item.product_name)}</span>
+          <div class="payment-product-details">
+            <span class="payment-product-quantity">${item.quantity}x</span>
+            <span class="payment-product-price">Rp ${EcommerceUtils.numberFormat(item.price)}</span>
+          </div>
+        </div>
+        <div class="payment-product-subtotal">
+          <span>Rp ${EcommerceUtils.numberFormat(item.subtotal)}</span>
+        </div>
+      </div>
+    `;
+  }
+
+  renderPaymentGrandTotal() {
+    const grandTotal = this.checkoutData.cart.grand_total;
+    return `
+      <div class="payment-grand-total-section">
+        <div class="divider"></div>
+        <div class="payment-grand-total">
+          <span class="grand-total-label">Grand Total</span>
+          <span class="grand-total-amount">Rp ${EcommerceUtils.numberFormat(grandTotal)}</span>
+        </div>
+      </div>
+    `;
   }
 
   renderCheckoutItem(item) {
