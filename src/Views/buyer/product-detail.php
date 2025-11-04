@@ -171,7 +171,6 @@
 
         if (response.success) {
           showNotification('Produk berhasil ditambahkan ke keranjang!', 'success');
-          updateCartBadge(response.cart_count);
 
           document.getElementById('quantity-input').value = 1;
           document.getElementById('quantity-value').textContent = 1;
@@ -224,17 +223,7 @@
     }, 3000);
   }
 
-  function updateCartBadge(count, source = 'product-detail') {
-    if (window.cartBadgeManager) {
-      window.cartBadgeManager.updateAllBadges(count, source);
-      return;
-    }
-    const cartBadge = document.querySelector('.cart-badge');
-    if (cartBadge) {
-      cartBadge.textContent = count;
-      cartBadge.style.display = count > 0 ? 'flex' : 'none';
-    }
-  }
+
 
   function showLoginPopup() {
     const popup = document.createElement('div');
