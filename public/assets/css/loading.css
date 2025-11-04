@@ -32,3 +32,156 @@
     0% { transform: rotate(0deg); }
     100% { transform: rotate(360deg); }
 }
+
+.component-item.loading {
+    opacity: 0.7;
+    pointer-events: none;
+    position: relative;
+}
+
+.component-item.loading .item-loading-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(255, 255, 255, 0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    border-radius: 8px;
+}
+
+.component-item.loading .item-loading-text {
+    color: var(--text-secondary, #6b7280);
+    font-size: 14px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.component-item.loading .item-loading-text::before {
+    content: '';
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--text-secondary, #6b7280);
+    border-radius: 50%;
+    border-top-color: transparent;
+    animation: spin 1s linear infinite;
+}
+
+.quantity-control.loading,
+.delete-button.loading {
+    position: relative;
+    color: transparent !important;
+}
+
+.quantity-control .loading-spinner,
+.delete-button .loading-spinner {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: block;
+    color: var(--primary, #3b82f6);
+}
+
+.quantity-control .loading-spinner svg,
+.delete-button .loading-spinner svg {
+    width: 14px;
+    height: 14px;
+}
+
+.quantity-control .loading-spinner svg circle,
+.delete-button .loading-spinner svg circle {
+    stroke: var(--primary, #3b82f6);
+    stroke-width: 2;
+    fill: none;
+}
+
+.quantity-control.disabled,
+.delete-button.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.quantity-controls.loading {
+    position: relative;
+}
+
+.quantity-controls.loading::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--primary, #3b82f6);
+    border-radius: 50%;
+    border-top-color: transparent;
+    animation: spin 1s linear infinite;
+}
+
+.delete-button.loading svg:not(.loading-spinner svg) {
+    display: none;
+}
+
+.component-item.update-success {
+    animation: successPulse 0.6s ease-out;
+}
+
+.component-item.update-error {
+    animation: errorShake 0.5s ease-out;
+}
+
+@keyframes successPulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.02); }
+    100% { transform: scale(1); }
+}
+
+@keyframes errorShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+}
+
+.delete-button:not(.loading):hover {
+    background-color: rgba(239, 68, 68, 0.1);
+}
+
+.delete-button:not(.loading):hover svg {
+    stroke: #ef4444;
+}
+
+/* Quantity Button Hover Effects During Loading */
+.quantity-control:not(.loading):hover {
+    background-color: rgba(59, 130, 246, 0.1);
+}
+
+.quantity-control:not(.loading):hover svg {
+    stroke: #3b82f6;
+}
+
+.component-item {
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.quantity-control,
+.delete-button {
+    transition: all 0.3s ease;
+}
+
+.loading-spinner.small {
+    width: 12px !important;
+    height: 12px !important;
+}
+
+.loading-spinner.small svg {
+    width: 12px !important;
+    height: 12px !important;
+}

@@ -17,8 +17,7 @@ const debounceQuantityUpdate =
         formData.append("cart_item_id", cartItemId);
         formData.append("quantity", quantity);
 
-        showLoading(cartItemId, true);
-
+  
         EcommerceUtils.makeRequest(
           "/api/cart/update",
           "POST",
@@ -49,6 +48,11 @@ const debounceQuantityUpdate =
               updateGrandTotal(data.grand_total);
               updateCartBadge();
 
+              cartItem.classList.add('update-success');
+              setTimeout(() => {
+                cartItem.classList.remove('update-success');
+              }, 600);
+
               EcommerceUtils.showNotification(
                 "Quantity updated successfully",
                 "success",
@@ -57,10 +61,18 @@ const debounceQuantityUpdate =
               const cartItem = document.querySelector(
                 `[data-cart-item-id="${cartItemId}"]`,
               );
+
+              
+              cartItem.classList.add('update-error');
+              setTimeout(() => {
+                cartItem.classList.remove('update-error');
+              }, 500);
+
               const quantitySpan = cartItem.querySelector(".quantity-value");
               quantitySpan.textContent = originalQuantity;
-
-              location.reload();
+              if (error && error.includes('server') || (data && data.message && data.message.includes('server'))) {
+                location.reload();
+              }
 
               EcommerceUtils.showNotification(
                 error || (data ? data.message : "Gagal memperbarui"),
@@ -71,10 +83,10 @@ const debounceQuantityUpdate =
         );
       }, 500)
     : (cartItemId, quantity, originalQuantity) => {
-        console.log("Fallback: Executing quantity update immediately");
+
       };
 
-function updateQuantity(cartItemId, quantity) {
+function updateQuantity(cartItemId, quantity, action = 'decrease') {
   const cartItem = document.querySelector(
     `[data-cart-item-id="${cartItemId}"]`,
   );
@@ -97,6 +109,9 @@ function updateQuantity(cartItemId, quantity) {
 
   recalculateAllTotals();
   updateTotalProductsCount();
+  if (action === 'increase' || action === 'decrease') {
+    showLoading(cartItemId, true, action);
+  }
 
   debounceQuantityUpdate(cartItemId, quantity, originalQuantity);
 }
@@ -187,7 +202,7 @@ window.decreaseQuantity = function (cartItemId) {
   );
 
   if (currentValue > 1) {
-    updateQuantity(cartItemId, currentValue - 1);
+    updateQuantity(cartItemId, currentValue - 1, 'decrease');
   } else {
     if (typeof EcommerceUtils !== "undefined") {
       EcommerceUtils.showNotification("Quantity minimum is 1", "error");
@@ -217,7 +232,7 @@ window.increaseQuantity = function (cartItemId) {
   );
 
   if (currentValue < stockInfo) {
-    updateQuantity(cartItemId, currentValue + 1);
+    updateQuantity(cartItemId, currentValue + 1, 'increase');
   } else {
     if (typeof EcommerceUtils !== "undefined") {
       EcommerceUtils.showNotification("Stok tidak mencukupi", "error");
@@ -227,7 +242,7 @@ window.increaseQuantity = function (cartItemId) {
   }
 };
 
-const showLoading = (cartItemId, isLoading) => {
+const showLoading = (cartItemId, isLoading, action = null) => {
   const itemElement = document.querySelector(
     `.component-item[data-cart-item-id='${cartItemId}']`,
   );
@@ -235,12 +250,57 @@ const showLoading = (cartItemId, isLoading) => {
 
   if (isLoading) {
     itemElement.classList.add("loading");
+
     const buttons = itemElement.querySelectorAll(".quantity-control, .delete-button");
-    buttons.forEach((btn) => (btn.disabled = true));
+    buttons.forEach((btn) => {
+      btn.disabled = true;
+      btn.classList.add('disabled');
+    });
+
+    if (action) {
+    const actionButton = itemElement.querySelector(`[data-action="${action}"]`);
+    if (actionButton) {
+        const spinner = actionButton.querySelector('.loading-spinner');
+        const icon = actionButton.querySelector('svg:not(.loading-spinner svg)');
+
+        if (spinner) {
+          spinner.style.display = 'block';
+        }
+        if (icon) {
+          icon.style.display = 'none';
+        }
+      }
+    }
+
+    
+    if (!itemElement.querySelector('.item-loading-overlay')) {
+      const overlay = document.createElement('div');
+      overlay.className = 'item-loading-overlay';
+      overlay.innerHTML = '<div class="item-loading-text">Processing...</div>';
+      itemElement.style.position = 'relative';
+      itemElement.appendChild(overlay);
+    }
+
   } else {
     itemElement.classList.remove("loading");
     const buttons = itemElement.querySelectorAll(".quantity-control, .delete-button");
-    buttons.forEach((btn) => (btn.disabled = false));
+    buttons.forEach((btn) => {
+      btn.disabled = false;
+      btn.classList.remove('disabled');
+    });
+
+    const spinners = itemElement.querySelectorAll('.loading-spinner');
+    const icons = itemElement.querySelectorAll('svg:not(.loading-spinner svg)');
+    spinners.forEach(spinner => {
+      spinner.style.display = 'none';
+    });
+    icons.forEach(icon => {
+      icon.style.display = 'block';
+    });
+    const overlay = itemElement.querySelector('.item-loading-overlay');
+    if (overlay) {
+      overlay.remove();
+    }
   }
 };
 
@@ -248,24 +308,42 @@ const deleteItem = (cartItemId) => {
   const formData = new FormData();
   formData.append("cart_item_id", cartItemId);
 
-  showLoading(cartItemId, true);
+  showLoading(cartItemId, true, 'delete');
 
   EcommerceUtils.makeRequest(
     "/api/cart/remove",
     "POST",
     formData,
     function (data, error) {
+      const cartItem = document.querySelector(
+        `.component-item[data-cart-item-id='${cartItemId}']`,
+      );
       if (data && data.success) {
-        document
-          .querySelector(`.component-item[data-cart-item-id='${cartItemId}']`)
-          .remove();
-        updateGrandTotal(data.grand_total);
-        updateCartBadge(data.cart_count);
+        // Add fade-out animation before removing
+        cartItem.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+        cartItem.style.opacity = '0';
+        cartItem.style.transform = 'translateX(-20px)';
+        setTimeout(() => {
+          cartItem.remove();
+          updateGrandTotal(data.grand_total);
+          updateCartBadge(data.cart_count);
+          if (document.querySelectorAll(".component-item").length === 0) {
+            // Add fade-out effect before reload
+            document.body.style.opacity = '0';
+            setTimeout(() => {
+              location.reload();
+            }, 300);
+          }
+        }, 300);
+
         EcommerceUtils.showNotification("Item dihapus", "success");
-        if (document.querySelectorAll(".component-item").length === 0) {
-          location.reload();
-        }
       } else {
+        // Add error animation
+        cartItem.classList.add('update-error');
+        setTimeout(() => {
+          cartItem.classList.remove('update-error');
+        }, 500);
+
         showLoading(cartItemId, false);
         EcommerceUtils.showNotification(
           error || (data ? data.message : "Gagal menghapus"),

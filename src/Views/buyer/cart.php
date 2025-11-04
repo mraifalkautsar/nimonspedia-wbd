@@ -1,4 +1,5 @@
 <?php require_once __DIR__ . "/../layouts/_header.php"; ?>
+<?php require_once __DIR__ . "/../components/loading.php"; ?>
 
 <div class="component-container">
     <?php if ($isEmpty): ?>
@@ -50,8 +51,7 @@
                                         <div class="component-item" data-cart-item-id="<?php echo $item[
                                             "cart_item_id"
                                         ]; ?>">
-                                            <!-- Kiri: Gambar -->
-                                            <div class="component-item-image">
+                                              <div class="component-item-image">
                                                 <a href="/product/<?php echo $item[
                                                     "product_id"
                                                 ]; ?>">
@@ -68,10 +68,8 @@
                                                 </a>
                                             </div>
 
-                                            <!-- Kanan: Konten -->
-                                            <div class="component-item-content">
-                                                <!-- Atas: Nama item + Subtotal -->
-                                                <div class="item-header">
+                                              <div class="component-item-content">
+                                                    <div class="item-header">
                                                     <div class="component-item-name">
                                                         <a href="/product/<?php echo $item[
                                                             "product_id"
@@ -94,34 +92,51 @@
                                                     </div>
                                                 </div>
 
-                                                <!-- Bawah: Kontrol quantity dengan trash di kiri -->
-                                                <div class="item-controls">
+                                                      <div class="item-controls">
                                                     <button class="delete-button" onclick="confirmDelete(<?php echo $item[
                                                         "cart_item_id"
-                                                    ]; ?>)">
+                                                    ]; ?>)" data-action="delete">
                                                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                                                             <polyline points="3 6 5 6 21 6"/>
                                                             <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
                                                         </svg>
+                                                        <div class="loading-spinner" style="display: none;">
+                                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                                <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-dasharray="31.416" stroke-dashoffset="31.416"/>
+                                                                <animateTransform attributeName="transform" attributeType="XML" type="rotate" from="0 12 12" to="360 12 12" dur="0.8s" repeatCount="indefinite"/>
+                                                            </svg>
+                                                        </div>
                                                     </button>
                                                     <div class="quantity-controls">
                                                         <button type="button" class="quantity-control minus" onclick="decreaseQuantity(<?php echo $item[
                                                             "cart_item_id"
-                                                        ]; ?>)">
+                                                        ]; ?>)" data-action="decrease">
                                                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="3" stroke-linecap="round">
                                                                 <line x1="5" y1="12" x2="19" y2="12"/>
                                                             </svg>
+                                                            <div class="loading-spinner" style="display: none;">
+                                                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                                    <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-dasharray="31.416" stroke-dashoffset="31.416"/>
+                                                                    <animateTransform attributeName="transform" attributeType="XML" type="rotate" from="0 12 12" to="360 12 12" dur="0.8s" repeatCount="indefinite"/>
+                                                                </svg>
+                                                            </div>
                                                         </button>
                                                         <span class="quantity-value"><?php echo $item[
                                                             "quantity"
                                                         ]; ?></span>
                                                         <button type="button" class="quantity-control plus" onclick="increaseQuantity(<?php echo $item[
                                                             "cart_item_id"
-                                                        ]; ?>)">
+                                                        ]; ?>)" data-action="increase">
                                                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="3" stroke-linecap="round">
                                                                 <line x1="12" y1="5" x2="12" y2="19"/>
                                                                 <line x1="5" y1="12" x2="19" y2="12"/>
                                                             </svg>
+                                                            <div class="loading-spinner" style="display: none;">
+                                                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                                    <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-dasharray="31.416" stroke-dashoffset="31.416"/>
+                                                                    <animateTransform attributeName="transform" attributeType="XML" type="rotate" from="0 12 12" to="360 12 12" dur="0.8s" repeatCount="indefinite"/>
+                                                                </svg>
+                                                            </div>
                                                         </button>
                                                     </div>
                                                     <span class="stock-info">Stok: <?php echo $item[
