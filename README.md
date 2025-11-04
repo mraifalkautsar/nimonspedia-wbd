@@ -1,4 +1,4 @@
-<img width="2879" height="1543" alt="image" src="https://github.com/user-attachments/assets/11f6d320-e78a-4d87-abea-f0ece3a49e53" /># Nimonspedia Web Application
+# Nimonspedia Web Application
 # Tugas Besar Milestone 1 IF3110 2025/2026
 
 ## Deskripsi Aplikasi Web
@@ -84,6 +84,7 @@ http://localhost:8000
 <img width="2879" height="1549" alt="image" src="https://github.com/user-attachments/assets/148f8f4b-8cd3-47c3-bf74-492166df6ace" />
 <img width="2879" height="1550" alt="image" src="https://github.com/user-attachments/assets/c0157238-da9f-4af9-a220-7bc580d70613" />
 <img width="2878" height="1548" alt="image" src="https://github.com/user-attachments/assets/8f7d79a2-298e-455d-9509-4eb4d3c7f4fb" />
+<img width="2879" height="1543" alt="image" src="https://github.com/user-attachments/assets/11f6d320-e78a-4d87-abea-f0ece3a49e53" />
 
 ## Pembagian Tugas
 
