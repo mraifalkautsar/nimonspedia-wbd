@@ -39,33 +39,33 @@ Untuk menjalankan aplikasi ini, diperlukan:
     cd milestone-1-tugas-besar-if-3110-web-based-development-k01-20
     ```
 
-2.  **Bangun dan Jalankan Container Docker:**
+2.  **Bangun dan Jalankan Container Docker:** <br>
     Perintah ini akan membangun image Docker dan menjalankan semua layanan yang didefinisikan dalam `docker-compose.yml` (Nginx, PHP-FPM, PostgreSQL).
     ```bash
     docker-compose up --build -d
     ```
     Opsi `-d` akan menjalankan container di latar belakang.
 
-3.  **Memuat Database Dump (Opsional):**
-    a.  Pastikan container Docker berjalan (`docker-compose up -d`).
-    b.  Salin file `database_dump.sql` ke dalam container `nimonspedia-db`:
+3.  **Memuat Database Dump (Opsional):** <br>
+    a.  Pastikan container Docker berjalan (`docker-compose up -d`). <br>
+    b.  Salin file `database_dump.sql` ke dalam container `nimonspedia-db`: <br>
         ```bash
         docker cp sql/database_dump.sql nimonspedia-db:/tmp/database_dump.sql
-        ```
-    c.  Bersihkan database terlebih dahulu (opsional, jika ingin memulai dari awal):
+        ```<br>
+    c.  Bersihkan database terlebih dahulu (opsional, jika ingin memulai dari awal): <br>
         ```bash
         docker exec nimonspedia-db psql -U nimons_user -d nimonspedia_db -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
-        ```
-    d.  Jalankan perintah `psql` di dalam container database untuk mengembalikan dump:
+        ```<br>
+    d.  Jalankan perintah `psql` di dalam container database untuk mengembalikan dump: <br>
         ```bash
         docker exec nimonspedia-db psql -U nimons_user -d nimonspedia_db -f /tmp/database_dump.sql
-        ```
+        ```<br>
         Jika diminta kata sandi, isi `nimons_password`.
 
-4.  **Menjalankan Seeder Secara Manual (Opsional):**
-    Jika database perlu diisi dengan data awal menggunakan seeder:
-    a.  Pastikan container Docker berjalan.
-    b.  Jalankan perintah berikut:
+4.  **Menjalankan Seeder Secara Manual (Opsional):** <br>
+    Jika database perlu diisi dengan data awal menggunakan seeder: <br>
+    a.  Pastikan container Docker berjalan. <br>
+    b.  Jalankan perintah berikut: <br>
         ```bash
         docker exec nimonspedia-php php /var/www/html/src/scripts/seeder.php
         ```
