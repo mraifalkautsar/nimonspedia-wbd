@@ -203,6 +203,36 @@ class EcommerceUtils {
     }
   }
 
+  static showConfirmationModal(message, onConfirm, onCancel = null) {
+    const modal = document.getElementById('confirmation-modal');
+    const messageElement = document.getElementById('confirmation-modal-message');
+    const confirmBtn = document.getElementById('confirmation-confirm-btn');
+    const cancelBtn = document.getElementById('confirmation-cancel-btn');
+
+    if (!modal || !messageElement || !confirmBtn || !cancelBtn) {
+      console.error('Confirmation modal elements not found.');
+      return;
+    }
+
+    messageElement.textContent = message;
+
+    // Clear previous event listeners
+    confirmBtn.onclick = null;
+    cancelBtn.onclick = null;
+
+    confirmBtn.onclick = () => {
+      EcommerceUtils.closeModal('confirmation-modal');
+      if (onConfirm) onConfirm();
+    };
+
+    cancelBtn.onclick = () => {
+      EcommerceUtils.closeModal('confirmation-modal');
+      if (onCancel) onCancel();
+    };
+
+    EcommerceUtils.showModal('confirmation-modal');
+  }
+
   static getCsrfToken() {
     const csrfInput = document.getElementById("csrfToken");
     if (csrfInput) return csrfInput.value;
