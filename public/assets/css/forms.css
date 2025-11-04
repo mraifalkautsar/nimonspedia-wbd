@@ -242,3 +242,56 @@ textarea.form-control {
 .form-control.is-invalid:focus {
     box-shadow: 0 0 0 0.25rem rgba(220, 53, 69, 0.25);
 }
+
+.user-type-toggle {
+    align-items: center;
+    justify-content: center;
+    display: flex;
+    background: #D4A574;
+    border-radius: 50px;
+    padding: 4px;
+    margin: 16px auto;
+    position: relative;
+    width: 100%;
+    max-width: 400px;
+}
+
+.user-type-option {
+  flex: 1;
+  position: relative;
+  z-index: 2;
+}
+
+.user-type-option input[type="radio"] {
+  display: none;
+}
+
+.user-type-option label {
+  display: block;
+  text-align: center;
+  padding: 12px 24px;
+  border-radius: 46px;
+  cursor: pointer;
+  font-weight: 500;
+  font-size: 16px;
+  color: #8B4513;
+  transition: all 0.3s ease;
+  margin: 0;
+  background: transparent;
+  border: none;
+}
+
+.user-type-option input[type="radio"]:checked + label {
+  background: linear-gradient(135deg, #F4B942, #E6A532);
+  color: white;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  transform: translateY(-1px);
+}
+
+.user-type-option label:hover {
+  color: #654321;
+}
+
+.user-type-option input[type="radio"]:checked + label:hover {
+  color: white;
+}
