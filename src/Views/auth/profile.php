@@ -1,12 +1,6 @@
 <?php require_once __DIR__ . "/../layouts/_header.php"; ?>
 
-<?php if (!empty($flash)) : ?>
-  <?php if ($flash['success']) : ?>
-    <div class="toast toast-success"><?= htmlspecialchars($flash['message']) ?></div>
-  <?php else : ?>
-    <div class="toast toast-error"><?= htmlspecialchars($flash['message']) ?></div>
-  <?php endif; ?>
-<?php endif; ?>
+
 
 <div class="auth-page">
   <div class="auth-container">
@@ -69,14 +63,28 @@
 
 <?php require_once __DIR__ . "/../layouts/_footer.php"; ?>
 
+<?php if (!empty($flash)): ?>
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    if (typeof showFlashPopup === 'function') {
+      showFlashPopup(<?= json_encode($flash['message']) ?>, <?= json_encode($flash['success'] ? 'success' : 'error') ?>);
+    }
+  });
+</script>
+<?php endif; ?>
+
 <script>
 document.getElementById('profileSave').addEventListener('click', function(){
-  if (!confirm('Simpan perubahan profil?')) return;
-  const submitBtn = this;
-  const saving = document.getElementById('profileSaving');
-  submitBtn.disabled = true;
-  saving.style.display = 'inline';
-  document.getElementById('profileForm').submit();
+  EcommerceUtils.showConfirmationModal(
+    'Simpan perubahan profil?',
+    () => {
+      const submitBtn = this;
+      const saving = document.getElementById('profileSaving');
+      submitBtn.disabled = true;
+      saving.style.display = 'inline';
+      document.getElementById('profileForm').submit();
+    }
+  );
 });
 
 document.getElementById('changePwdBtn').addEventListener('click', function(){
@@ -96,12 +104,16 @@ document.getElementById('changePwdBtn').addEventListener('click', function(){
   const err = validatePassword(newp);
   if (err){ alert(err); return; }
 
-  if (!confirm('Yakin ingin mengubah password?')) return;
-  const btn = this;
-  const loading = document.getElementById('changePwdLoading');
-  btn.disabled = true;
-  loading.style.display = 'inline';
-  document.getElementById('changePwdForm').submit();
+  EcommerceUtils.showConfirmationModal(
+    'Yakin ingin mengubah password?',
+    () => {
+      const btn = this;
+      const loading = document.getElementById('changePwdLoading');
+      btn.disabled = true;
+      loading.style.display = 'inline';
+      document.getElementById('changePwdForm').submit();
+    }
+  );
 });
 
 document.addEventListener('click', function(e){

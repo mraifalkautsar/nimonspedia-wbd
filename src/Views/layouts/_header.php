@@ -36,6 +36,7 @@ try {
     <link rel="stylesheet" href="/assets/css/style.css">
     <link rel="stylesheet" href="/assets/css/popup.css">
     <link rel="stylesheet" href="/assets/css/header.css">
+    <script src="/assets/js/popup.js"></script>
 </head>
 <body>
 
@@ -254,6 +255,17 @@ try {
         </div>
     </div>
     <?php endif; ?>
+
+    <div class="modal" id="confirmation-modal">
+        <div class="modal-content confirmation-modal-content">
+            <h3 class="component-title text-center" id="confirmation-modal-title">Konfirmasi</h3>
+            <p class="text-center" id="confirmation-modal-message">Apakah Anda yakin?</p>
+            <div class="modal-actions gap-4">
+                <button type="button" class="btn btn-outline flex-1" id="confirmation-cancel-btn">Batal</button>
+                <button type="button" class="btn btn-primary flex-1" id="confirmation-confirm-btn">Ya</button>
+            </div>
+        </div>
+    </div>
     
     <main class="main-content">
 
