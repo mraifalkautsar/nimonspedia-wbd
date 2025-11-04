@@ -9,7 +9,6 @@ class CheckoutManager {
     this.maxBindAttempts = 5;
 
     if (!document.getElementById("checkout-form")) {
-      console.log("Checkout form not found, skipping initialization");
       return;
     }
 
@@ -68,7 +67,7 @@ class CheckoutManager {
       this.bindModalEvents();
 
       setTimeout(() => {
-        const topupBtn = document.getElementById("open-topup-modal");
+        const topupBtn = document.getElementById("checkout-open-topup-modal");
         if (topupBtn) {
           topupBtn.addEventListener("click", () => this.showTopupModal());
         }
@@ -108,7 +107,7 @@ class CheckoutManager {
     const cancelBtn = document.getElementById("cancel-checkout-btn");
     if (cancelBtn) {
       cancelBtn.addEventListener("click", () =>
-        this.closeModal("confirmation-modal"),
+        this.closeModal("checkout-confirmation-modal"),
       );
     }
 
@@ -245,6 +244,7 @@ class CheckoutManager {
     this.hideAllStates();
     this.clearAllErrorMessages(); 
     this.populateUserData();
+    this.disableCheckoutButton();
     this.renderOrderSummary();
     this.updateBalanceInfo();
     this.validateCheckoutForm();
@@ -285,13 +285,18 @@ class CheckoutManager {
     const container = document.getElementById("order-items-container");
     if (!container || !this.checkoutData?.cart) return;
 
-    let html = "";
+    container.innerHTML = '<div class="loading-skeleton">Memuat items...</div>';
 
-    this.checkoutData.cart.stores.forEach((store) => {
-      html += this.renderStoreSection(store);
-    });
+    setTimeout(() => {
+      let html = "";
 
-    container.innerHTML = html;
+      this.checkoutData.cart.stores.forEach((store) => {
+        html += this.renderStoreSection(store);
+      });
+
+      container.innerHTML = html;
+      this.enableCheckoutButton();
+    }, 100);
   }
 
   renderStoreSection(store) {
@@ -440,7 +445,6 @@ class CheckoutManager {
 
   
   validateCheckoutForm() {
-    
     let isBalanceSufficient = true;
 
     if (this.checkoutData) {
@@ -452,24 +456,8 @@ class CheckoutManager {
       }
     }
 
-
     const fullNameInput = document.getElementById("fullName");
     const addressInput = document.getElementById("address");
-
-    console.log("Validation check:");
-    console.log("- fullNameInput:", fullNameInput ? "found" : "not found");
-    console.log("- addressInput:", addressInput ? "found" : "not found");
-    console.log(
-      "- fullName value:",
-      fullNameInput ? fullNameInput.value.trim() : "N/A",
-    );
-    console.log(
-      "- address value:",
-      addressInput ? addressInput.value.trim() : "N/A",
-    );
-    console.log("- checkoutData:", this.checkoutData ? "loaded" : "not loaded");
-    console.log("- isLoading:", this.isLoading);
-    console.log("- isBalanceSufficient:", isBalanceSufficient);
 
     const isFormValid =
       fullNameInput &&
@@ -481,10 +469,6 @@ class CheckoutManager {
     const isCheckoutEnabled =
       isBalanceSufficient && isFormValid && !this.isLoading;
     this.updateCheckoutButton(isCheckoutEnabled);
-
-    console.log("- isFormValid:", isFormValid);
-    console.log("- isCheckoutEnabled:", isCheckoutEnabled);
-    console.log("Final validation result:", isCheckoutEnabled);
 
     return isCheckoutEnabled;
   }
@@ -535,10 +519,7 @@ class CheckoutManager {
 
   
   handleCheckout() {
-    console.log("Checkout button clicked!");
-
     if (!this.validateCheckoutForm()) {
-      console.log("Form validation failed");
       EcommerceUtils.showNotification(
         "Mohon lengkapi semua field yang diperlukan",
         "error",
@@ -546,7 +527,6 @@ class CheckoutManager {
       return;
     }
 
-    console.log("Form validation passed, showing confirmation modal");
     this.showConfirmModal();
   }
 
@@ -571,20 +551,20 @@ class CheckoutManager {
 
         if (error) {
           EcommerceUtils.showNotification(error, "error");
-          this.closeModal("confirmation-modal");
+          this.closeModal("checkout-confirmation-modal");
           return;
         }
 
         
         if (response && response.success === true) {
-          this.closeModal("confirmation-modal");
+          this.closeModal("checkout-confirmation-modal");
           this.showSuccessModal(response.order_ids);
         } else {
           
           const errorMessage =
             (response && response.message) || "Checkout gagal";
           EcommerceUtils.showNotification(errorMessage, "error");
-          this.closeModal("confirmation-modal");
+          this.closeModal("checkout-confirmation-modal");
         }
       },
     );
@@ -645,12 +625,17 @@ class CheckoutManager {
   
   showLoading() {
     this.hideAllStates();
+    this.disableCheckoutButton();
+    const loadingOverlay = document.getElementById("loading-overlay");
     const loadingState = document.getElementById("loadingState");
+    if (loadingOverlay) loadingOverlay.classList.add("show");
     if (loadingState) loadingState.classList.remove("hidden");
   }
 
   hideLoading() {
+    const loadingOverlay = document.getElementById("loading-overlay");
     const loadingState = document.getElementById("loadingState");
+    if (loadingOverlay) loadingOverlay.classList.remove("show");
     if (loadingState) loadingState.classList.add("hidden");
   }
 
@@ -686,51 +671,14 @@ class CheckoutManager {
 
   
   showModal(modalId) {
-    console.log(`=== DEBUG: showModal(${modalId}) ===`);
     const modal = document.getElementById(modalId);
-    console.log("Modal element found:", !!modal);
 
     if (modal) {
-      console.log("Modal classes before:", modal.className);
-      console.log(
-        "Modal style display before:",
-        window.getComputedStyle(modal).display,
-      );
-      console.log(
-        "Modal style visibility before:",
-        window.getComputedStyle(modal).visibility,
-      );
-      console.log(
-        "Modal style z-index before:",
-        window.getComputedStyle(modal).zIndex,
-      );
-
       modal.classList.add("show");
       document.body.classList.add("modal-open");
-
-      console.log("Modal classes after:", modal.className);
-      console.log(
-        "Modal style display after:",
-        window.getComputedStyle(modal).display,
-      );
-      console.log(
-        "Modal style visibility after:",
-        window.getComputedStyle(modal).visibility,
-      );
-      console.log(
-        "Modal style z-index after:",
-        window.getComputedStyle(modal).zIndex,
-      );
-      console.log("Modal offsetWidth:", modal.offsetWidth);
-      console.log("Modal offsetHeight:", modal.offsetHeight);
-      console.log(
-        "Modal.getBoundingClientRect():",
-        modal.getBoundingClientRect(),
-      );
     } else {
       console.error(`Modal with ID '${modalId}' not found in DOM!`);
     }
-    console.log("=== END DEBUG ===");
   }
 
   closeModal(modalId) {
@@ -749,21 +697,15 @@ class CheckoutManager {
   }
 
   showConfirmModal() {
-    console.log("showConfirmModal() called");
-
-    
-    const modalExists = !!document.getElementById("confirmation-modal");
-    console.log("Confirmation modal exists in DOM:", modalExists);
+    const modalExists = !!document.getElementById("checkout-confirmation-modal");
 
     if (!modalExists) {
-      console.error("CRITICAL ERROR: confirmation-modal not found in DOM!");
+      console.error("CRITICAL ERROR: checkout-confirmation-modal not found in DOM!");
       return;
     }
 
     this.populateConfirmationModal();
-    console.log("populateConfirmationModal() completed");
-    this.showModal("confirmation-modal");
-    console.log("showModal() completed");
+    this.showModal("checkout-confirmation-modal");
   }
 
   populateConfirmationModal() {
@@ -857,14 +799,20 @@ class CheckoutManager {
   }
 
   showTopupModal() {
-    this.showModal("topup-modal");
+    const modal = document.getElementById("topup-modal");
+    if (modal) {
+      modal.classList.add("show");
+      document.body.classList.add("modal-open");
+    } else {
+      console.error("Topup modal not found");
+    }
   }
 }
 
 
 window.closeConfirmModal = function () {
   if (window.checkoutManager) {
-    window.checkoutManager.closeModal("confirmation-modal");
+    window.checkoutManager.closeModal("checkout-confirmation-modal");
   }
 };
 

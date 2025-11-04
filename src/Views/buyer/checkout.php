@@ -1,4 +1,5 @@
 <?php require_once __DIR__ . "/../layouts/_header.php"; ?>
+<?php require_once __DIR__ . "/../components/loading.php"; ?>
 
 <link rel="stylesheet" href="/assets/css/ecommerce.css">
 <link rel="stylesheet" href="/assets/css/checkout.css">
@@ -66,7 +67,7 @@
                 <div id="checkout-error" class="form-error hidden"></div>
                 <div id="balance-warning" class="balance-warning hidden">
                     <p> Saldo Anda tidak mencukupi untuk menyelesaikan pembayaran ini.</p>
-                    <button type="button" id="open-topup-modal" class="component-button">Top-up Saldo</button>
+                    <button type="button" id="checkout-open-topup-modal" class="component-button">Top-up Saldo</button>
                 </div>
                 <div class="checkout-buttons">
                     <a href="/cart" class="btn btn-secondary">Kembali</a>
@@ -113,11 +114,11 @@
 </div>
 
 <!-- Modals -->
-<div id="confirmation-modal" class="modal">
+<div id="checkout-confirmation-modal" class="modal">
     <div class="modal-content">
         <div class="modal-header">
             <h3>Konfirmasi Checkout</h3>
-            <button class="modal-close" onclick="if(window.checkoutManager) window.checkoutManager.closeModal('confirmation-modal')">
+            <button class="modal-close" onclick="if(window.checkoutManager) window.checkoutManager.closeModal('checkout-confirmation-modal')">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <line x1="18" y1="6" x2="6" y2="18"/>
                     <line x1="6" y1="6" x2="18" y2="18"/>
