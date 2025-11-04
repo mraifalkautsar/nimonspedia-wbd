@@ -85,6 +85,11 @@ http://localhost:8000
 <img width="2878" height="1470" alt="image" src="https://github.com/user-attachments/assets/7ad37ff9-0207-4ed3-929b-da7a8ca9bccf" />
 <img width="2861" height="1470" alt="image" src="https://github.com/user-attachments/assets/5bcb5575-eb54-4617-ae49-4b6e1459a246" />
 
+<img width="1911" height="1080" alt="image" src="https://github.com/user-attachments/assets/027407b4-bdd8-443e-8d68-583ac614839f" />
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/3549ba5c-7e26-42a3-ab70-9f6c5b914f3c" />
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/ffb6223b-0426-4697-a16c-e6a28741b8fc" />
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/4cf6a083-31bc-46e4-abb0-2e89b1c7dac9" />
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/d021c514-b177-429d-8347-64e444d9b688" />
 
 
 ## Lighthouse
