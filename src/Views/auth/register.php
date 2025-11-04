@@ -85,7 +85,7 @@
 
           <div class="form-group">
             <label for="logo">Logo Toko</label>
-            <input type="file" id="logo" name="logo" accept="image/*" class="<?= isset($errors['logo']) ? 'is-invalid' : '' ?>">
+            <input type="file" id="logo" name="logo" accept="image/jpeg,image/png,image/webp" class="<?= isset($errors['logo']) ? 'is-invalid' : '' ?>">
             <?php $fieldName = 'logo'; require __DIR__ . '/../components/field_error.php'; ?>
           </div>
         </div>
