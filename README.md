@@ -76,3 +76,12 @@ Setelah langkah instalasi (terutama langkah 2) selesai, server web akan otomatis
 ```
 http://localhost:8000
 ```
+
+## Pembagian Tugas
+
+| Nama                          | NIM        | Server Side                                                              | Client Side                                                              |
+| ----------------------------- | ---------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| Muhammad Ra'if Alkautsar      | 13523011   | Autentikasi, session management, hashing password, data seeding, filter, advanced search | Login dan register, profil                                               |
+| Shannon Aurellius A Lie       | 13523019   | Product discovery, server-side pagination, logic detail produk/toko, UI/UX | Halaman home dan discovery, desain produk dan toko, responsivitas      |
+| Faqih Muhammad Syuhada        | 13523057   | Cart persistence, logic balance management, logic checkout, UI/UX        | Halaman shopping cart, halaman checkout                                  |
+| Indah Novita Tangdililing     | 13523047   | Logic CRUD produk seller, logic order management, logic order history buyer | Dashboard seller, product management, add/edit produk, order management |
