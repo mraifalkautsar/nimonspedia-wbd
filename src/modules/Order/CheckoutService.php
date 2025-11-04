@@ -19,7 +19,7 @@ class CheckoutService
 
     public function processCheckout(
         int $buyerId,
-        string $shippingAddress,
+        string $shippingAddress
     ): array {
         $user = User::findById($buyerId);
         if ($user === null || strtoupper($user->role) !== "BUYER") {
@@ -54,18 +54,26 @@ class CheckoutService
                 $productIdsToClear[] = $item["product_id"];
             }
         }
-
-        if ($user->balance < $grandTotal) {
-            throw new Exception(
-                "Insufficient balance. Required: {$grandTotal}, Available: {$user->balance}.",
-            );
-        }
-
         try {
             $this->pdo->beginTransaction();
 
-            $newBalance = $user->balance - $grandTotal;
-            User::updateBalance($buyerId, $newBalance);
+            
+            if ($user->balance < $grandTotal) {
+                throw new Exception(
+                    "Insufficient balance. Required: {$grandTotal}, Available: {$user->balance}.",
+                );
+            }
+
+            
+            $stmt = $this->pdo->prepare("UPDATE users SET balance = balance - :amount WHERE user_id = :user_id AND balance >= :amount");
+            $stmt->execute([
+                "amount" => $grandTotal,
+                "user_id" => $buyerId
+            ]);
+
+            if ($stmt->rowCount() === 0) {
+                throw new Exception("Balance changed during checkout. Please try again.");
+            }
 
             $createdOrderIds = [];
 
