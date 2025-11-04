@@ -546,408 +546,357 @@ try {
     </div>
     
     <main class="main-content">
+<script>
+document.addEventListener("DOMContentLoaded", function() {
 
-    <script>
-        document.addEventListener("DOMContentLoaded", () => {
-            const topupModal = document.getElementById('topup-modal');
-            const openTopupBtn = document.getElementById('open-topup-modal');
-            const closeTopupBtn = document.getElementById('close-topup-modal');
-            const topupForm = document.getElementById('topup-form');
+    function setupMobileNavigation() {
+        var mobileToggleSeller = document.getElementById('mobile-menu-toggle');
+        var mobileToggleBuyer = document.getElementById('mobile-menu-toggle-buyer');
+        var mobileToggleGuest = document.getElementById('mobile-menu-toggle-guest');
+        
+        var mobileNavSeller = document.getElementById('mobile-navigation');
+        var mobileNavBuyer = document.getElementById('mobile-navigation-buyer');
+        var mobileNavGuest = document.getElementById('mobile-navigation-guest');
+        
+        var mobileCloseSeller = document.getElementById('mobile-nav-close');
+        var mobileCloseBuyer = document.getElementById('mobile-nav-close-buyer');
+        var mobileCloseGuest = document.getElementById('mobile-nav-close-guest');
+        
+        var backdropSeller = document.getElementById('mobile-nav-backdrop');
+        var backdropBuyer = document.getElementById('mobile-nav-backdrop-buyer');
+        var backdropGuest = document.getElementById('mobile-nav-backdrop-guest');
 
-            if (topupModal && openTopupBtn && closeTopupBtn && topupForm) {
-                
-                openTopupBtn.addEventListener('click', () => {
-                    topupModal.classList.add('show');
-                });
-
-                const closeTopupModal = () => {
-                    topupModal.classList.remove('show');
-                };
-
-                closeTopupBtn.addEventListener('click', closeTopupModal);
-
-                topupModal.addEventListener('click', (e) => {
-                    if (e.target === topupModal) {
-                        closeTopupModal();
-                    }
-                });
-
-                topupForm.addEventListener('submit', function(e) {
-                    e.preventDefault(); 
-                    
-                    const submitButton = this.querySelector('.topup-btn-submit');
-                    submitButton.textContent = 'Memproses...';
-                    submitButton.disabled = true;
-
-                    fetch('/balance/topup', {
-                        method: 'POST',
-                        body: new FormData(this)
-                    })
-                    .then(response => {
-                        if (!response.ok) {
-                            return response.json().then(err => { 
-                                throw new Error(err.message || 'Terjadi kesalahan server.') 
-                            });
-                        }
-                        return response.json();
-                    })
-                    .then(data => {
-                        if (data.success) {
-                            if(typeof showFlashPopup === 'function') {
-                                showFlashPopup(data.message, 'success');
-                            }
-                            
-                            const balanceDisplay = openTopupBtn.querySelector('span:last-child');
-                            if (balanceDisplay) {
-                                balanceDisplay.textContent = data.new_balance_formatted;
-                            }
-                            
-                            closeTopupModal();
-                            topupForm.reset(); 
-
-                        } else {
-                            throw new Error(data.message || 'Gagal melakukan top-up.');
-                        }
-                    })
-                    .catch(error => {
-                        console.error('Fetch Error:', error);
-                        if(typeof showFlashPopup === 'function') {
-                            showFlashPopup(error.message, 'error');
-                        }
-                    })
-                    .finally(() => {
-                        submitButton.textContent = 'Top-Up';
-                        submitButton.disabled = false;
-                    });
-                });
+        function openMobileNav(nav, toggle) {
+            if (nav && toggle) {
+                nav.style.display = 'block';
+                nav.classList.add('mobile-navigation--active');
+                toggle.setAttribute('aria-expanded', 'true');
+                document.body.style.overflow = 'hidden';
             }
+        }
 
-            const filterModal = document.getElementById('filter-modal');
-            const openFilterBtns = document.querySelectorAll('#open-filter-modal-buyer, #open-filter-modal-guest');
-            const closeFilterBtn = document.getElementById('close-filter-modal');
-
-            if (filterModal && openFilterBtns.length > 0 && closeFilterBtn) {
-                
-                const openFilterModal = () => {
-                    filterModal.classList.add('show');
-                };
-
-                const closeFilterModal = () => {
-                    filterModal.classList.remove('show');
-                };
-
-                openFilterBtns.forEach(btn => {
-                    btn.addEventListener('click', openFilterModal);
-                });
-
-                closeFilterBtn.addEventListener('click', closeFilterModal);
-
-                filterModal.addEventListener('click', (e) => {
-                    if (e.target === filterModal) {
-                        closeFilterModal();
-                    }
-                });
-
-                const filterForm = document.getElementById('filter-form');
-                const resetFilterBtn = document.getElementById('reset-filter-button');
-
-                if (filterForm && resetFilterBtn) {
-                    resetFilterBtn.addEventListener('click', () => {
-                        // Reset checkboxes
-                        filterForm.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
-                            checkbox.checked = false;
-                        });
-                        // Reset number inputs
-                        filterForm.querySelectorAll('input[type="number"]').forEach(input => {
-                            input.value = '';
-                        });
-                        // Optionally, reset keyword search input if it's part of the filter form
-                        const keywordInput = document.getElementById('product-search-input');
-                        if (keywordInput) {
-                            keywordInput.value = '';
-                        }
-
-                        // Submit the form to apply the reset filters
-                        filterForm.submit();
-                    });
-                }
-
-                const syncFiltersWithURL = () => {
-                    const urlParams = new URLSearchParams(window.location.search);
-                    
-                    const selectedCategories = urlParams.getAll('categories[]');
-                    if (selectedCategories.length > 0) {
-                        const categoryCheckboxes = filterForm.querySelectorAll('input[name="categories[]"]');
-                        categoryCheckboxes.forEach(checkbox => {
-                            checkbox.checked = selectedCategories.includes(checkbox.value);
-                        });
-                    }
-
-                    const minPrice = urlParams.get('min_price');
-                    if (minPrice) {
-                        const minPriceInput = filterForm.querySelector('input[name="min_price"]');
-                        if (minPriceInput) minPriceInput.value = minPrice;
-                    }
-
-                    const maxPrice = urlParams.get('max_price');
-                    if (maxPrice) {
-                        const maxPriceInput = filterForm.querySelector('input[name="max_price"]');
-                        if (maxPriceInput) maxPriceInput.value = maxPrice;
-                    }
-                };
-
-                syncFiltersWithURL();
-
-                if (filterForm) {
-                    filterForm.addEventListener('submit', () => {
-                    });
-                }
+        function closeMobileNav(nav, toggle) {
+            if (nav && toggle) {
+                nav.classList.remove('mobile-navigation--active');
+                toggle.setAttribute('aria-expanded', 'false');
+                document.body.style.overflow = '';
+                setTimeout(function() {
+                    nav.style.display = 'none';
+                }, 300);
             }
+        }
 
-            document.body.addEventListener('click', function(e) {
-                const wrapper = e.target.closest('.user-profile-wrapper');
-                
-                document.querySelectorAll('.user-profile-wrapper.active').forEach(d => {
-                    if (d !== wrapper) {
-                        d.classList.remove('active');
-                    }
-                });
+        function closeAllMobileNavs() {
+            closeMobileNav(mobileNavSeller, mobileToggleSeller);
+            closeMobileNav(mobileNavBuyer, mobileToggleBuyer);
+            closeMobileNav(mobileNavGuest, mobileToggleGuest);
+        }
 
-                if (wrapper) {
-                    if (e.target.closest('.user-profile-button')) {
-                         wrapper.classList.toggle('active');
-                    }
-                }
-                if (typeof initializeCartBadge === 'function') {
-                    initializeCartBadge();
-                }
-
-                // ========================================
-                // ROBUST CART BADGE UPDATE SYSTEM
-                // ========================================
-
-                // Global cart badge manager to handle all updates consistently
-                class CartBadgeManager {
-                    constructor() {
-                        this.isUpdating = false;
-                        this.lastUpdateCount = null;
-                        this.observer = null;
-                        this.updateQueue = [];
-                        this.init();
-                    }
-
-                    init() {
-                        // Initialize all cart badges on page load
-                        this.refreshAllBadges();
-
-                        // Setup global cart update listener for custom events
-                        document.addEventListener('cartBadgeUpdate', (e) => {
-                            this.updateAllBadges(e.detail.count, e.detail.source || 'unknown');
-                        });
-
-                        // Setup periodic sync as fallback
-                        this.setupPeriodicSync();
-
-                        console.log('CartBadgeManager initialized');
-                    }
-
-                    // Get all cart badge elements
-                    getAllBadges() {
-                        return {
-                            desktop: document.querySelectorAll('.cart-badge-buyer, .cart-badge-guest'),
-                            mobile: document.querySelectorAll('.cart-badge-mobile, .cart-badge-mobile-guest'),
-                            generic: document.querySelectorAll('.cart-badge')
-                        };
-                    }
-
-                    // Update count for all badges with proper validation
-                    updateAllBadges(count, source = 'unknown') {
-                        if (this.isUpdating) {
-                            this.updateQueue.push({ count, source, timestamp: Date.now() });
-                            return;
-                        }
-
-                        // Validate count
-                        const validCount = Math.max(0, parseInt(count) || 0);
-
-                        // Skip if same as last update
-                        if (this.lastUpdateCount === validCount) {
-                            return;
-                        }
-
-                        this.isUpdating = true;
-                        console.log(`CartBadgeManager: Updating to ${validCount} items (source: ${source})`);
-
-                        try {
-                            const badges = this.getAllBadges();
-
-                            // Update desktop badges
-                            badges.desktop.forEach(badge => {
-                                this.updateSingleBadge(badge, validCount);
-                            });
-
-                            // Update mobile badges
-                            badges.mobile.forEach(badge => {
-                                this.updateSingleBadge(badge, validCount);
-                            });
-
-                            // Update generic badges (fallback)
-                            badges.generic.forEach(badge => {
-                                // Only update if not already handled by specific badges
-                                if (!badge.classList.contains('cart-badge-buyer') &&
-                                    !badge.classList.contains('cart-badge-guest') &&
-                                    !badge.classList.contains('cart-badge-mobile') &&
-                                    !badge.classList.contains('cart-badge-mobile-guest')) {
-                                    this.updateSingleBadge(badge, validCount);
-                                }
-                            });
-
-                            this.lastUpdateCount = validCount;
-
-                            // Trigger animation for updated badges
-                            this.triggerUpdateAnimation();
-
-                        } catch (error) {
-                            console.error('CartBadgeManager: Error updating badges:', error);
-                        } finally {
-                            this.isUpdating = false;
-
-                            // Process queued updates
-                            this.processUpdateQueue();
-                        }
-                    }
-
-                    // Update individual badge element
-                    updateSingleBadge(badge, count) {
-                        if (!badge) return;
-
-                        // Set badge content
-                        badge.textContent = count > 99 ? '99+' : count;
-
-                        // Handle visibility
-                        if (count > 0) {
-                            badge.classList.remove('hidden', 'cart-badge--hidden');
-                            badge.classList.add('show', 'cart-badge--visible');
-
-                            // Ensure proper display styles
-                            if (badge.style.display === 'none') {
-                                badge.style.display = '';
-                            }
-                        } else {
-                            badge.classList.add('hidden', 'cart-badge--hidden');
-                            badge.classList.remove('show', 'cart-badge--visible');
-                        }
-
-                        // Add update animation class
-                        badge.classList.add('cart-badge--updated');
-                        setTimeout(() => {
-                            badge.classList.remove('cart-badge--updated');
-                        }, 300);
-                    }
-
-                    // Trigger update animation
-                    triggerUpdateAnimation() {
-                        const badges = document.querySelectorAll('.cart-badge--updated');
-                        badges.forEach(badge => {
-                            badge.style.transform = 'scale(1.2)';
-                            setTimeout(() => {
-                                badge.style.transform = 'scale(1)';
-                            }, 200);
-                        });
-                    }
-
-                    // Fetch current cart count from server
-                    async fetchCartCount() {
-                        try {
-                            const response = await fetch('/api/cart/count', {
-                                method: 'GET',
-                                headers: {
-                                    'X-Requested-With': 'XMLHttpRequest'
-                                }
-                            });
-
-                            if (!response.ok) {
-                                throw new Error(`HTTP ${response.status}`);
-                            }
-
-                            const data = await response.json();
-                            if (data.success) {
-                                return data.cart_count;
-                            } else {
-                                throw new Error(data.message || 'Failed to get cart count');
-                            }
-                        } catch (error) {
-                            console.error('CartBadgeManager: Failed to fetch cart count:', error);
-                            return this.lastUpdateCount || 0;
-                        }
-                    }
-
-                    // Refresh all badges from server
-                    async refreshAllBadges() {
-                        const serverCount = await this.fetchCartCount();
-                        this.updateAllBadges(serverCount, 'server-refresh');
-                    }
-
-                    // Setup periodic sync as fallback
-                    setupPeriodicSync() {
-                        // Sync every 30 seconds as fallback
-                        setInterval(() => {
-                            if (!this.isUpdating) {
-                                this.refreshAllBadges();
-                            }
-                        }, 30000);
-                    }
-
-                    // Process queued updates
-                    processUpdateQueue() {
-                        if (this.updateQueue.length === 0) return;
-
-                        // Get the most recent update
-                        const latestUpdate = this.updateQueue.pop();
-                        this.updateQueue = []; // Clear queue
-
-                        // Process the latest update if it's recent (within 1 second)
-                        if (Date.now() - latestUpdate.timestamp < 1000) {
-                            this.updateAllBadges(latestUpdate.count, latestUpdate.source);
-                        }
-                    }
-
-                    // Force immediate refresh (for debugging)
-                    forceRefresh() {
-                        this.refreshAllBadges();
-                    }
-                }
-
-                // Initialize the cart badge manager
-                window.cartBadgeManager = new CartBadgeManager();
-
-                // Override conflicting functions to use the manager
-                window.updateCartBadge = function(count, source) {
-                    if (window.cartBadgeManager) {
-                        window.cartBadgeManager.updateAllBadges(count, source);
-                    }
-                };
-
-                // Global function to trigger cart updates from anywhere
-                window.triggerCartBadgeUpdate = function(count, source) {
-                    const event = new CustomEvent('cartBadgeUpdate', {
-                        detail: { count, source }
-                    });
-                    document.dispatchEvent(event);
-                };
-
-                // Override existing cart.js functions if they exist
-                if (typeof window.initializeCartBadge === 'function') {
-                    const originalInitializeCartBadge = window.initializeCartBadge;
-                    window.initializeCartBadge = function() {
-                        if (window.cartBadgeManager) {
-                            window.cartBadgeManager.refreshAllBadges();
-                        } else {
-                            originalInitializeCartBadge();
-                        }
-                    };
-                }
+        if (mobileToggleSeller && mobileNavSeller) {
+            mobileToggleSeller.addEventListener('click', function() {
+                openMobileNav(mobileNavSeller, mobileToggleSeller);
             });
+        }
+        if (mobileCloseSeller) {
+            mobileCloseSeller.addEventListener('click', function() {
+                closeMobileNav(mobileNavSeller, mobileToggleSeller);
+            });
+        }
+        if (backdropSeller) {
+            backdropSeller.addEventListener('click', function() {
+                closeMobileNav(mobileNavSeller, mobileToggleSeller);
+            });
+        }
 
+        if (mobileToggleBuyer && mobileNavBuyer) {
+            mobileToggleBuyer.addEventListener('click', function() {
+                openMobileNav(mobileNavBuyer, mobileToggleBuyer);
+            });
+        }
+        if (mobileCloseBuyer) {
+            mobileCloseBuyer.addEventListener('click', function() {
+                closeMobileNav(mobileNavBuyer, mobileToggleBuyer);
+            });
+        }
+        if (backdropBuyer) {
+            backdropBuyer.addEventListener('click', function() {
+                closeMobileNav(mobileNavBuyer, mobileToggleBuyer);
+            });
+        }
+
+        if (mobileToggleGuest && mobileNavGuest) {
+            mobileToggleGuest.addEventListener('click', function() {
+                openMobileNav(mobileNavGuest, mobileToggleGuest);
+            });
+        }
+        if (mobileCloseGuest) {
+            mobileCloseGuest.addEventListener('click', function() {
+                closeMobileNav(mobileNavGuest, mobileToggleGuest);
+            });
+        }
+        if (backdropGuest) {
+            backdropGuest.addEventListener('click', function() {
+                closeMobileNav(mobileNavGuest, mobileToggleGuest);
+            });
+        }
+
+        var mobileFilterBtn = document.getElementById('mobile-filter-button');
+        var mobileFilterBtnGuest = document.getElementById('mobile-filter-button-guest');
+        var mobileTopupBtn = document.getElementById('mobile-topup-button');
+
+        if (mobileFilterBtn) {
+            mobileFilterBtn.addEventListener('click', function() {
+                closeAllMobileNavs();
+                openFilterModal();
+            });
+        }
+
+        if (mobileFilterBtnGuest) {
+            mobileFilterBtnGuest.addEventListener('click', function() {
+                closeAllMobileNavs();
+                openFilterModal();
+            });
+        }
+
+        if (mobileTopupBtn) {
+            mobileTopupBtn.addEventListener('click', function() {
+                closeAllMobileNavs();
+                openTopupModal();
+            });
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeAllMobileNavs();
+            }
         });
-    </script>
+    }
+
+    function openTopupModal() {
+        var topupModal = document.getElementById('topup-modal');
+        if (topupModal) {
+            topupModal.classList.add('show');
+        }
+    }
+
+    function closeTopupModal() {
+        var topupModal = document.getElementById('topup-modal');
+        if (topupModal) {
+            topupModal.classList.remove('show');
+        }
+    }
+
+    function openFilterModal() {
+        var filterModal = document.getElementById('filter-modal');
+        if (filterModal) {
+            filterModal.classList.add('show');
+        }
+    }
+
+    function closeFilterModal() {
+        var filterModal = document.getElementById('filter-modal');
+        if (filterModal) {
+            filterModal.classList.remove('show');
+        }
+    }
+
+    var topupModal = document.getElementById('topup-modal');
+    var openTopupBtn = document.getElementById('open-topup-modal');
+    var closeTopupBtn = document.getElementById('close-topup-modal');
+    var topupForm = document.getElementById('topup-form');
+
+    if (openTopupBtn) {
+        openTopupBtn.addEventListener('click', openTopupModal);
+    }
+
+    if (closeTopupBtn) {
+        closeTopupBtn.addEventListener('click', closeTopupModal);
+    }
+
+    if (topupModal) {
+        topupModal.addEventListener('click', function(e) {
+            if (e.target === topupModal) {
+                closeTopupModal();
+            }
+        });
+    }
+
+    if (topupForm) {
+        topupForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            var submitButton = this.querySelector('.topup-btn-submit');
+            var originalText = submitButton.textContent;
+            submitButton.textContent = 'Memproses...';
+            submitButton.disabled = true;
+
+            var xhr = new XMLHttpRequest();
+            var formData = new FormData(this);
+            
+            xhr.open('POST', '/balance/topup', true);
+            xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+            
+            xhr.onload = function() {
+                try {
+                    var response = JSON.parse(xhr.responseText);
+                    
+                    if (xhr.status >= 200 && xhr.status < 300 && response.success) {
+                        if (typeof showFlashPopup === 'function') {
+                            showFlashPopup(response.message, 'success');
+                        }
+                        
+                        var balanceDisplay = openTopupBtn ? openTopupBtn.querySelector('span:last-child') : null;
+                        if (balanceDisplay && response.new_balance_formatted) {
+                            balanceDisplay.textContent = response.new_balance_formatted;
+                        }
+                        
+                        closeTopupModal();
+                        topupForm.reset();
+                    } else {
+                        throw new Error(response.message || 'Gagal melakukan top-up.');
+                    }
+                } catch (error) {
+                    console.error('Top-up error:', error);
+                    if (typeof showFlashPopup === 'function') {
+                        showFlashPopup(error.message || 'Terjadi kesalahan.', 'error');
+                    }
+                }
+                
+                submitButton.textContent = originalText;
+                submitButton.disabled = false;
+            };
+            
+            xhr.onerror = function() {
+                console.error('Network error during top-up');
+                if (typeof showFlashPopup === 'function') {
+                    showFlashPopup('Terjadi kesalahan jaringan.', 'error');
+                }
+                submitButton.textContent = originalText;
+                submitButton.disabled = false;
+            };
+            
+            xhr.send(formData);
+        });
+    }
+
+    var filterModal = document.getElementById('filter-modal');
+    var openFilterBtns = document.querySelectorAll('#open-filter-modal-buyer, #open-filter-modal-guest');
+    var closeFilterBtn = document.getElementById('close-filter-modal');
+    var filterForm = document.getElementById('filter-form');
+    var resetFilterBtn = document.getElementById('reset-filter-button');
+
+    for (var i = 0; i < openFilterBtns.length; i++) {
+        openFilterBtns[i].addEventListener('click', openFilterModal);
+    }
+
+    if (closeFilterBtn) {
+        closeFilterBtn.addEventListener('click', closeFilterModal);
+    }
+
+    if (filterModal) {
+        filterModal.addEventListener('click', function(e) {
+            if (e.target === filterModal) {
+                closeFilterModal();
+            }
+        });
+    }
+
+    if (resetFilterBtn && filterForm) {
+        resetFilterBtn.addEventListener('click', function() {
+            var checkboxes = filterForm.querySelectorAll('input[type="checkbox"]');
+            for (var i = 0; i < checkboxes.length; i++) {
+                checkboxes[i].checked = false;
+            }
+            
+            var numberInputs = filterForm.querySelectorAll('input[type="number"]');
+            for (var i = 0; i < numberInputs.length; i++) {
+                numberInputs[i].value = '';
+            }
+            
+            var keywordInput = document.getElementById('product-search-input');
+            if (keywordInput) {
+                keywordInput.value = '';
+            }
+            
+            filterForm.submit();
+        });
+    }
+
+    if (filterForm) {
+        var urlParams = new URLSearchParams(window.location.search);
+        
+        var selectedCategories = urlParams.getAll('categories[]');
+        if (selectedCategories.length > 0) {
+            var categoryCheckboxes = filterForm.querySelectorAll('input[name="categories[]"]');
+            for (var i = 0; i < categoryCheckboxes.length; i++) {
+                for (var j = 0; j < selectedCategories.length; j++) {
+                    if (categoryCheckboxes[i].value === selectedCategories[j]) {
+                        categoryCheckboxes[i].checked = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        var minPrice = urlParams.get('min_price');
+        if (minPrice) {
+            var minPriceInput = filterForm.querySelector('input[name="min_price"]');
+            if (minPriceInput) minPriceInput.value = minPrice;
+        }
+
+        var maxPrice = urlParams.get('max_price');
+        if (maxPrice) {
+            var maxPriceInput = filterForm.querySelector('input[name="max_price"]');
+            if (maxPriceInput) maxPriceInput.value = maxPrice;
+        }
+    }
+
+    document.body.addEventListener('click', function(e) {
+        var wrapper = e.target.closest('.user-profile-wrapper');
+        
+        var allWrappers = document.querySelectorAll('.user-profile-wrapper.active');
+        for (var i = 0; i < allWrappers.length; i++) {
+            if (allWrappers[i] !== wrapper) {
+                allWrappers[i].classList.remove('active');
+                var dropdown = allWrappers[i].querySelector('.profile-dropdown');
+                if (dropdown) {
+                    dropdown.classList.remove('active');
+                }
+            }
+        }
+
+        if (wrapper && e.target.closest('.user-profile-button')) {
+            wrapper.classList.toggle('active');
+            var dropdown = wrapper.querySelector('.profile-dropdown');
+            if (dropdown) {
+                dropdown.classList.toggle('active');
+            }
+        }
+    });
+
+    window.updateCartBadge = function(count) {
+        var badges = document.querySelectorAll('.cart-badge, .cart-badge-buyer, .cart-badge-guest, .cart-badge-mobile, .cart-badge-mobile-guest, .mobile-nav-badge');
+        var validCount = Math.max(0, parseInt(count) || 0);
+        
+        for (var i = 0; i < badges.length; i++) {
+            var badge = badges[i];
+            badge.textContent = validCount > 99 ? '99+' : validCount;
+            
+            if (validCount > 0) {
+                badge.classList.remove('hidden');
+                badge.classList.add('show');
+                badge.style.display = 'flex';
+            } else {
+                badge.classList.add('hidden');
+                badge.classList.remove('show');
+            }
+        }
+    };
+
+    if (typeof initializeCartBadge === 'function') {
+        initializeCartBadge();
+    }
+
+    setupMobileNavigation();
+});
+</script>
