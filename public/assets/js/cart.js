@@ -276,7 +276,12 @@ const deleteItem = (cartItemId) => {
   );
 };
 
-const updateCartBadge = (count) => {
+const updateCartBadge = (count, source = 'cart-js') => {
+  if (window.cartBadgeManager) {
+    window.cartBadgeManager.updateAllBadges(count, source);
+    return;
+  }
+
   const badges = document.querySelectorAll(".cart-badge");
   if (badges.length === 0) {
     return;

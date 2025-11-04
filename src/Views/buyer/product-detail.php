@@ -224,7 +224,11 @@
     }, 3000);
   }
 
-  function updateCartBadge(count) {
+  function updateCartBadge(count, source = 'product-detail') {
+    if (window.cartBadgeManager) {
+      window.cartBadgeManager.updateAllBadges(count, source);
+      return;
+    }
     const cartBadge = document.querySelector('.cart-badge');
     if (cartBadge) {
       cartBadge.textContent = count;
