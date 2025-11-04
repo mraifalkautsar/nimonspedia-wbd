@@ -8,53 +8,63 @@
   <?php endif; ?>
 <?php endif; ?>
 
-<div class="profile-container">
-  <h2>Profil Saya</h2>
+<div class="auth-page">
+  <div class="auth-container">
+    <div class="auth-card">
+      <div class="auth-header">
+        <h2>Profil Saya</h2>
+      </div>
 
-  <form method="POST" action="/profile/update" id="profileForm">
-    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
-    <div class="form-group">
-      <label for="name">Nama</label>
-      <input type="text" id="name" name="name" value="<?= htmlspecialchars($user['name'] ?? '') ?>" required>
-    </div>
-    <div class="form-group">
-      <label for="email">Email (tidak dapat diubah)</label>
-      <input type="email" id="email" name="email" value="<?= htmlspecialchars($user['email'] ?? '') ?>" readonly>
-    </div>
-    <div class="form-group">
-      <label for="address">Alamat</label>
-      <input type="text" id="address" name="address" value="<?= htmlspecialchars($user['address'] ?? '') ?>" required>
-    </div>
+      <form method="POST" action="/profile/update" id="profileForm" class="auth-form">
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
+        <div class="form-group">
+          <label for="name">Nama</label>
+          <input type="text" id="name" name="name" value="<?= htmlspecialchars($user['name'] ?? '') ?>" required>
+        </div>
+        <div class="form-group">
+          <label for="email">Email (tidak dapat diubah)</label>
+          <input type="email" id="email" name="email" value="<?= htmlspecialchars($user['email'] ?? '') ?>" readonly>
+        </div>
+        <div class="form-group">
+          <label for="address">Alamat</label>
+          <input type="text" id="address" name="address" value="<?= htmlspecialchars($user['address'] ?? '') ?>" placeholder="<?= htmlspecialchars($user['address'] ?? 'Alamat Anda') ?>" required>
+        </div>
 
-    <button type="button" id="profileSave">Simpan Perubahan</button>
-    <span id="profileSaving" style="display:none">Menyimpan…</span>
-  </form>
+        <button type="button" id="profileSave" class="btn btn-primary">Simpan Perubahan</button>
+        <span id="profileSaving" style="display:none">Menyimpan…</span>
+      </form>
+      <hr>
 
-  <hr>
+      <form method="POST" action="/profile/change-password" id="changePwdForm" class="auth-form">
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
+        <div class="form-group">
+          <label for="old_password">Password Lama</label>
+          <div class="password-wrapper">
+            <input type="password" id="old_password" name="old_password" required>
+            <button type="button" class="toggle-password" data-target="old_password" aria-label="Toggle password visibility"></button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="new_password">Password Baru</label>
+          <div class="password-wrapper">
+            <input type="password" id="new_password" name="new_password" required>
+            <button type="button" class="toggle-password" data-target="new_password" aria-label="Toggle password visibility"></button>
+          </div>
+          <small>Minimal 8 karakter, huruf besar, huruf kecil, angka, simbol.</small>
+        </div>
+        <div class="form-group">
+          <label for="confirm_password">Konfirmasi Password Baru</label>
+          <div class="password-wrapper">
+            <input type="password" id="confirm_password" name="confirm_password" required>
+            <button type="button" class="toggle-password" data-target="confirm_password" aria-label="Toggle password visibility"></button>
+          </div>
+        </div>
 
-  <h3>Ubah Password</h3>
-  <form method="POST" action="/profile/change-password" id="changePwdForm">
-    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
-    <div class="form-group">
-      <label for="old_password">Password Lama</label>
-      <input type="password" id="old_password" name="old_password" required>
-      <button type="button" class="toggle-password" data-target="old_password" aria-label="Toggle password visibility"></button>
+        <button type="button" id="changePwdBtn" class="btn btn-primary">Ubah Password</button>
+        <span id="changePwdLoading" style="display:none">Mengubah…</span>
+      </form>
     </div>
-    <div class="form-group">
-      <label for="new_password">Password Baru</label>
-      <input type="password" id="new_password" name="new_password" required>
-      <button type="button" class="toggle-password" data-target="new_password" aria-label="Toggle password visibility"></button>
-      <small>Minimal 8 karakter, huruf besar, huruf kecil, angka, simbol.</small>
-    </div>
-    <div class="form-group">
-      <label for="confirm_password">Konfirmasi Password Baru</label>
-      <input type="password" id="confirm_password" name="confirm_password" required>
-      <button type="button" class="toggle-password" data-target="confirm_password" aria-label="Toggle password visibility"></button>
-    </div>
-
-    <button type="button" id="changePwdBtn">Ubah Password</button>
-    <span id="changePwdLoading" style="display:none">Mengubah…</span>
-  </form>
+  </div>
 </div>
 
 <?php require_once __DIR__ . "/../layouts/_footer.php"; ?>
