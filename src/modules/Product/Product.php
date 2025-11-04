@@ -162,13 +162,34 @@ class Product
         ];
     }
 
-    public static function findByStoreId(int $storeId): array
+    public static function findByStoreId(int $storeId, int $page = 1, int $limit = 8): array
     {
         $pdo = Database::getInstance();
-        $stmt = $pdo->prepare(
-            "SELECT p.*, s.store_name FROM products p JOIN stores s ON p.store_id = s.store_id WHERE p.store_id = :store_id AND p.deleted_at IS NULL ORDER BY p.product_id DESC"
-        );
-        $stmt->execute([':store_id' => $storeId]);
+        $offset = ($page - 1) * $limit;
+
+        $sql = "
+            SELECT p.*, s.store_name
+            FROM products p
+            JOIN stores s ON p.store_id = s.store_id
+            WHERE p.store_id = :store_id AND p.deleted_at IS NULL
+        ";
+        $countSql = "
+            SELECT COUNT(p.product_id)
+            FROM products p
+            WHERE p.store_id = :store_id AND p.deleted_at IS NULL
+        ";
+
+        $countStmt = $pdo->prepare($countSql);
+        $countStmt->execute([':store_id' => $storeId]);
+        $total = (int) $countStmt->fetchColumn();
+
+        $sql .= " ORDER BY p.product_id DESC LIMIT :limit OFFSET :offset";
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([
+            ':store_id' => $storeId,
+            ':limit' => $limit,
+            ':offset' => $offset
+        ]);
         $productsData = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         $products = [];
@@ -178,6 +199,11 @@ class Product
             $products[] = $product;
         }
 
-        return $products;
+        return [
+            "data" => $products,
+            "total" => $total,
+            "page" => $page,
+            "limit" => $limit,
+        ];
     }
 }
