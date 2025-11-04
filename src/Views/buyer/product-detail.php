@@ -35,7 +35,7 @@
     </div>
 
     <div class="product-stock">
-      Stok: <?php echo htmlspecialchars($product->stock ?? 0); ?>
+      Kategori: <?php echo htmlspecialchars($product->category_name ?? "Tidak ada kategori"); ?>
     </div>
 
     <div class="product-description">
@@ -106,6 +106,9 @@
         0
             ? 1
             : 0; ?>">
+        <div class="product-stock">
+          Stok: <?php echo htmlspecialchars($product->stock ?? 0); ?>
+        </div>
       </div>
 
       <div class="subtotal">
@@ -222,8 +225,6 @@
       }, 300);
     }, 3000);
   }
-
-
 
   function showLoginPopup() {
     const popup = document.createElement('div');
