@@ -18,6 +18,7 @@ class Product
     public string $updated_at;
     public ?string $deleted_at;
     public ?string $store_name = null;
+    public ?string $category_name = null;
 
     public function __construct(array $data)
     {
@@ -31,14 +32,22 @@ class Product
         $this->created_at = $data["created_at"];
         $this->updated_at = $data["updated_at"];
         $this->deleted_at = $data["deleted_at"] ?? null;
+        $this->category_name = $data["category_name"] ?? null;
     }
 
     public static function findById(int $productId): ?Product
     {
         $pdo = Database::getInstance();
-        $stmt = $pdo->prepare(
-            "SELECT * FROM products WHERE product_id = :product_id AND deleted_at IS NULL",
-        );
+        $stmt = $pdo->prepare("
+            SELECT 
+                p.*,
+                c.name as category_name
+            FROM products p
+            LEFT JOIN category_item ci ON p.product_id = ci.product_id
+            LEFT JOIN categories c ON ci.category_id = c.category_id
+            WHERE p.product_id = :product_id 
+            AND p.deleted_at IS NULL
+        ");
         $stmt->execute(["product_id" => $productId]);
         $data = $stmt->fetch(PDO::FETCH_ASSOC);
 
