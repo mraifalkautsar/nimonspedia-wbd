@@ -78,10 +78,11 @@ http://localhost:8000
 ```
 
 ## Pembagian Tugas
+Setiap anggota kelompok diwajibkan untuk mengerjakan bagian server-side (PHP) dan client-side (HTML, CSS, JS), dengan harapan kalian bisa mencoba mempelajari semua bagian dan cara kerjanya.
 
-| Nama                          | NIM        | Server Side                                                              | Client Side                                                              |
-| ----------------------------- | ---------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| Muhammad Ra'if Alkautsar      | 13523011   | Autentikasi, session management, hashing password, data seeding, filter, advanced search | Login dan register, profil                                               |
-| Shannon Aurellius A Lie       | 13523019   | Product discovery, server-side pagination, logic detail produk/toko, UI/UX | Halaman home dan discovery, desain produk dan toko, responsivitas      |
-| Faqih Muhammad Syuhada        | 13523057   | Cart persistence, logic balance management, logic checkout, UI/UX        | Halaman shopping cart, halaman checkout                                  |
-| Indah Novita Tangdililing     | 13523047   | Logic CRUD produk seller, logic order management, logic order history buyer | Dashboard seller, product management, add/edit produk, order management |
+| Fitur | Server-side | Client-side |
+| :--- | :--- | :--- |
+| Autentikasi, session management, hashing password, data seeding, filter, advanced search | 13523011 | 13523011 |
+| Product discovery, server-side pagination, logic detail produk/toko, UI/UX | 13523019 | 13523019 |
+| Cart persistence, logic balance management, logic checkout, UI/UX | 13523057 | 13523057 |
+| Logic CRUD produk seller, logic order management, logic order history buyer | 13523047 | 13523047 |
