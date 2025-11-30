@@ -2,7 +2,7 @@ CREATE TABLE users (
     user_id SERIAL PRIMARY KEY,
     email VARCHAR(255) UNIQUE NOT NULL,
     password VARCHAR(255) NOT NULL,
-    role TEXT CHECK (role IN ('BUYER', 'SELLER')) NOT NULL,
+    role TEXT CHECK (role IN ('BUYER', 'SELLER', 'ADMIN')) NOT NULL,
     name VARCHAR(255) NOT NULL,
     address TEXT,
     balance BIGINT DEFAULT 0,
@@ -77,6 +77,29 @@ CREATE TABLE order_items (
     quantity INT NOT NULL,
     price_at_order BIGINT NOT NULL,
     subtotal BIGINT NOT NULL
+);
+
+-- Auction tables for Milestone 2
+CREATE TABLE auctions (
+    auction_id SERIAL PRIMARY KEY,
+    product_id INT NOT NULL REFERENCES products(product_id) ON DELETE CASCADE,
+    starting_price BIGINT NOT NULL,
+    current_price BIGINT NOT NULL,
+    min_increment BIGINT NOT NULL,
+    quantity INT NOT NULL,
+    start_time TIMESTAMP NOT NULL,
+    end_time TIMESTAMP DEFAULT NULL,
+    status TEXT CHECK (status IN ('scheduled', 'active', 'ended', 'cancelled')) DEFAULT 'scheduled' NOT NULL,
+    winner_id INT REFERENCES users(user_id) ON DELETE SET NULL,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE auction_bids (
+    bid_id SERIAL PRIMARY KEY,
+    auction_id INT NOT NULL REFERENCES auctions(auction_id) ON DELETE CASCADE,
+    bidder_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    bid_amount BIGINT NOT NULL,
+    bid_time TIMESTAMP DEFAULT NOW()
 );
 
 -- seed categories
