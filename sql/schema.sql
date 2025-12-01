@@ -79,29 +79,6 @@ CREATE TABLE order_items (
     subtotal BIGINT NOT NULL
 );
 
--- Auction tables for Milestone 2
-CREATE TABLE auctions (
-    auction_id SERIAL PRIMARY KEY,
-    product_id INT NOT NULL REFERENCES products(product_id) ON DELETE CASCADE,
-    starting_price BIGINT NOT NULL,
-    current_price BIGINT NOT NULL,
-    min_increment BIGINT NOT NULL,
-    quantity INT NOT NULL,
-    start_time TIMESTAMP NOT NULL,
-    end_time TIMESTAMP DEFAULT NULL,
-    status TEXT CHECK (status IN ('scheduled', 'active', 'ended', 'cancelled')) DEFAULT 'scheduled' NOT NULL,
-    winner_id INT REFERENCES users(user_id) ON DELETE SET NULL,
-    created_at TIMESTAMP DEFAULT NOW()
-);
-
-CREATE TABLE auction_bids (
-    bid_id SERIAL PRIMARY KEY,
-    auction_id INT NOT NULL REFERENCES auctions(auction_id) ON DELETE CASCADE,
-    bidder_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
-    bid_amount BIGINT NOT NULL,
-    bid_time TIMESTAMP DEFAULT NOW()
-);
-
 -- seed categories
 INSERT INTO categories (name) VALUES
 ('Amazon Fashion'),
@@ -124,3 +101,48 @@ INSERT INTO categories (name) VALUES
 ('Sportswear'),
 ('Televisions'),
 ('Toys and Games');
+
+-- Milestone 2
+CREATE TABLE auctions (
+    auction_id SERIAL PRIMARY KEY,
+    product_id INT NOT NULL REFERENCES products(product_id) ON DELETE CASCADE,
+    starting_price BIGINT NOT NULL,
+    current_price BIGINT NOT NULL,
+    min_increment BIGINT NOT NULL,
+    quantity INT NOT NULL,
+    start_time TIMESTAMP NOT NULL,
+    end_time TIMESTAMP DEFAULT NULL,
+    status TEXT CHECK (status IN ('scheduled', 'active', 'ended', 'cancelled')) DEFAULT 'scheduled' NOT NULL,
+    winner_id INT REFERENCES users(user_id) ON DELETE SET NULL,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE auction_bids (
+    bid_id SERIAL PRIMARY KEY,
+    auction_id INT NOT NULL REFERENCES auctions(auction_id) ON DELETE CASCADE,
+    bidder_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    bid_amount BIGINT NOT NULL,
+    bid_time TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE chat_rooms (
+    store_id INT NOT NULL REFERENCES stores(store_id) ON DELETE CASCADE,
+    buyer_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    last_message_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW(),
+    PRIMARY KEY (store_id, buyer_id)
+);
+
+CREATE TABLE chat_messages (
+    message_id SERIAL PRIMARY KEY,
+    store_id INT NOT NULL,
+    buyer_id INT NOT NULL,
+    sender_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    message_type TEXT CHECK (message_type IN ('text', 'image', 'item_preview')) NOT NULL,
+    content TEXT NOT NULL,
+    product_id INT REFERENCES products(product_id) ON DELETE SET NULL,
+    is_read BOOLEAN DEFAULT false,
+    created_at TIMESTAMP DEFAULT NOW(),
+    FOREIGN KEY (store_id, buyer_id) REFERENCES chat_rooms(store_id, buyer_id) ON DELETE CASCADE
+);
