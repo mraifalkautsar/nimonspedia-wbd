@@ -1,0 +1,117 @@
+const auctionService = require('../services/auctionService');
+
+/**
+ * Auction Socket Event Handlers
+ * Handles join_room and place_bid events
+ */
+function auctionSocket(io, socket) {
+    const { userId, role } = socket.data;
+
+    /**
+     * Event: join_room
+     * User joins an auction room to receive real-time updates
+     */
+    socket.on('join_room', async (data) => {
+        try {
+            const { auction_id } = data;
+
+            if (!auction_id) {
+                return socket.emit('error', { message: 'auction_id is required' });
+            }
+
+            // Validate auction exists
+            const auction = await auctionService.getAuctionById(auction_id);
+
+            if (!auction) {
+                return socket.emit('error', { message: 'Auction not found' });
+            }
+
+            // Join Socket.IO room
+            const roomName = `auction_${auction_id}`;
+            socket.join(roomName);
+
+            // Get current bids
+            const bids = await auctionService.getCurrentBids(auction_id);
+
+            // Send current auction state to user
+            socket.emit('auction_state', {
+                auction,
+                bids,
+                total_bidders: bids.length > 0 ? new Set(bids.map(b => b.bidder_id)).size : 0,
+            });
+
+            // Broadcast to room that user joined
+            socket.to(roomName).emit('user_joined', {
+                user_id: userId,
+                auction_id,
+            });
+
+            console.log(`User ${userId} joined auction room: ${roomName}`);
+        } catch (error) {
+            console.error('join_room error:', error);
+            socket.emit('error', { message: 'Failed to join auction room' });
+        }
+    });
+
+    /**
+     * Event: place_bid
+     * User places a bid on an auction
+     */
+    socket.on('place_bid', async (data) => {
+        try {
+            const { auction_id, bid_amount } = data;
+
+            // Validation
+            if (!auction_id || !bid_amount) {
+                return socket.emit('bid_error', { message: 'auction_id and bid_amount are required' });
+            }
+
+            if (typeof bid_amount !== 'number' || bid_amount <= 0) {
+                return socket.emit('bid_error', { message: 'Invalid bid amount' });
+            }
+
+            // Only buyers can bid
+            if (role !== 'BUYER') {
+                return socket.emit('bid_error', { message: 'Only buyers can place bids' });
+            }
+
+            // Validate bid
+            const validation = await auctionService.validateBid(auction_id, bid_amount);
+
+            if (!validation.valid) {
+                return socket.emit('bid_error', { message: validation.error });
+            }
+
+            // Place bid (atomic transaction)
+            const bid = await auctionService.placeBid(auction_id, userId, bid_amount);
+
+            // Emit success to bidder
+            socket.emit('bid_placed', {
+                success: true,
+                bid_id: bid.bid_id,
+                auction_id,
+                bidder_id: userId,
+                bid_amount,
+                bid_time: bid.bid_time,
+            });
+
+            // Broadcast new bid to all users in the room
+            const roomName = `auction_${auction_id}`;
+            io.to(roomName).emit('new_bid', {
+                bid_id: bid.bid_id,
+                auction_id,
+                bidder_id: userId,
+                bid_amount,
+                bid_time: bid.bid_time,
+                current_price: bid_amount,
+            });
+
+            console.log(`User ${userId} placed bid ${bid_amount} on auction ${auction_id}`);
+        } catch (error) {
+            console.error('place_bid error:', error);
+            socket.emit('bid_error', { message: 'Failed to place bid' });
+        }
+    });
+}
+
+module.exports = auctionSocket;
