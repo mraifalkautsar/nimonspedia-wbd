@@ -23,6 +23,7 @@ services:
     volumes:
       - ./:/var/www/html:delegated
       - ./uploads:/var/www/html/public/uploads:rw
+      - php-sessions:/var/lib/php/sessions:rw
     environment:
       - DB_HOST=db
       - DB_USER=nimons_user
@@ -56,8 +57,11 @@ services:
     container_name: nimonspedia-node
     working_dir: /app
     restart: unless-stopped
+    ports:
+      - "3000:3000"
     volumes:
-      - ./node-backend:/app:delegated
+      - ./node:/app:delegated
+      - php-sessions:/var/lib/php/sessions:ro
     environment:
       - DB_HOST=db
       - DB_PORT=5432
@@ -78,3 +82,4 @@ services:
 
 volumes:
   db-data:
+  php-sessions:

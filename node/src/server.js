@@ -1,5 +1,7 @@
 const app = require('./app');
 const { pool } = require('./config/database');
+const { Server } = require('socket.io');
+const initializeSocketHandlers = require('./sockets');
 
 const PORT = process.env.PORT || 3000;
 const HOST = '0.0.0.0';
@@ -10,16 +12,28 @@ const server = app.listen(PORT, HOST, () => {
   console.log(`API Base: http://${HOST}:${PORT}/api`);
 });
 
+// Initialize Socket.IO
+const io = new Server(server, {
+  cors: {
+    origin: process.env.CORS_ORIGIN || '*',
+    credentials: true,
+  },
+});
+
+// Initialize socket event handlers
+initializeSocketHandlers(io);
+console.log('WebSocket server initialized');
+
 const gracefulShutdown = async (signal) => {
   console.log(`\n${signal} received. Starting graceful shutdown...`);
-  
+
   server.close(async () => {
     console.log('✓ HTTP server closed');
     await pool.end();
     console.log('✓ Database connections closed');
     process.exit(0);
   });
-  
+
   setTimeout(() => {
     console.error('Forcing shutdown after timeout');
     process.exit(1);
