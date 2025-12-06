@@ -24,9 +24,15 @@ app.use(express.urlencoded({ extended: true }));
 
 // Import routes
 const healthRoutes = require('./routes/health');
+const adminAuthRoutes = require('./routes/adminAuth');
+const adminUsersRoutes = require('./routes/adminUsers');
+const adminFlagsRoutes = require('./routes/adminFlags');
 
 // Mount routes
 app.use('/api/health', healthRoutes);
+app.use('/api/admin/auth', adminAuthRoutes);
+app.use('/api/admin/users', adminUsersRoutes);
+app.use('/api/admin/flags', adminFlagsRoutes);
 
 // Root endpoint
 app.get('/api', (req, res) => {
@@ -35,6 +41,11 @@ app.get('/api', (req, res) => {
     version: process.env.API_VERSION || 'v1',
     endpoints: {
       health: '/api/health',
+      admin: {
+        auth: '/api/admin/auth',
+        users: '/api/admin/users',
+        flags: '/api/admin/flags',
+      },
     },
   });
 });
