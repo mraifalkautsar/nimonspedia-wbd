@@ -4,7 +4,7 @@ const auctionService = require('../services/auctionService');
  * Auction Socket Event Handlers
  * Handles join_room and place_bid events
  */
-function auctionSocket(io, socket) {
+function auctionSocket(io, socket, timerManager) {
     const { userId, role } = socket.data;
 
     /**
@@ -32,12 +32,15 @@ function auctionSocket(io, socket) {
 
             // Get current bids
             const bids = await auctionService.getCurrentBids(auction_id);
+            const endTime = timerManager.getEndTime(auction_id);
 
             // Send current auction state to user
             socket.emit('auction_state', {
                 auction,
                 bids,
                 total_bidders: bids.length > 0 ? new Set(bids.map(b => b.bidder_id)).size : 0,
+                end_time: endTime,
+                server_time: Date.now()
             });
 
             // Broadcast to room that user joined
@@ -75,8 +78,13 @@ function auctionSocket(io, socket) {
                 return socket.emit('bid_error', { message: 'Only buyers can place bids' });
             }
 
+            const remaining = timerManager.getTimeRemaining(auction_id);
+            if (remaining <= 0) {
+                return socket.emit('bid_error', { message: 'Auction has ended' });
+            }
+
             // Validate bid
-            const validation = await auctionService.validateBid(auction_id, bid_amount);
+            const validation = await auctionService.validateBid(auction_id, userId, bid_amount);
 
             if (!validation.valid) {
                 return socket.emit('bid_error', { message: validation.error });
@@ -84,6 +92,7 @@ function auctionSocket(io, socket) {
 
             // Place bid (atomic transaction)
             const bid = await auctionService.placeBid(auction_id, userId, bid_amount);
+            timerManager.resetTimer(auction_id);
 
             // Emit success to bidder
             socket.emit('bid_placed', {
@@ -110,6 +119,63 @@ function auctionSocket(io, socket) {
         } catch (error) {
             console.error('place_bid error:', error);
             socket.emit('bid_error', { message: 'Failed to place bid' });
+        }
+    });
+
+    socket.on('get_timer', (data) => {
+        try {
+            const { auction_id } = data;
+
+            if (!auction_id) {
+                return socket.emit('error', { message: 'auction_id is required' });
+            }
+
+            const endTime = timerManager.getEndTime(auction_id);
+            const remaining = timerManager.getTimeRemaining(auction_id);
+
+            socket.emit('timer_sync', {
+                auction_id,
+                end_time: endTime,
+                time_remaining: remaining,
+                server_time: Date.now()
+            });
+        } catch (error) {
+            console.error('get_timer error:', error);
+            socket.emit('error', { message: 'Failed to get timer' });
+        }
+    });
+
+    socket.on('stop_auction', async (data) => {
+        try {
+            const { auction_id } = data;
+
+            if (!auction_id) {
+                return socket.emit('error', { message: 'auction_id is required' });
+            }
+
+            if (role !== 'SELLER') {
+                return socket.emit('error', { message: 'Only sellers can stop auctions' });
+            }
+
+            const result = await auctionService.stopAuction(auction_id, userId);
+            timerManager.stopTimer(auction_id);
+
+            const roomName = `auction_${auction_id}`;
+            io.to(roomName).emit('auction_ended', {
+                auction_id,
+                winner_id: result.winner?.bidder_id || null,
+                final_price: result.winner?.bid_amount || null,
+                order_id: result.orderId || null,
+                stopped_by: 'seller',
+                ended_at: new Date().toISOString()
+            });
+
+            socket.emit('auction_stopped', { success: true, ...result });
+
+            console.log(`Seller ${userId} stopped auction ${auction_id}`);
+        } catch (error) {
+            console.error('stop_auction error:', error);
+            socket.emit('error', { message: error.message || 'Failed to stop auction' });
         }
     });
 }
