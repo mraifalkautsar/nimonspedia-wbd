@@ -109,6 +109,47 @@ class AuctionService {
 
         return { valid: true };
     }
+
+    // Atomic transaction
+    async endAuction(auctionId) {
+        return await transaction(async (trx) => {
+            const { rows: auctionRows } = await trx.query(SQL.GET_AUCTION_FOR_END, [auctionId]);
+            const auction = auctionRows[0];
+
+            if (!auction) throw new Error('Auction not found');
+
+            const { rows: bidRows } = await trx.query(SQL.GET_WINNER, [auctionId]);
+            const winner = bidRows[0];
+
+            await trx.query(SQL.END_AUCTION, [winner?.bidder_id || null, auctionId]);
+
+            let orderId = null;
+            if (winner) {
+                const { rows: orderRows } = await trx.query(SQL.CREATE_ORDER, [
+                    winner.bidder_id,
+                    auction.store_id,
+                    winner.bid_amount
+                ]);
+
+                orderId = orderRows[0].order_id;
+
+                await trx.query(SQL.CREATE_ORDER_ITEM, [
+                    orderId,
+                    auction.product_id,
+                    auction.quantity,
+                    winner.bid_amount,
+                    winner.bid_amount
+                ]);
+            }
+
+            return { winner, orderId };
+        });
+    }
+
+    async getActiveAuctions() {
+        const { rows } = await query(SQL.GET_ACTIVE_AUCTIONS);
+        return rows;
+    }
 }
 
 module.exports = new AuctionService();
