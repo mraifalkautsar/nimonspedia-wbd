@@ -1,11 +1,37 @@
 const sessionAuth = require('./middleware/sessionAuth');
 const auctionSocket = require('./auctionSocket');
+const TimerManager = require('../services/timerManager');
+const auctionService = require('../services/auctionService');
 
 /**
  * Initialize all socket event handlers
  * @param {Server} io - Socket.IO server instance
  */
 function initializeSocketHandlers(io) {
+    const timerManager = new TimerManager(io);
+    (async () => {
+        try {
+            const activeAuctions = await auctionService.getActiveAuctions();
+
+            console.log(`Found ${activeAuctions.length} active auctions, restoring timers...`);
+
+            for (const auction of activeAuctions) {
+                const remaining = Math.max(0, 15 - auction.seconds_since_last_bid);
+
+                if (remaining > 0) {
+                    timerManager.startTimer(auction.auction_id, remaining);
+                } else {
+                    console.log(`Auction ${auction.auction_id} should have ended, ending now...`);
+                    await auctionService.endAuction(auction.auction_id);
+                }
+            }
+
+            console.log('Timer recovery complete');
+        } catch (error) {
+            console.error('Error recovering timers:', error);
+        }
+    })();
+
     // Apply session authentication middleware
     io.use(sessionAuth);
 
@@ -14,7 +40,7 @@ function initializeSocketHandlers(io) {
         console.log(`User connected: ${userId} (${role}) - Socket: ${socket.id}`);
 
         // Register auction event handlers
-        auctionSocket(io, socket);
+        auctionSocket(io, socket, timerManager);
 
         socket.on('disconnect', (reason) => {
             console.log(`User disconnected: ${userId} - Reason: ${reason}`);
