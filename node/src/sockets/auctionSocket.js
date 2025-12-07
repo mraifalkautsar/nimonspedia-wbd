@@ -84,7 +84,7 @@ function auctionSocket(io, socket, timerManager) {
             }
 
             // Validate bid
-            const validation = await auctionService.validateBid(auction_id, bid_amount);
+            const validation = await auctionService.validateBid(auction_id, userId, bid_amount);
 
             if (!validation.valid) {
                 return socket.emit('bid_error', { message: validation.error });

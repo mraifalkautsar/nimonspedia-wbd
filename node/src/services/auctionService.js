@@ -66,7 +66,18 @@ const SQL = {
                 EXTRACT(EPOCH FROM (NOW() - a.start_time))
             ) as seconds_since_last_bid
         FROM auctions a
-        WHERE a.status = 'active'`
+        WHERE a.status = 'active'`,
+
+    GET_USER_BALANCE: `SELECT balance FROM users WHERE user_id = $1`,
+    GET_USER_BALANCE_LOCK: `SELECT balance FROM users WHERE user_id = $1 FOR UPDATE`,
+    DEDUCT_BALANCE: `UPDATE users SET balance = balance - $1 WHERE user_id = $2`,
+    REFUND_BALANCE: `UPDATE users SET balance = balance + $1 WHERE user_id = $2`,
+    GET_PREVIOUS_BID: `
+        SELECT bidder_id, bid_amount 
+        FROM auction_bids 
+        WHERE auction_id = $1 
+        ORDER BY bid_amount DESC, bid_time ASC 
+        LIMIT 1`
 };
 
 class AuctionService {
@@ -82,13 +93,26 @@ class AuctionService {
 
     async placeBid(auctionId, bidderId, bidAmount) {
         return await transaction(async (client) => {
+            const { rows: [prevBid] } = await client.query(SQL.GET_PREVIOUS_BID, [auctionId]);
+            const { rows: [user] } = await client.query(SQL.GET_USER_BALANCE_LOCK, [bidderId]);
+            const balance = user?.balance || 0;
+
+            if (balance < bidAmount) throw new Error('Insufficient balance');
+
+            await client.query(SQL.DEDUCT_BALANCE, [bidAmount, bidderId]);
+
             const bidResult = await client.query(SQL.INSERT_BID, [auctionId, bidderId, bidAmount]);
             await client.query(SQL.UPDATE_PRICE, [bidAmount, auctionId]);
+
+            if (prevBid) {
+                await client.query(SQL.REFUND_BALANCE, [prevBid.bid_amount, prevBid.bidder_id]);
+            }
+
             return bidResult.rows[0];
         });
     }
 
-    async validateBid(auctionId, bidAmount) {
+    async validateBid(auctionId, bidderId, bidAmount) {
         const auction = await this.getAuctionById(auctionId);
 
         if (!auction) {
@@ -105,6 +129,12 @@ class AuctionService {
                 valid: false,
                 error: `Bid must be at least ${minBid} (current: ${auction.current_price} + increment: ${auction.min_increment})`
             };
+        }
+
+        const { rows: [user] } = await query(SQL.GET_USER_BALANCE, [bidderId]);
+        const balance = user?.balance || 0;
+        if (balance < bidAmount) {
+            return { valid: false, error: `Insufficient balance. Required: ${bidAmount}, Available: ${balance}` };
         }
 
         return { valid: true };
