@@ -144,26 +144,68 @@
       </div>
 
       <div class="action-buttons">
-        <button type="submit" class="btn-cart"<?php if (
-            ($product->stock ?? 0) <=
-            0
-        ) {
-            echo " disabled";
-        } ?>>
-          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus-icon lucide-plus"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-          Keranjang
-        </button>
+        <?php if (!($checkoutEnabled ?? true)): ?>
+          <!-- Checkout disabled state -->
+          <div class="feature-disabled-alert" style="margin-bottom: var(--space-md);">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2">
+              <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/>
+              <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            <small><?php echo htmlspecialchars($checkoutDisabledReason ?? 'Add to cart saat ini tidak tersedia'); ?></small>
+          </div>
+          <button type="button" class="btn-cart" disabled style="opacity: 0.5; cursor: not-allowed;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            Keranjang (Tidak Tersedia)
+          </button>
+        <?php else: ?>
+          <button type="submit" class="btn-cart"<?php if (
+              ($product->stock ?? 0) <=
+              0
+          ) {
+              echo " disabled";
+          } ?>>
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus-icon lucide-plus"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            Keranjang
+          </button>
+        <?php endif; ?>
       </div>
     </form>
   </div>
 </main>
 
+<style>
+.feature-disabled-alert {
+    background-color: #FEF3C7;
+    border: 1px solid #FCD34D;
+    border-radius: 6px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #92400E;
+    font-size: 0.875rem;
+}
+
+.feature-disabled-alert svg {
+    flex-shrink: 0;
+}
+</style>
+
 <script>
   const isLoggedIn = <?php echo isset($_SESSION["user"]) ? "true" : "false"; ?>;
+  const checkoutEnabled = <?php echo ($checkoutEnabled ?? true) ? 'true' : 'false'; ?>;
   const cartForm = document.getElementById('cart-form');
 
   cartForm.addEventListener('submit', function(event) {
     event.preventDefault();
+
+    if (!checkoutEnabled) {
+      if (typeof showFlashPopup === 'function') {
+        showFlashPopup('<?php echo htmlspecialchars($checkoutDisabledReason ?? 'Add to cart saat ini tidak tersedia'); ?>', 'warning');
+      }
+      return;
+    }
 
     if (!isLoggedIn) {
       showLoginPopup();
@@ -339,5 +381,80 @@
     });
   }
 </script>
+
+<!-- Feature Flag Client Script -->
+<?php if (class_exists('\Core\FeatureFlags')): ?>
+<?php echo \Core\FeatureFlags::getClientScript(); ?>
+
+<script>
+// Listen for checkout feature flag changes
+window.addEventListener('featureFlagChanged', function(e) {
+    const { flagName, enabled, reason } = e.detail;
+    
+    if (flagName === 'checkout_enabled') {
+        if (!enabled) {
+            disableAddToCart(reason);
+        } else {
+            enableAddToCart();
+        }
+    }
+});
+
+function disableAddToCart(reason) {
+    const cartButton = document.querySelector('.btn-cart');
+    const actionButtons = document.querySelector('.action-buttons');
+    
+    if (cartButton && actionButtons) {
+        const existingAlert = actionButtons.querySelector('.feature-disabled-alert');
+        if (existingAlert) existingAlert.remove();
+        
+        const alert = document.createElement('div');
+        alert.className = 'feature-disabled-alert';
+        alert.style.marginBottom = 'var(--space-md)';
+        alert.innerHTML = `
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2">
+                <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                <line x1="12" y1="9" x2="12" y2="13"/>
+                <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            <small>${reason || 'Add to cart saat ini tidak tersedia'}</small>
+        `;
+        actionButtons.insertBefore(alert, cartButton);
+        
+        cartButton.disabled = true;
+        cartButton.style.opacity = '0.5';
+        cartButton.style.cursor = 'not-allowed';
+        cartButton.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg> Keranjang (Tidak Tersedia)`;
+    }
+    
+    if (typeof showFlashPopup === 'function') {
+        showFlashPopup('Fitur keranjang belanja telah dinonaktifkan', 'warning');
+    }
+}
+
+function enableAddToCart() {
+    const cartButton = document.querySelector('.btn-cart');
+    const actionButtons = document.querySelector('.action-buttons');
+    
+    if (cartButton && actionButtons) {
+        const alert = actionButtons.querySelector('.feature-disabled-alert');
+        if (alert) alert.remove();
+        
+        const stock = <?php echo $product->stock ?? 0; ?>;
+        if (stock > 0) {
+            cartButton.disabled = false;
+            cartButton.style.opacity = '1';
+            cartButton.style.cursor = 'pointer';
+        }
+        
+        cartButton.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus-icon lucide-plus"><path d="M5 12h14"/><path d="M12 5v14"/></svg> Keranjang`;
+    }
+    
+    if (typeof showFlashPopup === 'function') {
+        showFlashPopup('Fitur keranjang belanja sekarang tersedia!', 'success');
+    }
+}
+</script>
+<?php endif; ?>
 
 <?php require_once __DIR__ . "/../layouts/_footer.php"; ?>
