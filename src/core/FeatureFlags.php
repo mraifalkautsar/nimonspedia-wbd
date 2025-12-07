@@ -2,17 +2,17 @@
 
 namespace Core;
 
-use Core\Database;
+use Redis;
 
 class FeatureFlags
 {
+    private static $redis;
     private static $db;
     
-    // Node.js API configuration
-    private const NODE_API_BASE = 'http://node:3000/api';
-    private const SESSION_TTL = 300; // 5 minutes
-    private const HTTP_TIMEOUT = 2; // 2 seconds
-    private const HTTP_CONNECT_TIMEOUT = 1; // 1 second
+    // Redis configuration
+    private const REDIS_HOST = 'redis';
+    private const REDIS_PORT = 6379;
+    private const CACHE_TTL = 300; // 5 minutes
     
     // Critical features that should fail open (enabled) if check fails
     private const CRITICAL_FEATURES = ['checkout_enabled', 'cart_enabled'];
@@ -21,18 +21,46 @@ class FeatureFlags
     private static $requestCache = [];
 
     /**
+     * Initialize Redis connection
+     */
+    private static function initRedis()
+    {
+        if (!self::$redis) {
+            try {
+                self::$redis = new Redis();
+                $connected = self::$redis->connect(
+                    self::REDIS_HOST, 
+                    self::REDIS_PORT, 
+                    2.0 // 2 second timeout
+                );
+                
+                if (!$connected) {
+                    throw new \Exception("Failed to connect to Redis");
+                }
+                
+                // Test connection
+                self::$redis->ping();
+            } catch (\Exception $e) {
+                error_log("Redis connection failed: " . $e->getMessage());
+                self::$redis = null;
+                throw $e;
+            }
+        }
+    }
+
+    /**
      * Initialize the database connection (fallback only)
      */
     private static function initDB()
     {
         if (!self::$db) {
-            self::$db = Database::getInstance();
+            self::$db = \Core\Database::getInstance();
         }
     }
 
     /**
      * Check if a feature is enabled for a specific user
-     * Uses Node.js API with Redis caching for performance
+     * Uses Redis cache with database fallback for performance
      * 
      * @param int $userId User ID to check
      * @param string $flagName Feature flag name
@@ -40,122 +68,129 @@ class FeatureFlags
      */
     public static function checkFeature($userId, $flagName)
     {
-        // Check in-request cache first
+        // Check in-request cache first (prevents duplicate checks in same request)
         $cacheKey = "{$userId}:{$flagName}";
         if (isset(self::$requestCache[$cacheKey])) {
             return self::$requestCache[$cacheKey];
         }
 
-        // Check session cache
-        if (self::hasValidSessionCache($flagName)) {
-            $result = $_SESSION['feature_flags'][$flagName];
-            self::$requestCache[$cacheKey] = $result;
-            return $result;
-        }
-
-        // Fetch from Node.js API (with Redis caching)
+        // Try Redis cache
         try {
-            $result = self::fetchFromNodeAPI($userId, $flagName);
-            self::cacheInSession($flagName, $result);
+            self::initRedis();
+            $result = self::checkFromRedis($userId, $flagName);
             self::$requestCache[$cacheKey] = $result;
             return $result;
         } catch (\Exception $e) {
-            error_log("Feature flag check failed (Node.js API): " . $e->getMessage());
-            
-            // Fallback to direct database check
-            return self::checkFeatureFromDB($userId, $flagName);
+            error_log("Redis check failed, falling back to DB: " . $e->getMessage());
         }
+
+        // Fallback to database
+        $result = self::checkFeatureFromDB($userId, $flagName);
+        self::$requestCache[$cacheKey] = $result;
+        return $result;
     }
 
     /**
-     * Fetch feature flag from Node.js API
+     * Check feature flag from Redis cache
+     * Redis key structure matches Node.js implementation:
+     * - Global: feature_flag:{flag_name}
+     * - User: user_feature_flag:{user_id}:{flag_name}
      * 
      * @param int $userId User ID
      * @param string $flagName Feature flag name
      * @return array Feature flag result
-     * @throws \Exception if API call fails
      */
-    private static function fetchFromNodeAPI($userId, $flagName)
+    private static function checkFromRedis($userId, $flagName)
     {
-        $url = self::NODE_API_BASE . "/feature-flags/check?user_id={$userId}&flag={$flagName}";
+        // Check user-level override first
+        $userKey = "user_feature_flag:{$userId}:{$flagName}";
+        $userCache = self::$redis->get($userKey);
         
-        $ch = curl_init($url);
-        curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => self::HTTP_TIMEOUT,
-            CURLOPT_CONNECTTIMEOUT => self::HTTP_CONNECT_TIMEOUT,
-            CURLOPT_HTTPHEADER => ['Accept: application/json'],
-        ]);
+        // Check global flag
+        $globalKey = "feature_flag:{$flagName}";
+        $globalCache = self::$redis->get($globalKey);
         
-        $response = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $error = curl_error($ch);
-        curl_close($ch);
-        
-        if ($error) {
-            throw new \Exception("cURL error: {$error}");
+        // If both miss cache, fetch from database and cache
+        if ($userCache === false && $globalCache === false) {
+            $result = self::checkFeatureFromDB($userId, $flagName);
+            self::cacheResultInRedis($userId, $flagName, $result);
+            return $result;
         }
         
-        if ($httpCode !== 200) {
-            throw new \Exception("Node API returned HTTP {$httpCode}");
+        // Parse cached values
+        $userEnabled = true;
+        $userReason = null;
+        if ($userCache !== false) {
+            $userData = json_decode($userCache, true);
+            $userEnabled = $userData['is_enabled'] ?? true;
+            $userReason = $userData['disabled_reason'] ?? null;
         }
         
-        $data = json_decode($response, true);
-        if (!$data || !isset($data['success']) || !$data['success']) {
-            throw new \Exception("Invalid API response");
+        $globalEnabled = true;
+        $globalReason = null;
+        if ($globalCache !== false) {
+            $globalData = json_decode($globalCache, true);
+            $globalEnabled = $globalData['is_enabled'] ?? true;
+            $globalReason = $globalData['disabled_reason'] ?? null;
         }
         
-        return $data['data']['flag'];
+        // AND logic: both user and global must be enabled
+        $finalEnabled = $userEnabled && $globalEnabled;
+        
+        return [
+            'enabled' => $finalEnabled,
+            'reason' => $finalEnabled ? null : ($userReason ?? $globalReason),
+            'level' => $userCache !== false ? 'user' : 'global'
+        ];
     }
 
     /**
-     * Get all feature flags for a user from Node.js API
+     * Cache feature flag result in Redis
+     */
+    private static function cacheResultInRedis($userId, $flagName, $result)
+    {
+        try {
+            $key = $result['level'] === 'user' 
+                ? "user_feature_flag:{$userId}:{$flagName}"
+                : "feature_flag:{$flagName}";
+            
+            $data = json_encode([
+                'is_enabled' => $result['enabled'],
+                'disabled_reason' => $result['reason']
+            ]);
+            
+            self::$redis->setex($key, self::CACHE_TTL, $data);
+        } catch (\Exception $e) {
+            error_log("Failed to cache in Redis: " . $e->getMessage());
+        }
+    }
+
+    /**
+     * Get all feature flags for a user
      * 
      * @param int $userId User ID
      * @return array Feature flags with enabled status
      */
     public static function getUserFeatureFlags($userId)
     {
-        // Check if we have valid session cache for all flags
-        if (isset($_SESSION['all_feature_flags']) && 
-            isset($_SESSION['all_flags_cached_at']) &&
-            (time() - $_SESSION['all_flags_cached_at']) < self::SESSION_TTL) {
-            return $_SESSION['all_feature_flags'];
-        }
-
         try {
-            $url = self::NODE_API_BASE . "/feature-flags?user_id={$userId}";
+            self::initRedis();
             
-            $ch = curl_init($url);
-            curl_setopt_array($ch, [
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_TIMEOUT => self::HTTP_TIMEOUT,
-                CURLOPT_CONNECTTIMEOUT => self::HTTP_CONNECT_TIMEOUT,
-                CURLOPT_HTTPHEADER => ['Accept: application/json'],
-            ]);
+            // Try to get all flags from Redis in one go
+            $allFlagsKey = "user_all_flags:{$userId}";
+            $cached = self::$redis->get($allFlagsKey);
             
-            $response = curl_exec($ch);
-            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            curl_close($ch);
-            
-            if ($httpCode === 200) {
-                $data = json_decode($response, true);
-                if ($data && isset($data['success']) && $data['success']) {
-                    $flags = $data['data']['flags'];
-                    
-                    // Cache in session
-                    $_SESSION['all_feature_flags'] = $flags;
-                    $_SESSION['all_flags_cached_at'] = time();
-                    
-                    return $flags;
-                }
+            if ($cached !== false) {
+                return json_decode($cached, true);
             }
             
-            throw new \Exception("Failed to fetch from Node API");
-        } catch (\Exception $e) {
-            error_log("Get user feature flags failed (Node.js API): " . $e->getMessage());
+            // Fallback to DB and cache result
+            $flags = self::getUserFeatureFlagsFromDB($userId);
+            self::$redis->setex($allFlagsKey, self::CACHE_TTL, json_encode($flags));
             
-            // Fallback to database
+            return $flags;
+        } catch (\Exception $e) {
+            error_log("Get user flags failed, using DB: " . $e->getMessage());
             return self::getUserFeatureFlagsFromDB($userId);
         }
     }
@@ -255,39 +290,41 @@ class FeatureFlags
     }
 
     /**
-     * Check if session cache is valid for a specific flag
+     * Invalidate cache for a specific flag
+     * Should be called when flag is updated via admin panel
      */
-    private static function hasValidSessionCache($flagName)
+    public static function invalidateCache($flagName, $userId = null)
     {
-        if (session_status() !== PHP_SESSION_ACTIVE) {
-            session_start();
+        try {
+            self::initRedis();
+            
+            if ($userId) {
+                // Invalidate user-specific flag
+                $userKey = "user_feature_flag:{$userId}:{$flagName}";
+                self::$redis->del($userKey);
+                
+                // Invalidate user's all flags cache
+                self::$redis->del("user_all_flags:{$userId}");
+            } else {
+                // Invalidate global flag
+                $globalKey = "feature_flag:{$flagName}";
+                self::$redis->del($globalKey);
+                
+                // Invalidate all users' combined cache
+                // Use Redis SCAN to find and delete all user_all_flags:* keys
+                $iterator = null;
+                while ($keys = self::$redis->scan($iterator, "user_all_flags:*", 100)) {
+                    if ($keys) {
+                        self::$redis->del($keys);
+                    }
+                }
+            }
+            
+            // Clear request cache
+            self::$requestCache = [];
+        } catch (\Exception $e) {
+            error_log("Cache invalidation failed: " . $e->getMessage());
         }
-
-        if (!isset($_SESSION['feature_flags'][$flagName])) {
-            return false;
-        }
-
-        $cache = $_SESSION['feature_flags'][$flagName];
-        if (!isset($cache['cached_at'])) {
-            return false;
-        }
-
-        $age = time() - $cache['cached_at'];
-        return $age < self::SESSION_TTL;
-    }
-
-    /**
-     * Cache feature flag result in session
-     */
-    private static function cacheInSession($flagName, $result)
-    {
-        if (session_status() !== PHP_SESSION_ACTIVE) {
-            session_start();
-        }
-
-        $_SESSION['feature_flags'][$flagName] = array_merge($result, [
-            'cached_at' => time()
-        ]);
     }
 
     /**
@@ -368,18 +405,32 @@ class FeatureFlags
     }
 
     /**
-     * Clear session cache for feature flags
-     * Useful when you need to force a fresh check
+     * Clear all caches
      */
     public static function clearCache()
     {
-        if (session_status() !== PHP_SESSION_ACTIVE) {
-            session_start();
+        try {
+            self::initRedis();
+            
+            // Clear all feature flag caches
+            $iterator = null;
+            while ($keys = self::$redis->scan($iterator, "feature_flag:*", 100)) {
+                if ($keys) self::$redis->del($keys);
+            }
+            
+            $iterator = null;
+            while ($keys = self::$redis->scan($iterator, "user_feature_flag:*", 100)) {
+                if ($keys) self::$redis->del($keys);
+            }
+            
+            $iterator = null;
+            while ($keys = self::$redis->scan($iterator, "user_all_flags:*", 100)) {
+                if ($keys) self::$redis->del($keys);
+            }
+        } catch (\Exception $e) {
+            error_log("Cache clear failed: " . $e->getMessage());
         }
-
-        unset($_SESSION['feature_flags']);
-        unset($_SESSION['all_feature_flags']);
-        unset($_SESSION['all_flags_cached_at']);
+        
         self::$requestCache = [];
     }
 

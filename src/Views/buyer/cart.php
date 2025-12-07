@@ -210,12 +210,32 @@
                             ); ?></span>
                         </div>
                     </div>
-                    <div class="flex flex-col gap-3">
-                        <a href="/checkout" class="component-button primary btn-block btn-checkout">
-                            Checkout
-                        </a>
-                        <p class="checkout-note text-center text-muted">Checkout akan membuat order terpisah untuk setiap toko</p>
-                    </div>
+                    
+                    <?php if ($checkoutEnabled ?? true): ?>
+                        <div class="flex flex-col gap-3">
+                            <a href="/checkout" class="component-button primary btn-block btn-checkout">
+                                Checkout
+                            </a>
+                            <p class="checkout-note text-center text-muted">Checkout akan membuat order terpisah untuk setiap toko</p>
+                        </div>
+                    <?php else: ?>
+                        <div class="feature-disabled-notice">
+                            <div class="alert alert-warning">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                                    <line x1="12" y1="9" x2="12" y2="13"/>
+                                    <line x1="12" y1="17" x2="12.01" y2="17"/>
+                                </svg>
+                                <div>
+                                    <strong>Checkout Tidak Tersedia</strong>
+                                    <p><?php echo htmlspecialchars($checkoutDisabledReason ?? 'Fitur checkout sedang dalam pemeliharaan'); ?></p>
+                                </div>
+                            </div>
+                            <a href="/products" class="component-button secondary btn-block" style="margin-top: var(--space-md);">
+                                Lanjutkan Belanja
+                            </a>
+                        </div>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
@@ -236,6 +256,179 @@
 
 <!-- Notification Toast -->
 <div id="notification" class="notification"></div>
+
+<style>
+.feature-disabled-notice {
+    margin-top: var(--space-lg);
+}
+
+.alert {
+    padding: var(--space-md);
+    border-radius: var(--border-radius);
+    display: flex;
+    gap: var(--space-sm);
+    align-items: flex-start;
+}
+
+.alert-warning {
+    background-color: #FEF3C7;
+    border: 1px solid #FCD34D;
+    color: #92400E;
+}
+
+.alert svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.alert strong {
+    display: block;
+    margin-bottom: var(--space-xs);
+    font-weight: 600;
+}
+
+.alert p {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+<?php if (!($checkoutEnabled ?? true)): ?>
+/* Disable cart item controls when checkout is disabled */
+.quantity-controls button,
+.delete-button {
+    opacity: 0.5;
+    cursor: not-allowed !important;
+    pointer-events: none;
+}
+
+.cart-items-section {
+    opacity: 0.8;
+}
+<?php endif; ?>
+</style>
+
+<!-- Feature Flag Client Script -->
+<?php if (class_exists('\Core\FeatureFlags')): ?>
+<?php echo \Core\FeatureFlags::getClientScript(); ?>
+
+<script>
+// Listen for checkout feature flag changes
+window.addEventListener('featureFlagChanged', function(e) {
+    const { flagName, enabled, reason } = e.detail;
+    
+    if (flagName === 'checkout_enabled') {
+        if (!enabled) {
+            // Checkout disabled - update UI
+            disableCheckoutUI(reason);
+        } else {
+            // Checkout enabled - restore UI
+            enableCheckoutUI();
+        }
+    }
+});
+
+function disableCheckoutUI(reason) {
+    // Hide checkout button
+    const checkoutBtn = document.querySelector('.btn-checkout');
+    if (checkoutBtn) {
+        checkoutBtn.style.display = 'none';
+    }
+    
+    // Hide checkout note
+    const checkoutNote = document.querySelector('.checkout-note');
+    if (checkoutNote) {
+        checkoutNote.style.display = 'none';
+    }
+    
+    // Show disabled notice
+    const summaryCard = document.querySelector('.component-summary-card');
+    if (summaryCard && !document.querySelector('.feature-disabled-notice')) {
+        const notice = document.createElement('div');
+        notice.className = 'feature-disabled-notice';
+        notice.innerHTML = `
+            <div class="alert alert-warning">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                    <line x1="12" y1="9" x2="12" y2="13"/>
+                    <line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+                <div>
+                    <strong>Checkout Tidak Tersedia</strong>
+                    <p>${reason || 'Fitur checkout sedang dalam pemeliharaan'}</p>
+                </div>
+            </div>
+            <a href="/products" class="component-button secondary btn-block" style="margin-top: var(--space-md);">
+                Lanjutkan Belanja
+            </a>
+        `;
+        summaryCard.querySelector('.summary-details').insertAdjacentElement('afterend', notice);
+    }
+    
+    // Disable quantity controls and delete buttons
+    document.querySelectorAll('.quantity-controls button, .delete-button').forEach(btn => {
+        btn.style.opacity = '0.5';
+        btn.style.cursor = 'not-allowed';
+        btn.style.pointerEvents = 'none';
+    });
+    
+    // Show notification
+    if (typeof showFlashPopup === 'function') {
+        showFlashPopup('Checkout telah dinonaktifkan', 'warning');
+    }
+}
+
+function enableCheckoutUI() {
+    // Remove disabled notice
+    const notice = document.querySelector('.feature-disabled-notice');
+    if (notice) {
+        notice.remove();
+    }
+    
+    // Show checkout button
+    const checkoutBtn = document.querySelector('.btn-checkout');
+    if (checkoutBtn) {
+        checkoutBtn.style.display = 'block';
+    }
+    
+    // Show checkout note
+    const checkoutNote = document.querySelector('.checkout-note');
+    if (checkoutNote) {
+        checkoutNote.style.display = 'block';
+    }
+    
+    // Re-enable quantity controls and delete buttons
+    document.querySelectorAll('.quantity-controls button, .delete-button').forEach(btn => {
+        btn.style.opacity = '1';
+        btn.style.cursor = 'pointer';
+        btn.style.pointerEvents = 'auto';
+    });
+    
+    // Show notification
+    if (typeof showFlashPopup === 'function') {
+        showFlashPopup('Checkout sekarang tersedia!', 'success');
+    }
+}
+
+<?php if (!($checkoutEnabled ?? true)): ?>
+// Intercept add to cart and update quantity attempts
+document.addEventListener('DOMContentLoaded', function() {
+    // Disable all cart modification actions when checkout is disabled
+    const cartButtons = document.querySelectorAll('.quantity-controls button, .delete-button');
+    cartButtons.forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (typeof showFlashPopup === 'function') {
+                showFlashPopup('Checkout saat ini tidak tersedia', 'warning');
+            }
+            return false;
+        }, true);
+    });
+});
+<?php endif; ?>
+</script>
+<?php endif; ?>
 
 
 <?php require_once __DIR__ . "/../layouts/_footer.php"; ?>
