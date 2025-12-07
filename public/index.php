@@ -64,11 +64,11 @@ $router->post('/balance/topup', ['modules\\User\\BalanceController', 'topup']);
 
 
 // Dashboard / product discover
+$router->get('/api/products', ['modules\Product\ProductController', 'search']);
 $router->get('/dashboard', ['modules\\User\\UserController', 'dashboard']);
-$router->get('/search', ['modules\Product\ProductController', 'index']); // Rute untuk halaman pencarian
+$router->get('/search', ['modules\Product\ProductController', 'index']);
 $router->get('/products', ['modules\Product\ProductController', 'index']);
 $router->get('/product/{id}', ['modules\Product\ProductController', 'show']);
-$router->get('/api/products', ['modules\Product\ProductController', 'search']);
 
 $router->get('/seller/products', ['modules\\Seller\\ProductController', 'showProductsPage']);
 $router->get('/seller/product/add', ['modules\\Seller\\ProductController', 'showAddPage']);
@@ -135,5 +135,10 @@ $router->get('/api/orders/receipt', ['modules\\Order\\OrderController', 'downloa
 // Store routes
 $router->get('/store/{id}', ['modules\\Store\\StoreController', 'show']);
 
+// Chat routes
+$router->get('/chat', ['modules\\Chat\\ChatController', 'showChatPage']);
+$router->get('/api/chat/rooms', ['modules\\Chat\\ChatController', 'getChatRooms']);
+$router->get('/api/chat/messages', ['modules\\Chat\\ChatController', 'getMessages']);
+$router->post('/api/chat/messages/read', ['modules\\Chat\\ChatController', 'markAsRead']);
 
 $router->resolve();
