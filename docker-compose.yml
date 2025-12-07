@@ -52,6 +52,21 @@ services:
     ports:
       - "5432:5432"
 
+  redis:
+    image: redis:7-alpine
+    container_name: nimonspedia-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
   node:
     image: node:20-alpine
     container_name: nimonspedia-node
@@ -68,10 +83,13 @@ services:
       - DB_NAME=nimonspedia_db
       - DB_USER=nimons_user
       - DB_PASSWORD=pass
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
       - NODE_ENV=development
       - PORT=3000
     depends_on:
       - db
+      - redis
     command: sh -c "npm install && npm run dev"
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000/api/health"]
@@ -82,4 +100,5 @@ services:
 
 volumes:
   db-data:
+  redis-data:
   php-sessions:

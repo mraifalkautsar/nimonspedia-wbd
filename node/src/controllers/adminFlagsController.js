@@ -1,4 +1,5 @@
 const db = require('../config/database');
+const { invalidateCache } = require('../services/featureFlagService');
 
 /**
  * Get all global feature flags
@@ -44,7 +45,6 @@ const enableGlobalFlag = async (req, res) => {
       });
     }
 
-    // Update or insert flag
     await db.query(
       `INSERT INTO feature_flags (flag_name, is_enabled, disabled_reason, updated_by)
        VALUES ($1, TRUE, NULL, $2)
@@ -57,12 +57,13 @@ const enableGlobalFlag = async (req, res) => {
       [flag_name, adminId]
     );
 
-    // Log audit trail
     await db.query(
       `INSERT INTO feature_flag_audit (flag_name, action, level, changed_by)
        VALUES ($1, 'enable', 'global', $2)`,
       [flag_name, adminId]
     );
+
+    await invalidateCache({ flagName: flag_name, global: true });
 
     res.json({
       success: true,
@@ -101,7 +102,6 @@ const disableGlobalFlag = async (req, res) => {
       });
     }
 
-    // Update or insert flag
     await db.query(
       `INSERT INTO feature_flags (flag_name, is_enabled, disabled_reason, updated_by)
        VALUES ($1, FALSE, $2, $3)
@@ -114,12 +114,13 @@ const disableGlobalFlag = async (req, res) => {
       [flag_name, reason, adminId]
     );
 
-    // Log audit trail
     await db.query(
       `INSERT INTO feature_flag_audit (flag_name, action, level, reason, changed_by)
        VALUES ($1, 'disable', 'global', $2, $3)`,
       [flag_name, reason, adminId]
     );
+
+    await invalidateCache({ flagName: flag_name, global: true });
 
     res.json({
       success: true,
@@ -135,23 +136,25 @@ const disableGlobalFlag = async (req, res) => {
 };
 
 /**
- * Get user-specific feature flags
+ * Get user-specific feature flags (overrides only)
  * GET /admin/users/:id/flags
  */
 const getUserFlags = async (req, res) => {
   try {
     const { id } = req.params;
 
-    // Get all flags with user overrides
     const result = await db.query(
       `SELECT 
         ff.flag_name,
         ff.is_enabled as global_enabled,
         ff.disabled_reason as global_reason,
-        ufa.is_enabled as user_enabled,
-        ufa.disabled_reason as user_reason,
-        ufa.updated_at as user_updated_at,
-        COALESCE(ufa.is_enabled, ff.is_enabled) as effective_enabled
+        ufa.is_enabled as user_override_enabled,
+        ufa.disabled_reason as user_override_reason,
+        ufa.updated_at as override_updated_at,
+        CASE 
+          WHEN ufa.flag_name IS NOT NULL THEN true
+          ELSE false
+        END as has_override
       FROM feature_flags ff
       LEFT JOIN user_feature_access ufa 
         ON ff.flag_name = ufa.flag_name AND ufa.user_id = $1
@@ -200,7 +203,6 @@ const disableUserFlag = async (req, res) => {
       });
     }
 
-    // Check if user exists
     const userCheck = await db.query('SELECT user_id FROM users WHERE user_id = $1', [id]);
     if (userCheck.rows.length === 0) {
       return res.status(404).json({
@@ -209,7 +211,6 @@ const disableUserFlag = async (req, res) => {
       });
     }
 
-    // Insert or update user feature access
     await db.query(
       `INSERT INTO user_feature_access (user_id, flag_name, is_enabled, disabled_reason, updated_by)
        VALUES ($1, $2, FALSE, $3, $4)
@@ -222,12 +223,13 @@ const disableUserFlag = async (req, res) => {
       [id, flag_name, reason, adminId]
     );
 
-    // Log audit trail
     await db.query(
       `INSERT INTO feature_flag_audit (flag_name, user_id, action, level, reason, changed_by)
        VALUES ($1, $2, 'disable', 'user', $3, $4)`,
       [flag_name, id, reason, adminId]
     );
+
+    await invalidateCache({ userId: parseInt(id), flagName: flag_name });
 
     res.json({
       success: true,
@@ -260,7 +262,6 @@ const enableUserFlag = async (req, res) => {
       });
     }
 
-    // Check if user exists
     const userCheck = await db.query('SELECT user_id FROM users WHERE user_id = $1', [id]);
     if (userCheck.rows.length === 0) {
       return res.status(404).json({
@@ -269,7 +270,6 @@ const enableUserFlag = async (req, res) => {
       });
     }
 
-    // Insert or update user feature access
     await db.query(
       `INSERT INTO user_feature_access (user_id, flag_name, is_enabled, disabled_reason, updated_by)
        VALUES ($1, $2, TRUE, NULL, $3)
@@ -282,12 +282,13 @@ const enableUserFlag = async (req, res) => {
       [id, flag_name, adminId]
     );
 
-    // Log audit trail
     await db.query(
       `INSERT INTO feature_flag_audit (flag_name, user_id, action, level, changed_by)
        VALUES ($1, $2, 'enable', 'user', $3)`,
       [flag_name, id, adminId]
     );
+
+    await invalidateCache({ userId: parseInt(id), flagName: flag_name });
 
     res.json({
       success: true,

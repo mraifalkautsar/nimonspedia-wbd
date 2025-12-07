@@ -27,12 +27,16 @@ const healthRoutes = require('./routes/health');
 const adminAuthRoutes = require('./routes/adminAuth');
 const adminUsersRoutes = require('./routes/adminUsers');
 const adminFlagsRoutes = require('./routes/adminFlags');
+const adminCacheRoutes = require('./routes/adminCache');
+const featureFlagsRoutes = require('./routes/featureFlags');
 
 // Mount routes
 app.use('/api/health', healthRoutes);
 app.use('/api/admin/auth', adminAuthRoutes);
 app.use('/api/admin/users', adminUsersRoutes);
 app.use('/api/admin/flags', adminFlagsRoutes);
+app.use('/api/admin/cache', adminCacheRoutes);
+app.use('/api/feature-flags', featureFlagsRoutes);
 
 // Root endpoint
 app.get('/api', (req, res) => {
@@ -45,6 +49,7 @@ app.get('/api', (req, res) => {
         auth: '/api/admin/auth',
         users: '/api/admin/users',
         flags: '/api/admin/flags',
+        cache: '/api/admin/cache',
       },
     },
   });

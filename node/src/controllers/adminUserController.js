@@ -14,26 +14,34 @@ const getUsers = async (req, res) => {
     let params;
 
     if (search) {
-      // Full-text search by name or email
+      // Trigram-based fuzzy search with similarity ranking
       if (cursor) {
         query = `
-          SELECT user_id, email, role, name, address, balance, created_at, updated_at
+          SELECT user_id, email, role, name, address, balance, created_at, updated_at,
+                 GREATEST(
+                   similarity(name, $1),
+                   similarity(email, $1)
+                 ) as search_rank
           FROM users
-          WHERE (name ILIKE $1 OR email ILIKE $1)
+          WHERE (name % $1 OR email % $1 OR name ILIKE $4 OR email ILIKE $4)
             AND user_id > $2
-          ORDER BY user_id ASC
+          ORDER BY search_rank DESC, user_id ASC
           LIMIT $3
         `;
-        params = [`%${search}%`, parseInt(cursor), limitNum];
+        params = [search, parseInt(cursor), limitNum, `%${search}%`];
       } else {
         query = `
-          SELECT user_id, email, role, name, address, balance, created_at, updated_at
+          SELECT user_id, email, role, name, address, balance, created_at, updated_at,
+                 GREATEST(
+                   similarity(name, $1),
+                   similarity(email, $1)
+                 ) as search_rank
           FROM users
-          WHERE name ILIKE $1 OR email ILIKE $1
-          ORDER BY user_id ASC
+          WHERE name % $1 OR email % $1 OR name ILIKE $3 OR email ILIKE $3
+          ORDER BY search_rank DESC, user_id ASC
           LIMIT $2
         `;
-        params = [`%${search}%`, limitNum];
+        params = [search, limitNum, `%${search}%`];
       }
     } else {
       // Regular pagination
@@ -59,6 +67,9 @@ const getUsers = async (req, res) => {
 
     const result = await db.query(query, params);
     const users = result.rows;
+
+    // Remove search_rank from response if present
+    users.forEach(user => delete user.search_rank);
 
     // Get next cursor
     const nextCursor = users.length === limitNum ? users[users.length - 1].user_id : null;
