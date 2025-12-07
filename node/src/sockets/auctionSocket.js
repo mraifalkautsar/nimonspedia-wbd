@@ -144,6 +144,40 @@ function auctionSocket(io, socket, timerManager) {
             socket.emit('error', { message: 'Failed to get timer' });
         }
     });
+
+    socket.on('stop_auction', async (data) => {
+        try {
+            const { auction_id } = data;
+
+            if (!auction_id) {
+                return socket.emit('error', { message: 'auction_id is required' });
+            }
+
+            if (role !== 'SELLER') {
+                return socket.emit('error', { message: 'Only sellers can stop auctions' });
+            }
+
+            const result = await auctionService.stopAuction(auction_id, userId);
+            timerManager.stopTimer(auction_id);
+
+            const roomName = `auction_${auction_id}`;
+            io.to(roomName).emit('auction_ended', {
+                auction_id,
+                winner_id: result.winner?.bidder_id || null,
+                final_price: result.winner?.bid_amount || null,
+                order_id: result.orderId || null,
+                stopped_by: 'seller',
+                ended_at: new Date().toISOString()
+            });
+
+            socket.emit('auction_stopped', { success: true, ...result });
+
+            console.log(`Seller ${userId} stopped auction ${auction_id}`);
+        } catch (error) {
+            console.error('stop_auction error:', error);
+            socket.emit('error', { message: error.message || 'Failed to stop auction' });
+        }
+    });
 }
 
 module.exports = auctionSocket;

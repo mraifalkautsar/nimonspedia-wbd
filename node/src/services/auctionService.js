@@ -68,6 +68,13 @@ const SQL = {
         FROM auctions a
         WHERE a.status = 'active'`,
 
+    GET_AUCTION_WITH_SELLER: `
+        SELECT a.*, p.store_id, s.user_id as seller_id
+        FROM auctions a
+        JOIN products p ON a.product_id = p.product_id
+        JOIN stores s ON p.store_id = s.store_id
+        WHERE a.auction_id = $1`,
+
     GET_USER_BALANCE: `SELECT balance FROM users WHERE user_id = $1`,
     GET_USER_BALANCE_LOCK: `SELECT balance FROM users WHERE user_id = $1 FOR UPDATE`,
     DEDUCT_BALANCE: `UPDATE users SET balance = balance - $1 WHERE user_id = $2`,
@@ -179,6 +186,43 @@ class AuctionService {
     async getActiveAuctions() {
         const { rows } = await query(SQL.GET_ACTIVE_AUCTIONS);
         return rows;
+    }
+
+    async stopAuction(auctionId, sellerId) {
+        return await transaction(async (trx) => {
+            const { rows } = await trx.query(SQL.GET_AUCTION_WITH_SELLER, [auctionId]);
+            const auction = rows[0];
+
+            if (!auction) throw new Error('Auction not found');
+            if (auction.seller_id !== sellerId) throw new Error('Not authorized');
+            if (auction.status !== 'active') throw new Error(`Cannot stop ${auction.status} auction`);
+
+            const { rows: bidRows } = await trx.query(SQL.GET_WINNER, [auctionId]);
+            const winner = bidRows[0];
+
+            await trx.query(SQL.END_AUCTION, [winner?.bidder_id || null, auctionId]);
+
+            let orderId = null;
+            if (winner) {
+                const { rows: orderRows } = await trx.query(SQL.CREATE_ORDER, [
+                    winner.bidder_id,
+                    auction.store_id,
+                    winner.bid_amount
+                ]);
+
+                orderId = orderRows[0].order_id;
+
+                await trx.query(SQL.CREATE_ORDER_ITEM, [
+                    orderId,
+                    auction.product_id,
+                    auction.quantity,
+                    winner.bid_amount,
+                    winner.bid_amount
+                ]);
+            }
+
+            return { winner, orderId, stopped_by: 'seller' };
+        });
     }
 }
 
