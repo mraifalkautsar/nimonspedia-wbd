@@ -193,7 +193,7 @@ ALTER SEQUENCE public.orders_order_id_seq OWNED BY public.orders.order_id;
 --
 
 CREATE TABLE public.products (
-    product_id integer NOT NULL,
+    product_id integer NOT NULL, 
     store_id integer NOT NULL,
     product_name character varying(200) NOT NULL,
     description text,
@@ -21062,3 +21062,40 @@ ALTER TABLE ONLY public.stores
 
 \unrestrict ZTpPPAJWuRhHOOYTgttwHzzGNxAPbMIH3W59g5KlaAFVy7TUgoDaX7lfXF3Wow9
 
+INSERT INTO chat_rooms (store_id, buyer_id, last_message_at)
+VALUES
+-- Buyer 1 chat dengan Store 10
+(10, 1, NOW() - INTERVAL '2 minutes'),
+
+-- Buyer 2 chat dengan Store 10
+(10, 2, NOW() - INTERVAL '1 hour'),
+
+-- Buyer 3 chat dengan Store 11
+(11, 3, NOW() - INTERVAL '1 day'),
+
+-- Buyer 4 chat dengan Store 11
+(11, 4, NOW() - INTERVAL '3 days');
+
+INSERT INTO chat_messages
+(store_id, buyer_id, sender_id, message_type, content, product_id, is_read, created_at)
+VALUES
+
+-- ===== ROOM: Buyer 1 & Store 10 =====
+(10, 1, 1, 'text', 'Halo kak, produk ini ready?', NULL, true, NOW() - INTERVAL '10 minutes'),
+(10, 1, 10, 'text', 'Halo kak, ready ya 😊', NULL, true, NOW() - INTERVAL '9 minutes'),
+(10, 1, 1, 'item_preview', 'Saya tertarik yang ini ya kak', 100, true, NOW() - INTERVAL '7 minutes'),
+(10, 1, 10, 'text', 'Oh iya itu stoknya masih ada 5 pcs', NULL, false, NOW() - INTERVAL '2 minutes'),
+
+-- ===== ROOM: Buyer 2 & Store 10 =====
+(10, 2, 2, 'text', 'Bisa minta foto real produk?', NULL, true, NOW() - INTERVAL '2 hours'),
+(10, 2, 10, 'image', '/uploads/chat/product_real_1.jpg', NULL, true, NOW() - INTERVAL '1 hour 50 minutes'),
+(10, 2, 2, 'text', 'Oke, terima kasih kak!', NULL, false, NOW() - INTERVAL '1 hour'),
+
+-- ===== ROOM: Buyer 3 & Store 11 =====
+(11, 3, 3, 'text', 'Ini ori atau replika?', NULL, true, NOW() - INTERVAL '2 days'),
+(11, 3, 11, 'text', 'Ori 100% kak, bisa cek deskripsinya ya', NULL, true, NOW() - INTERVAL '2 days'),
+(11, 3, 3, 'item_preview', 'Kalau yang ini bagaimana?', 101, false, NOW() - INTERVAL '1 day'),
+
+-- ===== ROOM: Buyer 4 & Store 11 =====
+(11, 4, 4, 'text', 'Apakah bisa COD?', NULL, true, NOW() - INTERVAL '4 days'),
+(11, 4, 11, 'text', 'Saat ini hanya bisa via transfer ya kak 🙏', NULL, true, NOW() - INTERVAL '3 days');

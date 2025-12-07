@@ -7,7 +7,8 @@ CREATE TABLE users (
     address TEXT,
     balance BIGINT DEFAULT 0,
     created_at TIMESTAMP DEFAULT NOW(),
-    updated_at TIMESTAMP DEFAULT NOW()
+    updated_at TIMESTAMP DEFAULT NOW(),
+    CONSTRAINT check_balance_positive CHECK (balance >= 0)
 );
 
 CREATE TABLE stores (
@@ -149,6 +150,12 @@ CREATE TABLE chat_messages (
     created_at TIMESTAMP DEFAULT NOW(),
     FOREIGN KEY (store_id, buyer_id) REFERENCES chat_rooms(store_id, buyer_id) ON DELETE CASCADE
 );
+
+-- Performance Indexes
+CREATE INDEX idx_auction_bids_auction ON auction_bids(auction_id);
+CREATE INDEX idx_auctions_status ON auctions(status);
+CREATE INDEX idx_chat_messages_room ON chat_messages(store_id, buyer_id);
+CREATE INDEX idx_products_name ON products(product_name);
 
 -- Authentication
 CREATE TABLE refresh_tokens (
