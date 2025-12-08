@@ -31,12 +31,12 @@ const adminCacheRoutes = require('./routes/adminCache');
 const featureFlagsRoutes = require('./routes/featureFlags');
 
 // Mount routes
-app.use('/api/health', healthRoutes);
-app.use('/api/admin/auth', adminAuthRoutes);
-app.use('/api/admin/users', adminUsersRoutes);
-app.use('/api/admin/flags', adminFlagsRoutes);
-app.use('/api/admin/cache', adminCacheRoutes);
-app.use('/api/feature-flags', featureFlagsRoutes);
+app.use('/health', healthRoutes);
+app.use('/admin/auth', adminAuthRoutes);
+app.use('/admin/users', adminUsersRoutes);
+app.use('/admin/flags', adminFlagsRoutes);
+app.use('/admin/cache', adminCacheRoutes);
+app.use('/feature-flags', featureFlagsRoutes);
 
 // Root endpoint
 app.get('/api', (req, res) => {
@@ -44,12 +44,12 @@ app.get('/api', (req, res) => {
     message: 'Nimonspedia Node.js API',
     version: process.env.API_VERSION || 'v1',
     endpoints: {
-      health: '/api/health',
+      health: '/health',
       admin: {
-        auth: '/api/admin/auth',
-        users: '/api/admin/users',
-        flags: '/api/admin/flags',
-        cache: '/api/admin/cache',
+        auth: '/admin/auth',
+        users: '/admin/users',
+        flags: '/admin/flags',
+        cache: '/admin/cache',
       },
     },
   });
