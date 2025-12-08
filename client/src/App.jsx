@@ -1,17 +1,18 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
-import HomePage from './pages/HomePage'
-import AuctionListPage from './pages/AuctionListPage'
+import AdminLogin from './pages/AdminLogin'
+import AdminDashboard from './pages/AdminDashboard'
 
 function App() {
     return (
-        <BrowserRouter>
+        <BrowserRouter basename="/app">
             <Routes>
-                {/* <Route path="/" element={<HomePage />} /> */}
-                {/* <Route path="/auctions" element={<AuctionListPage />} /> */}
+                {/* Admin routes */}
+                <Route path="/login" element={<AdminLogin />} />
+                <Route path="/admin" element={<AdminDashboard />} />
+                
                 {/* Future routes */}
-                {/* <Route path="/auctions/:id" element={<AuctionDetailPage />} /> */}
                 {/* <Route path="/chat" element={<ChatPage />} /> */}
-                {/* <Route path="/admin" element={<AdminDashboard />} /> */}
+                {/* <Route path="/auction" element={<AuctionPage />} /> */}
             </Routes>
         </BrowserRouter>
     )
