@@ -3,6 +3,7 @@ import AdminLogin from './pages/AdminLogin'
 import AdminDashboard from './pages/AdminDashboard'
 import ProtectedRoute from './components/common/ProtectedRoute'
 import ErrorBoundary from './components/common/ErrorBoundary'
+import { ChatPage } from './components/chat/ChatPage'
 
 function App() {
     return (
@@ -26,7 +27,7 @@ function App() {
                     />
                     
                     {/* Future routes */}
-                    {/* <Route path="/chat" element={<ChatPage />} /> */}
+                    <Route path="/chat" element={<ChatPage/>} />
                     {/* <Route path="/auction" element={<AuctionPage />} /> */}
                     
                     {/* Catch all - redirect to admin */}
