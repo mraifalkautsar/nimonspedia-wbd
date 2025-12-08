@@ -1,5 +1,6 @@
 const sessionAuth = require('./middleware/sessionAuth');
 const auctionSocket = require('./auctionSocket');
+const chatSocket = require('./chatSocket');
 const TimerManager = require('../services/timerManager');
 const auctionService = require('../services/auctionService');
 
