@@ -24,14 +24,16 @@ services:
     volumes:
       - ./:/var/www/html:delegated
       - ./uploads:/var/www/html/public/uploads:rw
-      - php-sessions:/var/lib/php/sessions:rw
     environment:
       - DB_HOST=db
       - DB_USER=nimons_user
       - DB_PASSWORD=pass
       - DB_NAME=nimonspedia_db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
     depends_on:
       - db
+      - redis
     healthcheck:
       test: ["CMD", "php", "-v"]
       interval: 30s
@@ -82,7 +84,7 @@ services:
       - "3000:3000"
     volumes:
       - ./node:/app:delegated
-      - php-sessions:/var/lib/php/sessions:ro
+      - /app/node_modules
     tmpfs:
       - /tmp
     deploy:
@@ -102,7 +104,7 @@ services:
     depends_on:
       - db
       - redis
-    command: sh -c "npm install && npm run dev"
+    command: sh -c "npm install --prefer-offline --no-audit && sleep 3 && npm run dev"
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000/api/health"]
       interval: 30s
@@ -113,4 +115,3 @@ services:
 volumes:
   db-data:
   redis-data:
-  php-sessions:

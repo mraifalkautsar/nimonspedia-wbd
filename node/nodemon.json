@@ -13,8 +13,12 @@
     "*.spec.js",
     ".cache/**",
     "tmp/**",
-    "temp/**"
+    "temp/**",
+    "package-lock.json",
+    "package.json"
   ],
   "delay": 1000,
-  "verbose": false
+  "verbose": false,
+  "legacyWatch": true,
+  "pollingInterval": 1000
 }
