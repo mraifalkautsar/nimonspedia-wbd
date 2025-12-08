@@ -29,6 +29,21 @@
 .admin-name {
   font-size: 14px;
   color: #374151;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-role-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 8px;
+  background: #10b981;
+  color: white;
+  border-radius: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
 .btn-ghost {
@@ -37,6 +52,17 @@
   padding: 6px 10px;
   border-radius: 6px;
   cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: #f3f4f6;
+  border-color: #d1d5db;
+}
+
+.btn-ghost:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .admin-main {
