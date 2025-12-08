@@ -1,0 +1,42 @@
+const { verifyAccessToken } = require('../utils/jwt');
+
+/**
+ * Middleware to verify JWT access token
+ */
+const authenticateAdmin = async (req, res, next) => {
+  try {
+    const authHeader = req.headers.authorization;
+    
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({
+        success: false,
+        error: 'No token provided',
+      });
+    }
+
+    const token = authHeader.substring(7); // Remove 'Bearer ' prefix
+    
+    const decoded = verifyAccessToken(token);
+    
+    // Verify user is an admin
+    if (decoded.role !== 'ADMIN') {
+      return res.status(403).json({
+        success: false,
+        error: 'Access denied. Admin role required.',
+      });
+    }
+
+    // Attach user info to request
+    req.user = decoded;
+    next();
+  } catch (error) {
+    return res.status(401).json({
+      success: false,
+      error: error.message || 'Invalid token',
+    });
+  }
+};
+
+module.exports = {
+  authenticateAdmin,
+};
