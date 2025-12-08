@@ -59,7 +59,12 @@ services:
       POSTGRES_DB: nimonspedia_db
       POSTGRES_USER: nimons_user
       POSTGRES_PASSWORD: pass
-      POSTGRES_INITDB_ARGS: "-c max_connections=100 -c shared_buffers=256MB"
+    command:
+      - "postgres"
+      - "-c"
+      - "max_connections=100"
+      - "-c"
+      - "shared_buffers=256MB"
     volumes:
       - db-data:/var/lib/postgresql/data
       - ./sql/initdb:/docker-entrypoint-initdb.d:ro
