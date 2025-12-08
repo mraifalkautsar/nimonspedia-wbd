@@ -22,7 +22,7 @@ app.use(morgan('dev'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Import routes
+// Import routes (IMPORT DULU ROUTE KALIAN DI SINI)
 const healthRoutes = require('./routes/health');
 const adminAuthRoutes = require('./routes/adminAuth');
 const adminUsersRoutes = require('./routes/adminUsers');
@@ -30,7 +30,7 @@ const adminFlagsRoutes = require('./routes/adminFlags');
 const adminCacheRoutes = require('./routes/adminCache');
 const featureFlagsRoutes = require('./routes/featureFlags');
 
-// Mount routes
+// Mount routes (MOUNT DI SINI SETELAH ITU)
 app.use('/health', healthRoutes);
 app.use('/admin/auth', adminAuthRoutes);
 app.use('/admin/users', adminUsersRoutes);
@@ -38,7 +38,7 @@ app.use('/admin/flags', adminFlagsRoutes);
 app.use('/admin/cache', adminCacheRoutes);
 app.use('/feature-flags', featureFlagsRoutes);
 
-// Root endpoint
+// Root endpoint (buat dapetin metadata)
 app.get('/api', (req, res) => {
   res.json({
     message: 'Nimonspedia Node.js API',
