@@ -1,6 +1,15 @@
 import axios from 'axios'
 import { API_BASE_URL } from './constants'
 
+// Import auth store dynamically to avoid circular dependencies
+let authStoreInstance = null
+const getAuthStore = () => {
+  if (!authStoreInstance) {
+    authStoreInstance = import('../stores/authStore').then(module => module.default)
+  }
+  return authStoreInstance
+}
+
 // Create axios instance
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -76,7 +85,7 @@ apiClient.interceptors.response.use(
       } catch (refreshError) {
         // Refresh failed - clear auth and redirect to login
         localStorage.removeItem('admin-auth')
-        window.location.href = '/admin/login'
+        window.location.href = 'app/login'
         return Promise.reject(refreshError)
       }
     }
