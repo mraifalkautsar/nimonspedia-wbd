@@ -1,12 +1,8 @@
 <?php
-session_set_cookie_params([
-    'lifetime' => 0,
-    'path' => '/',
-    'domain' => '',
-    'secure' => false,
-    'httponly' => true,
-    'samesite' => 'Lax',
-]);
+// Initialize Redis-based session handler
+require_once __DIR__ . '/../config/session.php';
+
+// Start session (using Redis handler configured in session.php)
 session_start();
 
 spl_autoload_register(function ($class) {
