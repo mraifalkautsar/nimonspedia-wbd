@@ -368,6 +368,28 @@ ALTER TABLE ONLY public.users ALTER COLUMN user_id SET DEFAULT nextval('public.u
 COPY public.cart_items (cart_item_id, buyer_id, product_id, quantity, created_at, updated_at) FROM stdin;
 \.
 
+-- ====== CHAT TABLES ======
+
+CREATE TABLE public.chat_rooms ( 
+    store_id INT NOT NULL,
+    buyer_id INT NOT NULL,
+    last_message_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW(),
+    PRIMARY KEY (store_id, buyer_id)
+);
+
+CREATE TABLE public.chat_messages (
+    message_id SERIAL PRIMARY KEY,
+    store_id INT NOT NULL,
+    buyer_id INT NOT NULL,
+    sender_id INT NOT NULL,
+    message_type TEXT CHECK (message_type IN ('text', 'image', 'item_preview')) NOT NULL,
+    content TEXT NOT NULL,
+    product_id INT,
+    is_read BOOLEAN DEFAULT false,
+    created_at TIMESTAMP DEFAULT NOW()
+);
 
 --
 -- Data for Name: categories; Type: TABLE DATA; Schema: public; Owner: nimons_user
@@ -21055,47 +21077,90 @@ ALTER TABLE ONLY public.products
 ALTER TABLE ONLY public.stores
     ADD CONSTRAINT stores_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(user_id) ON DELETE CASCADE;
 
+ALTER TABLE public.chat_rooms
+ADD CONSTRAINT fk_chat_rooms_store
+FOREIGN KEY (store_id)
+REFERENCES public.stores(store_id)
+ON DELETE CASCADE;
+
+ALTER TABLE public.chat_rooms
+ADD CONSTRAINT fk_chat_rooms_buyer
+FOREIGN KEY (buyer_id)
+REFERENCES public.users(user_id)
+ON DELETE CASCADE;
+
+ALTER TABLE public.chat_messages
+ADD CONSTRAINT fk_chat_messages_sender
+FOREIGN KEY (sender_id)
+REFERENCES public.users(user_id)
+ON DELETE CASCADE;
+
+ALTER TABLE public.chat_messages
+ADD CONSTRAINT fk_chat_messages_product
+FOREIGN KEY (product_id)
+REFERENCES public.products(product_id)
+ON DELETE SET NULL;
+
+ALTER TABLE public.chat_messages
+ADD CONSTRAINT fk_chat_messages_room
+FOREIGN KEY (store_id, buyer_id)
+REFERENCES public.chat_rooms(store_id, buyer_id)
+ON DELETE CASCADE;
+
+ALTER TABLE public.chat_messages
+ADD CONSTRAINT chat_messages_type_check
+CHECK (message_type IN ('text', 'image', 'item_preview'));
 
 --
 -- PostgreSQL database dump complete
 --
 
-\unrestrict ZTpPPAJWuRhHOOYTgttwHzzGNxAPbMIH3W59g5KlaAFVy7TUgoDaX7lfXF3Wow9
 
-INSERT INTO chat_rooms (store_id, buyer_id, last_message_at)
+--
+-- ====== SEED DATA FOR CHAT ROOMS ======
+--
+
+INSERT INTO public.chat_rooms (store_id, buyer_id, last_message_at)
 VALUES
--- Buyer 1 chat dengan Store 10
-(10, 1, NOW() - INTERVAL '2 minutes'),
+    -- Buyer 1 chat dengan Store 10
+    (10, 1, NOW() - INTERVAL '2 minutes'),
 
--- Buyer 2 chat dengan Store 10
-(10, 2, NOW() - INTERVAL '1 hour'),
+    -- Buyer 2 chat dengan Store 10
+    (10, 2, NOW() - INTERVAL '1 hour'),
 
--- Buyer 3 chat dengan Store 11
-(11, 3, NOW() - INTERVAL '1 day'),
+    -- Buyer 3 chat dengan Store 11
+    (11, 3, NOW() - INTERVAL '1 day'),
 
--- Buyer 4 chat dengan Store 11
-(11, 4, NOW() - INTERVAL '3 days');
+    -- Buyer 4 chat dengan Store 11
+    (11, 4, NOW() - INTERVAL '3 days');
 
-INSERT INTO chat_messages
+
+--
+-- ====== SEED DATA FOR CHAT MESSAGES ======
+--
+
+INSERT INTO public.chat_messages
 (store_id, buyer_id, sender_id, message_type, content, product_id, is_read, created_at)
 VALUES
+    -- ===== ROOM: Buyer 1 & Store 10 =====
+    (10, 1, 1,  'text',         'Halo kak, produk ini ready?',                NULL,  true,  NOW() - INTERVAL '10 minutes'),
+    (10, 1, 10, 'text',         'Halo kak, ready ya 😊',                      NULL,  true,  NOW() - INTERVAL '9 minutes'),
+    (10, 1, 1,  'item_preview', 'Saya tertarik yang ini ya kak',              100,   true,  NOW() - INTERVAL '7 minutes'),
+    (10, 1, 10, 'text',         'Oh iya itu stoknya masih ada 5 pcs',         NULL,  false, NOW() - INTERVAL '2 minutes'),
 
--- ===== ROOM: Buyer 1 & Store 10 =====
-(10, 1, 1, 'text', 'Halo kak, produk ini ready?', NULL, true, NOW() - INTERVAL '10 minutes'),
-(10, 1, 10, 'text', 'Halo kak, ready ya 😊', NULL, true, NOW() - INTERVAL '9 minutes'),
-(10, 1, 1, 'item_preview', 'Saya tertarik yang ini ya kak', 100, true, NOW() - INTERVAL '7 minutes'),
-(10, 1, 10, 'text', 'Oh iya itu stoknya masih ada 5 pcs', NULL, false, NOW() - INTERVAL '2 minutes'),
+    -- ===== ROOM: Buyer 2 & Store 10 =====
+    (10, 2, 2,  'text',  'Bisa minta foto real produk?',                      NULL,  true,  NOW() - INTERVAL '2 hours'),
+    (10, 2, 10, 'image', '/uploads/chat/product_real_1.jpg',                  NULL,  true,  NOW() - INTERVAL '1 hour 50 minutes'),
+    (10, 2, 2,  'text',  'Oke, terima kasih kak!',                            NULL,  false, NOW() - INTERVAL '1 hour'),
 
--- ===== ROOM: Buyer 2 & Store 10 =====
-(10, 2, 2, 'text', 'Bisa minta foto real produk?', NULL, true, NOW() - INTERVAL '2 hours'),
-(10, 2, 10, 'image', '/uploads/chat/product_real_1.jpg', NULL, true, NOW() - INTERVAL '1 hour 50 minutes'),
-(10, 2, 2, 'text', 'Oke, terima kasih kak!', NULL, false, NOW() - INTERVAL '1 hour'),
+    -- ===== ROOM: Buyer 3 & Store 11 =====
+    (11, 3, 3,  'text',         'Ini ori atau replika?',                      NULL,  true,  NOW() - INTERVAL '2 days'),
+    (11, 3, 11, 'text',         'Ori 100% kak, bisa cek deskripsinya ya',     NULL,  true,  NOW() - INTERVAL '2 days'),
+    (11, 3, 3,  'item_preview', 'Kalau yang ini bagaimana?',                  101,   false, NOW() - INTERVAL '1 day'),
 
--- ===== ROOM: Buyer 3 & Store 11 =====
-(11, 3, 3, 'text', 'Ini ori atau replika?', NULL, true, NOW() - INTERVAL '2 days'),
-(11, 3, 11, 'text', 'Ori 100% kak, bisa cek deskripsinya ya', NULL, true, NOW() - INTERVAL '2 days'),
-(11, 3, 3, 'item_preview', 'Kalau yang ini bagaimana?', 101, false, NOW() - INTERVAL '1 day'),
+    -- ===== ROOM: Buyer 4 & Store 11 =====
+    (11, 4, 4,  'text',         'Apakah bisa COD?',                           NULL,  true,  NOW() - INTERVAL '4 days'),
+    (11, 4, 11, 'text',         'Saat ini hanya bisa via transfer ya kak 🙏', NULL,  true,  NOW() - INTERVAL '3 days');
 
--- ===== ROOM: Buyer 4 & Store 11 =====
-(11, 4, 4, 'text', 'Apakah bisa COD?', NULL, true, NOW() - INTERVAL '4 days'),
-(11, 4, 11, 'text', 'Saat ini hanya bisa via transfer ya kak 🙏', NULL, true, NOW() - INTERVAL '3 days');
+
+\unrestrict ZTpPPAJWuRhHOOYTgttwHzzGNxAPbMIH3W59g5KlaAFVy7TUgoDaX7lfXF3Wow9
