@@ -104,6 +104,7 @@ INSERT INTO categories (name) VALUES
 ('Toys and Games');
 
 -- Milestone 2
+-- Auctions
 CREATE TABLE auctions (
     auction_id SERIAL PRIMARY KEY,
     product_id INT NOT NULL REFERENCES products(product_id) ON DELETE CASCADE,
@@ -126,6 +127,8 @@ CREATE TABLE auction_bids (
     bid_time TIMESTAMP DEFAULT NOW()
 );
 
+
+-- Chat Rooms
 CREATE TABLE chat_rooms (
     store_id INT NOT NULL REFERENCES stores(store_id) ON DELETE CASCADE,
     buyer_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
@@ -153,3 +156,93 @@ CREATE INDEX idx_auction_bids_auction ON auction_bids(auction_id);
 CREATE INDEX idx_auctions_status ON auctions(status);
 CREATE INDEX idx_chat_messages_room ON chat_messages(store_id, buyer_id);
 CREATE INDEX idx_products_name ON products(product_name);
+
+-- Authentication
+CREATE TABLE refresh_tokens (
+    token_id SERIAL PRIMARY KEY,
+    user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    token_hash VARCHAR(255) NOT NULL UNIQUE,
+    expires_at TIMESTAMP NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW(),
+    revoked_at TIMESTAMP DEFAULT NULL
+);
+
+CREATE INDEX idx_refresh_tokens_user_id ON refresh_tokens(user_id);
+CREATE INDEX idx_refresh_tokens_expires_at ON refresh_tokens(expires_at);
+
+
+-- Feature Flags
+CREATE TABLE feature_flags (
+    flag_name VARCHAR(50) PRIMARY KEY,
+    is_enabled BOOLEAN DEFAULT TRUE NOT NULL,
+    disabled_reason TEXT DEFAULT NULL,
+    updated_at TIMESTAMP DEFAULT NOW(),
+    updated_by INT REFERENCES users(user_id) ON DELETE SET NULL
+);
+
+CREATE TABLE user_feature_access (
+    access_id SERIAL PRIMARY KEY,
+    user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    flag_name VARCHAR(50) NOT NULL,
+    is_enabled BOOLEAN DEFAULT TRUE NOT NULL,
+    disabled_reason TEXT DEFAULT NULL,
+    updated_at TIMESTAMP DEFAULT NOW(),
+    updated_by INT REFERENCES users(user_id) ON DELETE SET NULL,
+    UNIQUE (user_id, flag_name)
+);
+
+CREATE INDEX idx_user_feature_access_user_id ON user_feature_access(user_id);
+
+CREATE TABLE feature_flag_audit (
+    audit_id SERIAL PRIMARY KEY,
+    flag_name VARCHAR(50) NOT NULL,
+    user_id INT REFERENCES users(user_id) ON DELETE SET NULL,
+    action VARCHAR(20) NOT NULL,
+    level VARCHAR(20) NOT NULL,
+    reason TEXT,
+    changed_by INT REFERENCES users(user_id) ON DELETE SET NULL,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX idx_feature_flag_audit_flag_name ON feature_flag_audit(flag_name);
+CREATE INDEX idx_feature_flag_audit_user_id ON feature_flag_audit(user_id);
+
+INSERT INTO feature_flags (flag_name, is_enabled, disabled_reason)
+VALUES 
+    ('checkout_enabled', TRUE, NULL),
+    ('auction_enabled', FALSE, 'Feature under development')
+ON CONFLICT (flag_name) DO NOTHING;
+
+CREATE TABLE push_subscriptions (
+    subscription_id SERIAL PRIMARY KEY,
+    user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    endpoint TEXT NOT NULL UNIQUE,
+    p256dh_key TEXT NOT NULL,
+    auth_key TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX idx_push_subscriptions_user_id ON push_subscriptions(user_id);
+
+CREATE TABLE push_preferences (
+    preference_id SERIAL PRIMARY KEY,
+    user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    notification_type VARCHAR(50) NOT NULL,
+    is_enabled BOOLEAN DEFAULT TRUE NOT NULL,
+    updated_at TIMESTAMP DEFAULT NOW(),
+    UNIQUE (user_id, notification_type)
+);
+
+CREATE INDEX idx_push_preferences_user_id ON push_preferences(user_id);
+
+INSERT INTO feature_flags (flag_name, is_enabled) VALUES
+('auction_enabled', TRUE),
+('chat_enabled', TRUE),
+('checkout_enabled', TRUE)
+ON CONFLICT (flag_name) DO NOTHING;
+
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
+CREATE INDEX IF NOT EXISTS idx_users_name_trgm ON users USING gin (name gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS idx_users_email_trgm ON users USING gin (email gin_trgm_ops);
