@@ -33,6 +33,25 @@ const redis = new Redis({
  */
 const redisSub = redis.duplicate();
 
+/**
+ * Raw Redis client WITHOUT keyPrefix (for PHP session access)
+ * PHP sessions are stored with prefix 'PHPSESSID:' directly
+ */
+const redisRaw = new Redis({
+  host: process.env.REDIS_HOST || 'redis',
+  port: parseInt(process.env.REDIS_PORT || '6379', 10),
+  password: process.env.REDIS_PASSWORD || undefined,
+  db: parseInt(process.env.REDIS_DB || '0', 10),
+  // NO keyPrefix - access raw keys
+  retryStrategy: (times) => {
+    const delay = Math.min(times * 50, 2000);
+    return delay;
+  },
+  maxRetriesPerRequest: 3,
+  enableReadyCheck: true,
+  lazyConnect: false,
+});
+
 // Connection event handlers
 redis.on('connect', () => {
   console.log('✅ Redis connected successfully');
@@ -62,6 +81,14 @@ redisSub.on('error', (err) => {
   console.error('❌ Redis Pub/Sub error:', err.message);
 });
 
+redisRaw.on('connect', () => {
+  console.log('✅ Redis Raw (session access) connected');
+});
+
+redisRaw.on('error', (err) => {
+  console.error('❌ Redis Raw error:', err.message);
+});
+
 /**
  * Graceful shutdown
  */
@@ -70,6 +97,7 @@ const closeRedis = async () => {
   await Promise.all([
     redis.quit(),
     redisSub.quit(),
+    redisRaw.quit(),
   ]);
   console.log('✅ Redis connections closed');
 };
@@ -88,5 +116,6 @@ process.on('SIGTERM', async () => {
 module.exports = {
   redis,
   redisSub,
+  redisRaw,
   closeRedis,
 };
