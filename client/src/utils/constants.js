@@ -1,5 +1,7 @@
 // API Configuration
-export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
+// In production (served via nginx), use the proxied path
+// In development, can override with VITE_API_URL env var
+export const API_BASE_URL = import.meta.env.VITE_API_URL || '/node_api'
 
 // Feature flags
 export const FEATURE_FLAGS = {

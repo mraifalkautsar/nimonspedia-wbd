@@ -1,8 +1,9 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import useAuthStore from '../stores/authStore'
 import apiClient from '../utils/apiClient'
+import useErrorHandler from '../hooks/useErrorHandler'
 
 export default function AdminLogin() {
   const [email, setEmail] = useState('')
@@ -10,6 +11,15 @@ export default function AdminLogin() {
   const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
   const setAuth = useAuthStore((s) => s.setAuth)
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated())
+  const { handleError } = useErrorHandler()
+
+  // Redirect to dashboard if already authenticated
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate('app/admin', { replace: true })
+    }
+  }, [isAuthenticated, navigate])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -19,10 +29,9 @@ export default function AdminLogin() {
       const { accessToken, refreshToken, user } = resp.data.data || {}
       setAuth(accessToken, refreshToken, user)
       toast.success('Login successful')
-      navigate('/admin')
+      navigate('app/admin')
     } catch (err) {
-      console.error(err)
-      toast.error(err.response?.data?.error || 'Login failed')
+      handleError(err, 'Login failed. Please check your credentials.')
     } finally {
       setLoading(false)
     }
