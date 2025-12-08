@@ -159,6 +159,7 @@ services:
       - ADMIN_LOGIN_RATE_LIMIT=5
       - RATE_LIMIT_WINDOW_MS=900000
       - RATE_LIMIT_MAX_REQUESTS=100
+      - SKIP_AUTH=true
     depends_on:
       - db
       - redis
