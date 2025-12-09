@@ -1,4 +1,5 @@
 const auctionService = require('../services/auctionService');
+const { validateJoinRoom, validatePlaceBid, validateGetTimer, ValidationError } = require('../validators/auctionValidator');
 
 /**
  * Auction Socket Event Handlers
@@ -13,11 +14,7 @@ function auctionSocket(io, socket, timerManager) {
      */
     socket.on('join_room', async (data) => {
         try {
-            const { auction_id } = data;
-
-            if (!auction_id) {
-                return socket.emit('error', { message: 'auction_id is required' });
-            }
+            const { auction_id } = validateJoinRoom(data);
 
             // Validate auction exists
             const auction = await auctionService.getAuctionById(auction_id);
@@ -52,9 +49,21 @@ function auctionSocket(io, socket, timerManager) {
             console.log(`User ${userId} joined auction room: ${roomName}`);
         } catch (error) {
             console.error('join_room error:', error);
+            if (error instanceof ValidationError) {
+                return socket.emit('error', { message: error.message });
+            }
             socket.emit('error', { message: 'Failed to join auction room' });
         }
     });
+
+    socket.on('join_auction_list', () => {
+        socket.join('auction_list_view');
+    });
+
+    socket.on('leave_auction_list', () => {
+        socket.leave('auction_list_view');
+    });
+
 
     /**
      * Event: place_bid
@@ -62,21 +71,7 @@ function auctionSocket(io, socket, timerManager) {
      */
     socket.on('place_bid', async (data) => {
         try {
-            const { auction_id, bid_amount } = data;
-
-            // Validation
-            if (!auction_id || !bid_amount) {
-                return socket.emit('bid_error', { message: 'auction_id and bid_amount are required' });
-            }
-
-            if (typeof bid_amount !== 'number' || bid_amount <= 0) {
-                return socket.emit('bid_error', { message: 'Invalid bid amount' });
-            }
-
-            // Only buyers can bid
-            if (role !== 'BUYER') {
-                return socket.emit('bid_error', { message: 'Only buyers can place bids' });
-            }
+            const { auction_id, bid_amount } = validatePlaceBid(data);
 
             const remaining = timerManager.getTimeRemaining(auction_id);
             if (remaining <= 0) {
@@ -106,13 +101,22 @@ function auctionSocket(io, socket, timerManager) {
 
             // Broadcast new bid to all users in the room
             const roomName = `auction_${auction_id}`;
-            io.to(roomName).emit('new_bid', {
+            const bidData = {
                 bid_id: bid.bid_id,
                 auction_id,
                 bidder_id: userId,
                 bid_amount,
                 bid_time: bid.bid_time,
                 current_price: bid_amount,
+                total_bidders: bid.total_bidders || 1
+            };
+
+            io.to(roomName).emit('new_bid', bidData);
+
+            io.to('auction_list_view').emit('auction_list_update', {
+                auction_id,
+                current_price: bid_amount,
+                total_bidders: bid.total_bidders || 1
             });
 
             console.log(`User ${userId} placed bid ${bid_amount} on auction ${auction_id}`);

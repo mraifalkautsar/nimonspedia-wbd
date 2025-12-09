@@ -53,7 +53,12 @@ class TimerManager {
                 auction_id: auctionId,
                 end_time: newEndTime
             })
+            this.io.to('auction_list_view').emit('timer_update', {
+                auction_id: auctionId,
+                end_time: newEndTime
+            })
         }
+
     }
 
 
@@ -99,7 +104,7 @@ class TimerManager {
 
             const { winner, orderId } = await auctionService.endAuction(auctionId);
 
-            this.io.to(`auction_${auctionId}`).emit('auction_ended', {
+            this.io.to('auction_list_view').emit('auction_ended', {
                 auction_id: auctionId,
                 winner_id: winner?.bidder_id || null,
                 final_price: winner?.bid_amount || null,
