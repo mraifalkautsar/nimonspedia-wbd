@@ -24,6 +24,7 @@ export default function AdminLogin() {
   const handleSubmit = async (e) => {
     e.preventDefault()
     setLoading(true)
+    console.log('Submitting login with:', { email, password })
     try {
       const resp = await apiClient.post('/admin/auth/login', { email, password })
       const { accessToken, refreshToken, user } = resp.data.data || {}

@@ -89,3 +89,151 @@
 .login-card input { width: 100%; padding: 8px 10px; margin-top: 6px; border: 1px solid #e6e9ef; border-radius: 6px }
 .login-card .actions { margin-top: 12px; text-align: right }
 .login-card button { padding: 8px 12px; border-radius: 6px; background: #0ea5a0; color: white; border: none }
+
+/* Yellow theme and semantic styles for admin components */
+:root {
+  --yellow-50: #fff8e1;
+  --yellow-100: #fff3bf;
+  --yellow-300: #ffd166;
+  --yellow-400: #f6b43b;
+  --yellow-500: #f59e0b;
+  --yellow-600: #d97706;
+  --bg: #fffaf0;
+  --muted: #6b7280;
+  --text: #111827;
+  --surface: #ffffff;
+  --border: #e6e9ef;
+}
+
+.page-container {
+  padding: 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.page-title { font-size: 22px; color: var(--text); margin: 0; }
+.page-subtitle { margin: 4px 0 0 0; color: var(--muted); font-size: 14px }
+
+.section { margin-top: 20px }
+.section--flags { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border) }
+
+/* Buttons */
+.btn { background: var(--yellow-500); color: #111; padding: 8px 12px; border-radius: 8px; border: none; cursor: pointer; box-shadow: 0 2px 6px rgba(21, 19, 0, 0.06); }
+.btn:hover { background: var(--yellow-600); }
+.btn--muted { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+.btn--primary { background: #111; color: #fff; }
+.btn--danger { background: #e11d48; color: #fff }
+.btn-link { background: transparent; color: var(--yellow-600); border: none; cursor: pointer }
+.btn-icon { background: transparent; border: none; font-size: 18px; cursor: pointer }
+
+/* Search */
+.search-bar { width: 100%; }
+.search-input-wrap { position: relative; }
+.search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.search-input { width: 100%; padding: 10px 40px 10px 36px; border-radius: 8px; border: 1px solid var(--border); }
+.search-clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: transparent; border: none; cursor: pointer }
+.search-hint { margin-top: 6px; color: var(--muted); font-size: 12px }
+
+/* Table */
+.table-wrap { overflow-x: auto; background: var(--surface); border-radius: 8px; box-shadow: 0 2px 8px rgba(16,24,40,0.04); }
+.data-table { width: 100%; border-collapse: collapse; }
+.table-head { background: var(--bg); }
+.th { text-align: left; padding: 12px 16px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--border) }
+.th--actions { text-align: right }
+.table-body .table-row { border-bottom: 1px solid var(--border) }
+.table-cell { padding: 12px 16px; vertical-align: middle; font-size: 14px; color: var(--text) }
+.table-cell--actions { text-align: right }
+.td-loading { padding: 18px }
+
+.btn-link { color: var(--yellow-600); text-decoration: none }
+
+/* Role badges */
+.inline-badge { display:inline-flex; padding: 3px 8px; border-radius: 999px; font-size: 11px }
+.badge-admin { background: #6d28d9; color: white }
+.badge-seller { background: #1d4ed8; color: white }
+.badge-buyer { background: #16a34a; color: white }
+.badge-default { background: #d1d5db; color: #374151 }
+
+/* Loading state skeleton */
+.loading-state { display: grid; gap: 10px }
+.loading-row { display: grid; grid-template-columns: 60px 1fr 1fr 120px 140px 160px 120px; gap: 12px; padding: 12px 16px; align-items: center }
+.loading-cell { height: 12px; background: #f3f4f6; border-radius: 6px }
+.loading-id { width: 36px }
+.loading-name { max-width: 160px }
+.loading-email { max-width: 220px }
+.loading-role { width: 100px; height: 18px; border-radius: 999px }
+.loading-action { width: 100px; height: 30px; border-radius: 8px }
+
+/* Empty state */
+.empty-state { text-align: center; padding: 28px }
+.empty-icon { width: 48px; height: 48px; color: var(--muted) }
+.empty-title { margin-top: 12px; font-weight: 600 }
+.empty-desc { margin-top: 8px; color: var(--muted) }
+
+/* Flags */
+.flags-section { background: var(--surface); padding: 16px; border-radius: 10px }
+.flags-header { display:flex; align-items:center; justify-content:space-between; gap:12px }
+.flags-title { margin:0; font-size:16px }
+.flags-subtitle { margin:0; color:var(--muted); font-size:13px }
+.flag-create { display:flex; gap:10px; flex-direction:column; margin-top:12px }
+.flag-create .input { padding:8px; border-radius:8px; border:1px solid var(--border) }
+.flag-create-actions { display:flex; justify-content:flex-end; gap:8px }
+.flags-list { list-style:none; margin:0; padding:0 }
+.flag-item { display:flex; align-items:center; justify-content:space-between; padding:12px; border-bottom:1px solid var(--border) }
+.flag-name { font-weight:600 }
+.flag-desc { color:var(--muted); margin-top:6px }
+.flag-actions { display:flex; gap:10px; align-items:center }
+.toggle { width:46px; height:26px; border-radius:999px; position:relative; border:1px solid rgba(0,0,0,0.06); background:#e6e6e6 }
+.toggle--on { background: var(--yellow-500) }
+.toggle-knob { position:absolute; top:3px; left:3px; width:20px; height:20px; background:white; border-radius:50%; transition:left .18s }
+.toggle--on .toggle-knob { left:23px }
+.flags-save { display:flex; justify-content:flex-end; gap:8px; margin-top:12px }
+
+/* Modal */
+.modal-backdrop { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,0.35); padding:16px }
+.modal { background:var(--surface); padding:16px; border-radius:10px; max-width:520px; width:100% }
+.modal-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px }
+.modal-title { margin:0; font-size:18px }
+.modal-subtitle { margin:0; color:var(--muted); font-size:13px }
+.modal-body { max-height:60vh; overflow:auto }
+.modal-footer { margin-top:12px; text-align:right }
+
+.modal .btn { margin-left:8px }
+
+/* User flags grid */
+.flag-grid { display:grid; gap:12px }
+.flag-card { border:1px solid var(--border); padding:12px; border-radius:8px; display:flex; flex-direction:column; gap:8px }
+.flag-main { display:flex; justify-content:space-between; align-items:center }
+.flag-card-title { margin:0; font-weight:600 }
+.flag-card-desc { color:var(--muted); margin-top:6px }
+.flag-reason { color:#b91c1c; margin-top:6px }
+.flag-controls { margin-left:8px }
+.flag-edit .input { width:100%; padding:8px; border-radius:8px; border:1px solid var(--border) }
+.flag-edit-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:8px }
+
+/* Pagination */
+.pagination { display:flex; flex-direction:column; gap:8px }
+.pagination-mobile { display:flex; gap:8px }
+.pagination-desktop { display:flex; justify-content:space-between; align-items:center }
+.pagination .btn { padding:8px 10px }
+.icon-btn { border:1px solid var(--border); background:transparent; padding:6px 10px; border-radius:6px }
+
+/* Responsive tweaks */
+@media (min-width: 640px) {
+  .flag-grid { grid-template-columns: repeat(2, 1fr) }
+  .loading-row { grid-template-columns: 60px 1fr 1fr 120px 140px 160px 120px }
+}
+
+@media (min-width: 1024px) {
+  .page-container { padding: 32px }
+  .flag-grid { grid-template-columns: repeat(3, 1fr) }
+}
+

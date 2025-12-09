@@ -9,33 +9,31 @@ function App() {
     return (
         <ErrorBoundary>
             <BrowserRouter basename="/app">
-                <Routes>
-                    {/* Redirect root to dashboard */}
-                    <Route path="/" element={<Navigate to="/admin" replace />} />
-                    
-                    {/* Public routes */}
-                    <Route path="/login" element={<AdminLogin />} />
-                    
-                    {/* Protected admin routes */}
-                    <Route
-                        path="/admin"
-                        element={
-                            <ProtectedRoute>
-                                <AdminDashboard />
-                            </ProtectedRoute>
-                        }
-                    />
-                    
-                    {/* Future routes */}
-                    <Route path="/chat" element={<ChatPage/>} />
-                    {/* <Route path="/auction" element={<AuctionPage />} /> */}
-                    
+                    <Routes>
+                        {/* Redirect root to dashboard */}
+                        <Route path="/" element={<Navigate to="/admin" replace />} />
+                        
+                        {/* Public routes */}
+                        <Route path="/login" element={<AdminLogin />} />
+                        
+                        {/* Protected admin routes */}
+                        <Route
+                            path="/admin"
+                            element={
+                                <ProtectedRoute>
+                                    <AdminDashboard />
+                                </ProtectedRoute>
+                            }
+                        />
+                        
+                        {/* Future routes */}
+                        <Route path="/chat" element={<ChatPage/>} />
+                        {/* <Route path="/auction" element={<AuctionPage />} /> */}
+                        
                     {/* Catch all - redirect to admin */}
                     <Route path="*" element={<Navigate to="/admin" replace />} />
                 </Routes>
             </BrowserRouter>
         </ErrorBoundary>
     )
-}
-
-export default App
+}export default App
