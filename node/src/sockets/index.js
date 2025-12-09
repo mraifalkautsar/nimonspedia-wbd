@@ -58,6 +58,8 @@ function initializeSocketHandlers(io) {
     });
 
     console.log('Socket event handlers registered');
+    
+    return timerManager;
 }
 
 module.exports = initializeSocketHandlers;
