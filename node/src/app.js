@@ -2,6 +2,7 @@ const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
 const morgan = require('morgan');
+const chatRoutes = require('./routes/chat');
 require('dotenv').config();
 
 const app = express();
@@ -40,6 +41,7 @@ app.use('/admin/users', adminUsersRoutes);
 app.use('/admin/flags', adminFlagsRoutes);
 app.use('/admin/cache', adminCacheRoutes);
 app.use('/feature-flags', featureFlagsRoutes);
+app.use('/api/chat', chatRoutes);
 
 // Root endpoint (buat dapetin metadata)
 app.get('/api', (req, res) => {
@@ -53,6 +55,7 @@ app.get('/api', (req, res) => {
         users: '/admin/users',
         flags: '/admin/flags',
         cache: '/admin/cache',
+        chat: '/api/chat'
       },
     },
   });

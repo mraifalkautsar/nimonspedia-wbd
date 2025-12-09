@@ -1,107 +1,116 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { io } from 'socket.io-client';
 
-let socketSingleton = null;
-
-function getSocket() {
-  if (!socketSingleton) {
-    const user = window.__USER__;
-    // Bisa dari Vite env, atau dari window.__SOCKET_URL__, fallback ke localhost
-    const SOCKET_URL =
-      (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SOCKET_URL) ||
-      window.__SOCKET_URL__ ||
-      'http://localhost:3001';
-
-    socketSingleton = io(SOCKET_URL, {
-      withCredentials: true,
-      query: {
-        userId: user?.user_id,
-        role: user?.role,
-      },
-    });
-  }
-  return socketSingleton;
-}
-
-export function useChatSocket({ storeId, buyerId, onNewMessage }) {
-  const [typingUsers, setTypingUsers] = useState({});
-  const roomRef = useRef({ storeId, buyerId });
+export function useChatSocket(activeRoom) {
+  const [socket, setSocket] = useState(null);
+  const [connected, setConnected] = useState(false);
+  const [messages, setMessages] = useState([]);
 
   useEffect(() => {
-    const socket = getSocket();
-    roomRef.current = { storeId, buyerId };
+    // connect ke origin sekarang, path /socket.io/ (nginx sudah proxy ke node)
+    const s = io('/', {
+      path: '/socket.io/',
+      withCredentials: true,
+      transports: ['websocket', 'polling'],
+    });
 
-    if (!storeId || !buyerId) return;
+    setSocket(s);
 
-    socket.emit('join_room', { store_id: storeId, buyer_id: buyerId });
+    s.on('connect', () => {
+      console.log('Chat socket connected', s.id);
+      setConnected(true);
+    });
 
-    const handleMessageNew = (message) => {
-      if (
-        message.store_id === roomRef.current.storeId &&
-        message.buyer_id === roomRef.current.buyerId
-      ) {
-        onNewMessage?.(message);
-      }
-    };
+    s.on('disconnect', (reason) => {
+      console.log('Chat socket disconnected:', reason);
+      setConnected(false);
+    });
 
-    const handleTyping = (data) => {
-      const { store_id, buyer_id, user_id, is_typing } = data;
-      if (
-        store_id === roomRef.current.storeId &&
-        buyer_id === roomRef.current.buyerId
-      ) {
-        setTypingUsers((prev) => {
-          const copy = { ...prev };
-          if (is_typing) {
-            copy[user_id] = Date.now();
-          } else {
-            delete copy[user_id];
-          }
-          return copy;
-        });
-      }
-    };
+    s.on('connect_error', (err) => {
+      console.error('Chat socket error:', err);
+    });
 
-    socket.on('message_new', handleMessageNew);
-    socket.on('typing', handleTyping);
+    // dari chatSocket.js: chat_state { room, messages }
+    s.on('chat_state', (payload) => {
+      const { messages: serverMessages } = payload || {};
+      if (!Array.isArray(serverMessages)) return;
+
+      setMessages(serverMessages.map(mapServerMessageToUi));
+    });
+
+    // pesan baru
+    s.on('message_new', (serverMessage) => {
+      setMessages((prev) => [...prev, mapServerMessageToUi(serverMessage)]);
+    });
 
     return () => {
-      socket.off('message_new', handleMessageNew);
-      socket.off('typing', handleTyping);
+      s.off('chat_state');
+      s.off('message_new');
+      s.disconnect();
     };
-  }, [storeId, buyerId, onNewMessage]);
+  }, []);
 
-  function sendMessage({ message_type, content, product_id = null }) {
-    const socket = getSocket();
-    if (!storeId || !buyerId || !content) return;
-    socket.emit('send_message', {
-      store_id: storeId,
-      buyer_id: buyerId,
-      message_type,
-      content,
-      product_id,
-    });
-  }
+  // --- join room ketika activeRoom berubah ---
+  useEffect(() => {
+    if (!socket || !connected || !activeRoom) return;
 
-  let typing = false;
-  const now = Date.now();
-  Object.values(typingUsers).forEach((ts) => {
-    if (now - ts < 4000) typing = true;
-  });
+    const { store_id, buyer_id } = activeRoom;
+    if (!store_id || !buyer_id) return;
 
-  function emitTyping(isTyping) {
-    const socket = getSocket();
-    if (!storeId || !buyerId) return;
-    socket.emit('typing', {
-      store_id: storeId,
-      buyer_id: buyerId,
-      is_typing: isTyping,
-    });
-  }
+    console.log('Join room', { store_id, buyer_id });
+    socket.emit('join_room', { store_id, buyer_id });
+  }, [socket, connected, activeRoom]);
+
+  // --- kirim pesan ---
+  const sendMessage = useCallback(
+    (text) => {
+      if (!socket || !connected || !activeRoom) return;
+      const trimmed = text.trim();
+      if (!trimmed) return;
+
+      const { store_id, buyer_id } = activeRoom;
+
+      socket.emit('send_message', {
+        store_id,
+        buyer_id,
+        message_type: 'text',
+        content: trimmed,
+      });
+    },
+    [socket, connected, activeRoom]
+  );
 
   return {
+    socket,
+    connected,
+    messages,
     sendMessage,
-    emitTyping,
-    isTyping: typing,
+    setMessages, // expose kalau mau combine dengan dummy local
+  };
+}
+
+// helper: mapping dari DB → bentuk yang dimengerti ChatDetailLayout
+function mapServerMessageToUi(m) {
+  if (!m) return null;
+
+  // m: { message_id, sender_id, message_type, content, created_at, ... }
+  const created = m.created_at ? new Date(m.created_at) : new Date();
+
+  return {
+    id: m.message_id ?? String(created.getTime()),
+    // asumsi: sender (toko) di kiri, buyer di kanan. 
+    // Nanti bisa diubah kalau kamu tau user_id sekarang.
+    side: 'sender',
+    text: m.content ?? '',
+    time: created.toLocaleTimeString('id-ID', {
+      hour: '2-digit',
+      minute: '2-digit',
+    }),
+    // optional date label
+    dateLabel: created.toLocaleDateString('id-ID', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    }),
   };
 }
