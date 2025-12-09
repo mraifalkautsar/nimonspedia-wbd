@@ -201,7 +201,7 @@ class OrdersManager {
             }
 
             reviewSection += `
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; padding: 0 20px;">
                     <span style="font-size: 13px; color: #4b5563; max-width: 60%; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">
                         ${EcommerceUtils.escapeHtml(item.product_name)}
                     </span>
