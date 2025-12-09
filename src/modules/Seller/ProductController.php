@@ -38,37 +38,75 @@ class ProductController {
 
         try {
             $store_id = $this->checkSellerSession($pdo);
+            date_default_timezone_set('Asia/Jakarta');
+            $currentTime = date('Y-m-d H:i:s');
+            
+            $sqlAutoStart = "
+                UPDATE auctions 
+                SET status = 'active' 
+                WHERE status = 'scheduled' 
+                AND start_time <= :current_time
+                AND product_id IN (SELECT product_id FROM products WHERE store_id = :store_id)
+            ";
+            $stmtAuto = $pdo->prepare($sqlAutoStart);
+            $stmtAuto->execute([
+                ':store_id' => $store_id,
+                ':current_time' => $currentTime
+            ]);
+            $sqlAutoEnd = "
+                UPDATE auctions 
+                SET status = 'finished' 
+                WHERE status = 'active' 
+                AND end_time <= :current_time
+                AND product_id IN (SELECT product_id FROM products WHERE store_id = :store_id)
+            ";
+            $stmtEnd = $pdo->prepare($sqlAutoEnd);
+            $stmtEnd->execute([
+                ':store_id' => $store_id,
+                ':current_time' => $currentTime
+            ]);
 
-            $filters = [
-                'search' => isset($_GET['search']) ? trim($_GET['search']) : null,
-                'category_id' => isset($_GET['category_id']) ? (int)$_GET['category_id'] : null,
-                'sort_by' => isset($_GET['sort_by']) ? $_GET['sort_by'] : 'product_name',
-                'sort_order' => isset($_GET['sort_order']) ? $_GET['sort_order'] : 'ASC'
-            ];
-
+            // 1. Ambil Produk
             $model = new ProductModel();
-            $products = $model->getAllByStore($store_id, $filters);
+            $products = $model->getAllByStore($store_id, $_GET);
 
-            // Kirim response sukses
-            http_response_code(200);
+            // 2. Cek Global Active Auction
+            $stmtGlobal = $pdo->prepare("
+                SELECT COUNT(*) FROM auctions a
+                JOIN products p ON a.product_id = p.product_id
+                WHERE p.store_id = ? AND a.status = 'active' AND a.end_time > NOW()
+            ");
+            $stmtGlobal->execute([$store_id]);
+            $sellerHasActiveAuction = ($stmtGlobal->fetchColumn() > 0);
+
+            // 3. Loop Status
+            foreach ($products as &$product) {
+                $product['auction_status'] = null; // null, 'active', atau 'scheduled'
+
+                if ($product['type'] === 'auction') {
+                    // Ambil status lelang dari tabel auctions
+                    $stmtCheck = $pdo->prepare("
+                        SELECT status FROM auctions 
+                        WHERE product_id = ? AND status IN ('active', 'scheduled')
+                        LIMIT 1
+                    ");
+                    $stmtCheck->execute([$product['product_id']]);
+                    $status = $stmtCheck->fetchColumn();
+
+                    if ($status) {
+                        $product['auction_status'] = $status;
+                    }
+                }
+            }
+
             echo json_encode([
                 'status' => 'success',
-                'message' => 'Data produk berhasil diambil',
-                'data' => $products
+                'data' => $products,
+                'meta' => [ 'seller_has_active_auction' => $sellerHasActiveAuction ]
             ]);
 
-        } catch (\Exception $e) {
-            $code = http_response_code();
-            if ($code === 200) {
-                http_response_code(500);
-            }
-            echo json_encode([
-                'status' => 'error',
-                'message' => $e->getMessage()
-            ]);
-        }
+        } catch (\Exception $e) { /* ... error handling ... */ }
     }
-
     /**
      * API: Update produk
      * Route: POST/PUT /api/seller/product/update/{id}
@@ -404,6 +442,95 @@ class ProductController {
         $categories_query = $pdo->query("SELECT category_id, name FROM categories ORDER BY name ASC");
         $categories = $categories_query->fetchAll(PDO::FETCH_ASSOC);
         require_once __DIR__ . '/../../Views/seller/add-product.php';
+    }
+
+    public function showAddAuctionPage() {
+        $pdo = \Core\Database::getInstance();
+        $store_id = $this->checkSellerSession($pdo);
+        
+        $sqlCheck = "
+            SELECT COUNT(*) FROM auctions a
+            JOIN products p ON a.product_id = p.product_id
+            WHERE p.store_id = ? AND a.status = 'active' AND a.end_time > NOW()
+        ";
+        $stmtCheck = $pdo->prepare($sqlCheck);
+        $stmtCheck->execute([$store_id]);
+        
+        if ($stmtCheck->fetchColumn() > 0) {
+            header('Location: /seller/products?error=has_active_auction');
+            exit;
+        }
+
+        if (!isset($_GET['product_id'])) {
+            header('Location: /seller/products');
+            exit;
+        }
+        
+        $product_id = (int)$_GET['product_id'];
+        $stmt = $pdo->prepare("SELECT product_id, product_name, main_image_path, stock, price FROM products WHERE product_id = ? AND store_id = ?");
+        $stmt->execute([$product_id, $store_id]);
+        $product = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        if (!$product) {
+            header('Location: /seller/products'); 
+            exit;
+        }
+
+        require_once __DIR__ . '/../../Views/seller/add-auction.php'; 
+    }
+
+    public function handleCreateAuction() {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') return;
+
+        $pdo = \Core\Database::getInstance();
+        $storeId = $this->checkSellerSession($pdo);
+        
+        $productId = $_POST['product_id'];
+        $qty = $_POST['quantity'];
+        $startPrice = $_POST['starting_price'];
+        $minInc = $_POST['min_increment'];
+        $startTimeInput = $_POST['start_time'];
+        $endTimeInput = $_POST['end_time'];
+
+        try {
+            $pdo->beginTransaction();
+            $startTimestamp = strtotime($startTimeInput);
+            $currentTimestamp = time();
+            
+            $status = ($startTimestamp <= $currentTimestamp) ? 'active' : 'scheduled';
+
+            $sqlProduct = "UPDATE products 
+                           SET stock = :qty, type = 'auction', updated_at = NOW() 
+                           WHERE product_id = :pid AND store_id = :storeId";
+            $stmt1 = $pdo->prepare($sqlProduct);
+            $stmt1->execute([':qty' => $qty, ':pid' => $productId, ':storeId' => $storeId]);
+
+            $stmtClose = $pdo->prepare("UPDATE auctions SET status = 'cancelled' WHERE product_id = ? AND status IN ('active', 'scheduled')");
+            $stmtClose->execute([$productId]);
+            $sqlAuction = "INSERT INTO auctions 
+                            (product_id, quantity, starting_price, min_increment, start_time, end_time, status) 
+                           VALUES 
+                            (:pid, :qty, :price, :inc, :start, :end, :status)";
+            
+            $stmt2 = $pdo->prepare($sqlAuction);
+            $stmt2->execute([
+                ':pid' => $productId,
+                ':qty' => $qty,
+                ':price' => $startPrice,
+                ':inc' => $minInc,
+                ':start' => $startTimeInput, 
+                ':end' => $endTimeInput,
+                ':status' => $status     
+            ]);
+
+            $pdo->commit();
+            header('Location: /seller/products?status=auction_created');
+            exit;
+
+        } catch (\Exception $e) {
+            $pdo->rollBack();
+            die("Gagal membuat lelang: " . $e->getMessage());
+        }
     }
 }
 ?>

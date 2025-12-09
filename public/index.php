@@ -88,6 +88,9 @@ $router->post('/api/seller/order/{id}/reject', ['modules\\Seller\\OrderControlle
 $router->post('/api/seller/order/{id}/delivery', ['modules\\Seller\\OrderController', 'handleSetDelivery']);
 $router->get('/seller/dashboard', ['modules\\Seller\\DashboardController', 'showDashboardPage']);
 $router->get('/seller/dashboard/export', ['modules\\Seller\\DashboardController', 'exportPerformanceData']);
+$router->get('/seller/auction/add', ['modules\\Seller\\ProductController', 'showAddAuctionPage']);
+$router->post('/api/seller/auction/add', ['modules\\Seller\\ProductController', 'handleCreateAuction']);
+
 
 
 // cart CCCCC nguli bet dahhh mana tekan ctrl shift malah ke linting
@@ -123,6 +126,9 @@ $router->post("/checkout/validate", [
 $router->get("/api/user/balance", ["modules\\Order\\OrderController", "getUserBalance"]);
 $router->post("/api/balance/hold", ["modules\\Order\\OrderController", "holdBalance"]);
 
+// payment webhook
+$router->post('/api/payment/notification', ['modules\\Payment\\PaymentController', 'handleNotification']);
+
 // order
 $router->get("/orders", ["modules\\Order\\OrderController", "showOrdersPage"]);
 $router->get("/api/orders", ["modules\\Order\\OrderController", "getOrders"]);
@@ -140,5 +146,21 @@ $router->get('/chat', ['modules\\Chat\\ChatController', 'showChatPage']);
 $router->get('/api/chat/rooms', ['modules\\Chat\\ChatController', 'getChatRooms']);
 $router->get('/api/chat/messages', ['modules\\Chat\\ChatController', 'getMessages']);
 $router->post('/api/chat/messages/read', ['modules\\Chat\\ChatController', 'markAsRead']);
+$router->post('/chat/start', ['Modules\\Chat\\ChatController', 'startChat']);
 
+// Review Routes
+$router->get('/review/write', ['Modules\Review\ReviewController', 'showReviewPage']); 
+$router->post('/review/submit', ['Modules\Review\ReviewController', 'submitReview']); 
+$router->post('/review/reply-seller', ['Modules\Review\ReviewController', 'replyReviewSeller']); // Khusus Seller di Product Detail
+$router->get('/api/admin/reviews', ['Modules\Review\ReviewController', 'getAllReviewsAPI']);
+$router->post('/api/admin/review/toggle-hide', ['Modules\Review\ReviewController', 'toggleHideReviewAPI']);
+$router->post('/api/admin/review/reply', ['Modules\Review\ReviewController', 'replyReviewAPI']);
+
+$router->get('/soap/payment', function() {
+    require_once __DIR__ . '/../src/modules/Payment/PaymentSOAPServer.php';
+});
+
+$router->post('/soap/payment', function() {
+    require_once __DIR__ . '/../src/modules/Payment/PaymentSOAPServer.php';
+});
 $router->resolve();

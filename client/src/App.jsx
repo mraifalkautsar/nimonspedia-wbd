@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
-import HomePage from './pages/HomePage'
-import AuctionListPage from './pages/AuctionListPage'
+// import HomePage from './pages/HomePage'
+// import AuctionListPage from './pages/AuctionListPage'
+import ReviewModeration from './admin/ReviewModeration'
 
 function App() {
     return (
@@ -12,6 +13,7 @@ function App() {
                 {/* <Route path="/auctions/:id" element={<AuctionDetailPage />} /> */}
                 {/* <Route path="/chat" element={<ChatPage />} /> */}
                 {/* <Route path="/admin" element={<AdminDashboard />} /> */}
+                <Route path="/admin/reviews" element={<ReviewModeration />} />
             </Routes>
         </BrowserRouter>
     )

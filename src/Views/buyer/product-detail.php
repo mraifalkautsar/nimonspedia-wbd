@@ -90,6 +90,27 @@
                   : "Toko Tidak Diketahui",
           ); ?>
         </a>
+        <form action="/chat/start" method="POST" style="margin-top: 10px;">
+            <input type="hidden" name="store_id" value="<?php echo htmlspecialchars($store->store_id); ?>">
+            
+            <button type="submit" style="
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                background-color: #3b82f6; 
+                color: white;
+                border: none;
+                padding: 6px 12px;
+                border-radius: 6px;
+                cursor: pointer;
+                font-size: 0.9em;
+                width: 100%;
+                justify-content: center;
+            ">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                Chat Penjual
+            </button>
+        </form>
       </div>
     <?php endif; ?>
   </div>
@@ -155,6 +176,136 @@
         </button>
       </div>
     </form>
+  </div>
+  <div class="product-reviews-container" style="width: 100%; flex: 1 1 100%; margin-top: 40px; border-top: 1px solid #e5e7eb; padding-top: 32px;">
+      
+    <h2 style="font-size: 1.5rem; font-weight: bold; margin-bottom: 20px;">Ulasan Pembeli</h2>
+
+    <div class="review-stats" style="display: flex; align-items: center; gap: 20px; margin-bottom: 30px;">
+        <div class="rating-big" style="font-size: 3rem; font-weight: bold; color: #f59e0b;">
+            <?php echo number_format($product->average_rating ?? 0, 1); ?>
+            <span style="font-size: 1rem; color: #6b7280; font-weight: normal;">/ 5.0</span>
+        </div>
+        <div class="rating-info">
+            <div style="color: #f59e0b; font-size: 1.2rem;">
+                <?php
+                $rating = round($product->average_rating ?? 0);
+                echo str_repeat("★", $rating) . str_repeat("☆", 5 - $rating);
+                ?>
+            </div>
+            <div style="color: #6b7280; font-size: 0.9rem;">
+                Dari <?php echo $product->review_count ?? 0; ?> ulasan
+            </div>
+        </div>
+    </div>
+
+    <?php if (isset($canReview) && $canReview): ?>
+    <div class="write-review-box" style="background: #f9fafb; padding: 20px; border-radius: 8px; margin-bottom: 30px;">
+        <h3 style="margin-top: 0; margin-bottom: 15px;">Tulis Ulasan Anda</h3>
+        
+        <form action="/review/submit" method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="product_id" value="<?php echo htmlspecialchars($product->product_id); ?>">
+            <input type="hidden" name="order_id" value="<?php echo htmlspecialchars($validOrderId ?? ''); ?>">
+
+            <div class="star-rating-input" style="display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 5px; margin-bottom: 15px;">
+                <style>
+                    .star-rating-input input { display: none; }
+                    .star-rating-input label { font-size: 2rem; color: #d1d5db; cursor: pointer; transition: color 0.2s; }
+                    .star-rating-input label:hover,
+                    .star-rating-input label:hover ~ label,
+                    .star-rating-input input:checked ~ label { color: #f59e0b; }
+                </style>
+                <input type="radio" id="star5" name="rating" value="5" required><label for="star5" title="Sempurna">★</label>
+                <input type="radio" id="star4" name="rating" value="4"><label for="star4" title="Bagus">★</label>
+                <input type="radio" id="star3" name="rating" value="3"><label for="star3" title="Cukup">★</label>
+                <input type="radio" id="star2" name="rating" value="2"><label for="star2" title="Buruk">★</label>
+                <input type="radio" id="star1" name="rating" value="1"><label for="star1" title="Sangat Buruk">★</label>
+            </div>
+
+            <div style="margin-bottom: 15px;">
+                <textarea name="comment" rows="3" maxlength="500" placeholder="Bagaimana kualitas produk ini? (Maks 500 karakter)" style="width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;"></textarea>
+            </div>
+
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-size: 0.9rem;">Upload Foto (Opsional, Max 3):</label>
+                <input type="file" name="images[]" multiple accept="image/*" style="font-size: 0.9rem;">
+            </div>
+
+            <button type="submit" style="background: #059669; color: white; border: none; padding: 8px 20px; border-radius: 6px; cursor: pointer;">Kirim Ulasan</button>
+        </form>
+    </div>
+    <?php endif; ?>
+
+    <div class="reviews-list" style="display: flex; flex-direction: column; gap: 20px;">
+        <?php if (!empty($reviews)): ?>
+          <?php foreach ($reviews as $rev): ?>
+          <div class="review-item" style="border-bottom: 1px solid #f3f4f6; padding: 20px 0; opacity: <?= isset($rev['is_hidden']) && $rev['is_hidden'] ? '0.5' : '1' ?>;">
+              
+              <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                  <div>
+                      <strong style="font-size: 1rem;"><?= htmlspecialchars($rev['user_name'] ?? 'Pengguna'); ?></strong>
+                      <span style="font-size: 0.85rem; color: #9ca3af; margin-left: 10px;">
+                          <?= date('d M Y', strtotime($rev['created_at'])); ?>
+                      </span>
+                      <?php if (isset($rev['is_hidden']) && $rev['is_hidden']): ?>
+                          <span style="background: #ef4444; color: white; padding: 2px 6px; font-size: 10px; border-radius: 4px; margin-left: 10px;">DISEMBUNYIKAN ADMIN</span>
+                      <?php endif; ?>
+                  </div>
+              </div>
+
+              <div style="color: #f59e0b; margin-bottom: 10px;">
+                  <?= str_repeat("★", $rev['rating']); ?><?= str_repeat("☆", 5 - $rev['rating']); ?>
+              </div>
+              <p style="color: #374151; margin: 0 0 10px 0; font-style: italic;">
+                  "<?= nl2br(htmlspecialchars($rev['comment'])); ?>"
+              </p>
+
+              <?php 
+                  $hasReply = !empty($rev['reply_text']); 
+                  
+                  $isOwner = false;
+                  if (isset($_SESSION['user']) && isset($_SESSION['user']['role']) && $_SESSION['user']['role'] === 'SELLER') {
+                      if (isset($_SESSION['user']['store_id']) && $_SESSION['user']['store_id'] == $product->store_id) {
+                          $isOwner = true;
+                      }
+                  }
+              ?>
+
+              <?php if ($hasReply): ?>
+                  <div style="background: #f0fdf4; border-left: 3px solid #059669; padding: 10px 15px; margin-top: 10px; border-radius: 0 4px 4px 0;">
+                      <strong style="color: #059669; font-size: 0.9em;">Respon Penjual:</strong>
+                      <p style="margin: 5px 0 0 0; font-size: 0.95em; color: #333;">
+                          <?= nl2br(htmlspecialchars($rev['reply_text'])) ?>
+                      </p>
+                  </div>
+              <?php elseif ($isOwner): ?>
+                  <button onclick="document.getElementById('reply-box-<?= $rev['review_id'] ?>').style.display='block'; this.style.display='none'"
+                          style="font-size: 12px; color: #2563eb; background: none; border: none; cursor: pointer; padding: 0; text-decoration: underline;">
+                      Balas Ulasan
+                  </button>
+
+                  <div id="reply-box-<?= $rev['review_id'] ?>" style="display: none; margin-top: 10px;">
+                      <form action="/review/reply-seller" method="POST">
+                          <input type="hidden" name="review_id" value="<?= $rev['review_id'] ?>">
+                          <input type="hidden" name="product_id" value="<?= $product->product_id ?>">
+                          
+                          <textarea name="reply_text" rows="2" required placeholder="Tulis respon..." 
+                                    style="width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.9em;"></textarea>
+                          
+                          <div style="margin-top: 5px; text-align: right;">
+                              <button type="submit" style="background: #2563eb; color: white; border: none; padding: 6px 12px; border-radius: 4px; font-size: 12px; cursor: pointer;">
+                                  Kirim Balasan
+                              </button>
+                          </div>
+                      </form>
+                  </div>
+              <?php endif; ?>
+              </div>
+          <?php endforeach; ?>
+      <?php else: ?>
+          <p style="color: #6b7280; font-style: italic;">Belum ada ulasan untuk produk ini.</p>
+      <?php endif; ?>
+    </div>
   </div>
 </main>
 

@@ -1,6 +1,6 @@
 <?php
 namespace Modules\Order;
-
+use Core\Database;
 class OrderController
 {
     private const VIEWS_PATH = __DIR__ . "/../../Views/";
@@ -163,8 +163,16 @@ class OrderController
 
             
             $ordersWithItems = [];
+            $pdo = \Core\Database::getInstance();
             foreach ($orders as $order) {
                 $orderItems = \Modules\Order\OrderItem::getOrderItemsWithDetails($order['order_id']);
+                foreach ($orderItems as &$item) {
+                     $sqlCheck = "SELECT 1 FROM product_reviews 
+                                  WHERE order_id = ? AND product_id = ? LIMIT 1";
+                     $stmtCheck = $pdo->prepare($sqlCheck);
+                     $stmtCheck->execute([$order['order_id'], $item['product_id']]);
+                     $item['is_reviewed'] = (bool) $stmtCheck->fetch();
+                }
                 $order['items'] = $orderItems;
                 $ordersWithItems[] = $order;
             }
