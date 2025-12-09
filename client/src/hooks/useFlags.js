@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import adminApiClient from '../utils/adminadminApiClient'
+import adminApiClient from '../utils/adminApiClient'
 import toast from 'react-hot-toast'
 
 // Default feature flags - shown even if not in DB

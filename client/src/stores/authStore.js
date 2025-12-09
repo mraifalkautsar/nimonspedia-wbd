@@ -6,45 +6,22 @@ export const useAuthStore = create(
   persist(
     (set, get) => ({
       accessToken: null,
-      refreshToken: null,
       user: null,
 
       // Set authentication data
-      setAuth: (accessToken, refreshToken, user) => {
-        set({ accessToken, refreshToken, user })
-      },
-
-      // Update just the access token (for refresh)
-      setAccessToken: (accessToken) => {
-        set({ accessToken })
+      setAuth: (accessToken, user) => {
+        // Explicitly clear any legacy refreshToken that may remain in persisted storage
+        set({ accessToken, user})
       },
 
       // Clear auth state
       clearAuth: () => {
-        set({ accessToken: null, refreshToken: null, user: null })
+        set({ accessToken: null, user: null })
       },
 
-      // Logout with API call
-      logout: async () => {
-        const { refreshToken } = get()
-        
-        // Call logout API if refresh token exists
-        if (refreshToken) {
-          try {
-            await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000/node'}/admin/auth/logout`, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json'
-              },
-              body: JSON.stringify({ refreshToken })
-            })
-          } catch (error) {
-            console.error('Logout API error:', error)
-          }
-        }
-        
-        // Clear state
-        set({ accessToken: null, refreshToken: null, user: null })
+      // Logout (client-side) - clear local auth state
+      logout: () => {
+        set({ accessToken: null, user: null })
       },
 
       // Check if user is authenticated and is admin

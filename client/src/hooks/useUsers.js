@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import adminApiClient from '../utils/adminadminApiClient'
+import adminApiClient from '../utils/adminApiClient'
 import { useErrorHandler } from './useErrorHandler'
 
 /**
