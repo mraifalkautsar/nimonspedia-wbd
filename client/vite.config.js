@@ -21,6 +21,11 @@ export default defineConfig({
             protocol: 'ws'
         },
         proxy: {
+            '/socket.io': {
+                target: 'http://localhost:3000',
+                changeOrigin: true,
+                ws: true
+            },
             '/node': {
                 target: 'http://localhost:8000',
                 changeOrigin: true,

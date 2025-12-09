@@ -57,6 +57,7 @@ const SQL = {
     GET_ACTIVE_AUCTIONS: `
         SELECT 
             a.auction_id,
+            a.end_time,
             COALESCE(
                 EXTRACT(EPOCH FROM (NOW() - 
                     (SELECT bid_time FROM auction_bids 
@@ -130,16 +131,19 @@ class AuctionService {
             return { valid: false, error: `Auction is ${auction.status}` };
         }
 
-        const minBid = auction.current_price + auction.min_increment;
+        const currentPrice = parseFloat(auction.current_price);
+        const minIncrement = parseFloat(auction.min_increment);
+        const minBid = currentPrice + minIncrement;
+
         if (bidAmount < minBid) {
             return {
                 valid: false,
-                error: `Bid must be at least ${minBid} (current: ${auction.current_price} + increment: ${auction.min_increment})`
+                error: `Bid must be at least ${minBid} (current: ${currentPrice} + increment: ${minIncrement})`
             };
         }
 
         const { rows: [user] } = await query(SQL.GET_USER_BALANCE, [bidderId]);
-        const balance = user?.balance || 0;
+        const balance = parseFloat(user?.balance || 0);
         if (balance < bidAmount) {
             return { valid: false, error: `Insufficient balance. Required: ${bidAmount}, Available: ${balance}` };
         }
