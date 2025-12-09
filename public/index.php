@@ -131,6 +131,10 @@ $router->get('/api/orders/receipt', ['modules\\Order\\OrderController', 'downloa
 // Store routes
 $router->get('/store/{id}', ['modules\\Store\\StoreController', 'show']);
 
+// Auction routes
+$router->get('/api/auctions', ['modules\\Auction\\AuctionController', 'list']);
+$router->get('/api/auctions/{id}', ['modules\\Auction\\AuctionController', 'getAuctionDetail']);
+
 // Chat routes
 $router->get('/chat', ['modules\\Chat\\ChatController', 'showChatPage']);
 
