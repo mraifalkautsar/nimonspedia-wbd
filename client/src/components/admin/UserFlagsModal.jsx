@@ -61,8 +61,8 @@ export default function UserFlagsModal({ user, isOpen, onClose, userFlags = [], 
                         </div>
                         <div className="flag-controls">
                           {!isEditing ? (
-                            <button onClick={() => handleToggleFlag(flag.flag_name, isEnabled)} className={`toggle ${isEnabled ? 'on' : 'off'}`} disabled={isUpdating} aria-pressed={isEnabled}>
-                              <span className="knob" />
+                            <button onClick={() => handleToggleFlag(flag.flag_name, isEnabled)} className={`toggle ${isEnabled ? 'toggle--on' : ''}`} disabled={isUpdating} aria-pressed={isEnabled}>
+                              <span className="toggle-knob" />
                             </button>
                           ) : null}
                         </div>
