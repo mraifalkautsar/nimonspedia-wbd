@@ -419,4 +419,19 @@ class UserController
         echo json_encode($data);
         exit;
     }
+
+    public function getCurrentUser()
+    {
+        header('Content-Type: application/json');
+
+        $user = $_SESSION['user'] ?? null;
+
+        if (!$user) {
+            http_response_code(401);
+            echo json_encode(['error' => 'Unauthenticated']);
+            return;
+        }
+
+        echo json_encode($user);
     }
+}
