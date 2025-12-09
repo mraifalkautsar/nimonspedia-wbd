@@ -6,6 +6,7 @@ import ErrorBoundary from './components/common/ErrorBoundary'
 import SessionTest from './pages/SessionTest'
 import { ChatPage } from './components/chat/ChatPage'
 import AuctionListPage from './pages/AuctionListPage'
+import ReviewModeration from './admin/ReviewModeration'
 
 function App() {
     return (
@@ -32,6 +33,7 @@ function App() {
                         <Route path="/chat" element={<ChatPage/>} />
                         <Route path="/session-test" element={<SessionTest/>} />
                         <Route path="/auctions" element={<AuctionListPage />} />
+                        <Route path="/admin/reviews" element={<ReviewModeration />} />
                         
                     {/* Catch all - redirect to admin */}
                     <Route path="*" element={<Navigate to="/admin" replace />} />

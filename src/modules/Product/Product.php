@@ -19,6 +19,8 @@ class Product
     public ?string $deleted_at;
     public ?string $store_name = null;
     public ?string $category_name = null;
+    public float $average_rating = 0.0;
+    public int $review_count = 0;
 
     public function __construct(array $data)
     {
@@ -33,6 +35,8 @@ class Product
         $this->updated_at = $data["updated_at"];
         $this->deleted_at = $data["deleted_at"] ?? null;
         $this->category_name = $data["category_name"] ?? null;
+        $this->average_rating = isset($data["average_rating"]) ? (float) $data["average_rating"] : 0.0;
+        $this->review_count = isset($data["review_count"]) ? (int) $data["review_count"] : 0;
     }
 
     public static function findById(int $productId): ?Product

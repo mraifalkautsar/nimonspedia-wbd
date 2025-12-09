@@ -2,7 +2,6 @@ const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
 const morgan = require('morgan');
-const chatRoutes = require('./routes/chat');
 require('dotenv').config();
 
 const app = express();
@@ -34,6 +33,8 @@ const adminFlagsRoutes = require('./routes/adminFlags');
 const adminCacheRoutes = require('./routes/adminCache');
 const featureFlagsRoutes = require('./routes/featureFlags');
 const sessionCheckRoutes = require('./routes/sessionCheck');
+const paymentRoutes = require('./routes/paymentRoutes');
+const chatRoutes = require('./routes/chat');
 
 // Mount routes (MOUNT DI SINI SETELAH ITU)
 app.use('/health', healthRoutes);
@@ -43,7 +44,7 @@ app.use('/admin/flags', adminFlagsRoutes);
 app.use('/admin/cache', adminCacheRoutes);
 app.use('/feature-flags', featureFlagsRoutes);
 app.use('/api/chat', chatRoutes);
-// Lightweight session check endpoint for validating PHP sessions stored in Redis
+app.use('/api/payment', paymentRoutes);
 app.use('/session', sessionCheckRoutes);
 
 // Root endpoint (buat dapetin metadata)
@@ -58,7 +59,8 @@ app.get('/api', (req, res) => {
         users: '/admin/users',
         flags: '/admin/flags',
         cache: '/admin/cache',
-        chat: '/api/chat'
+        chat: '/api/chat',
+        payment: '/api/payment',
       },
     },
   });
