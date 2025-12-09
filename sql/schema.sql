@@ -242,3 +242,59 @@ VALUES (
     0
 )
 ON CONFLICT (email) DO NOTHING;
+
+ALTER TABLE products ADD COLUMN IF NOT EXISTS average_rating DECIMAL(3, 2) DEFAULT 0.00;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS review_count INT DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS product_reviews (
+    review_id SERIAL PRIMARY KEY,
+    product_id INT NOT NULL,
+    user_id INT NOT NULL,
+    order_id INT NOT NULL, 
+    rating INT NOT NULL CHECK (rating >= 1 AND rating <= 5),
+    comment TEXT,
+    is_hidden BOOLEAN DEFAULT FALSE, -- Untuk fitur Moderasi Admin
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    
+    -- Constraint: Satu user hanya boleh review 1x per item di order yang sama
+    UNIQUE(order_id, product_id), 
+    
+    FOREIGN KEY (product_id) REFERENCES products(product_id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    FOREIGN KEY (order_id) REFERENCES orders(order_id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS review_images ( image_id SERIAL PRIMARY KEY, review_id INT NOT NULL, image_path VARCHAR(255) NOT NULL, FOREIGN KEY (review_id) REFERENCES product_reviews(review_id) ON DELETE CASCADE);
+
+CREATE TABLE IF NOT EXISTS review_replies (
+    reply_id SERIAL PRIMARY KEY,
+    review_id INT NOT NULL,
+    user_id INT NOT NULL, -- ID User yang membalas (Bisa Seller atau Admin)
+    reply_text TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    
+    FOREIGN KEY (review_id) REFERENCES product_reviews(review_id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+-- Fungsi Penghitung
+CREATE OR REPLACE FUNCTION update_product_rating_stats() RETURNS TRIGGER AS $$
+BEGIN
+    UPDATE products 
+    SET 
+        -- Hitung rata-rata hanya dari review yang TIDAK disembunyikan (is_hidden = FALSE)
+        average_rating = COALESCE((SELECT AVG(rating) FROM product_reviews WHERE product_id = NEW.product_id AND is_hidden = FALSE), 0),
+        review_count = COALESCE((SELECT COUNT(*) FROM product_reviews WHERE product_id = NEW.product_id AND is_hidden = FALSE), 0)
+    WHERE product_id = NEW.product_id;
+    
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Trigger ke Tabel Review
+DROP TRIGGER IF EXISTS trg_update_rating ON product_reviews;
+
+CREATE TRIGGER trg_update_rating
+AFTER INSERT OR UPDATE OR DELETE ON product_reviews
+FOR EACH ROW
+EXECUTE FUNCTION update_product_rating_stats();
