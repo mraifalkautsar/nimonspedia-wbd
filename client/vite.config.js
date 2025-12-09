@@ -19,6 +19,18 @@ export default defineConfig({
             host: 'localhost',
             port: 5173,
             protocol: 'ws'
+        },
+        proxy: {
+            '/node': {
+                target: 'http://localhost:8000',
+                changeOrigin: true,
+                secure: false
+            },
+            '/api': {
+                target: 'http://localhost:8000',
+                changeOrigin: true,
+                secure: false
+            }
         }
     }
 })

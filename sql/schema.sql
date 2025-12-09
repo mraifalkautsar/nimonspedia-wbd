@@ -248,7 +248,7 @@ ON CONFLICT (flag_name) DO NOTHING;
 INSERT INTO users (email, password, role, name, address, balance)
 VALUES (
     'admin@nimonspedia.com',
-    '$2a$12$7xHCyP4lvNbH3GMnroPI2uSMYs9gDrontnyq1EZIRg3uBZ4et8qUW', -- admin123
+    '$2a$10$1DQ9sksxteKnO3sTDryozeQ3XqOEbo8FgFV/7rb0KVgDOBJxxeifO', -- admin123
     'ADMIN',
     'Admin Nimonspedia',
     'Admin Office',
