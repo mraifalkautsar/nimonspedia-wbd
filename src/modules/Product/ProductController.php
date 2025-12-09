@@ -89,6 +89,23 @@ class ProductController
             exit();
         }
 
+        // Check checkout feature flag
+        $checkoutEnabled = true;
+        $checkoutDisabledReason = null;
+        
+        try {
+            if (class_exists('\Core\FeatureFlags')) {
+                $checkoutEnabled = \Core\FeatureFlags::isEnabled('checkout_enabled');
+                if (!$checkoutEnabled) {
+                    $checkoutDisabledReason = \Core\FeatureFlags::getDisabledReason('checkout_enabled') 
+                        ?? 'Add to cart is currently unavailable';
+                }
+            }
+        } catch (\Exception $e) {
+            error_log("Feature flag check failed in product detail: " . $e->getMessage());
+            // Fail open: allow add to cart
+        }
+
         $db = Database::getInstance();
 
         $sqlReviews = "
@@ -163,6 +180,8 @@ class ProductController
         $this->render('buyer/product-detail.php', [
             'product'   => $product,
             'store'     => $store,
+            'checkoutEnabled' => $checkoutEnabled,
+            'checkoutDisabledReason' => $checkoutDisabledReason,
             'reviews'   => $reviews,      
             'canReview' => $canReview,
             'validOrderId' => $validOrderId

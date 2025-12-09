@@ -2,22 +2,34 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 export default defineConfig({
+    base: '/app/',
     plugins: [react()],
     build: {
-        outDir: '../public/dist',
+        outDir: 'dist',
         emptyOutDir: true
     },
     server: {
         port: 5173,
+        host: '0.0.0.0',
+        watch: {
+            usePolling: true,
+            interval: 100
+        },
+        hmr: {
+            host: 'localhost',
+            port: 5173,
+            protocol: 'ws'
+        },
         proxy: {
+            '/node': {
+                target: 'http://localhost:8000',
+                changeOrigin: true,
+                secure: false
+            },
             '/api': {
                 target: 'http://localhost:8000',
-                changeOrigin: true
-            },
-            '/socket.io': {
-                target: 'http://localhost:3000',
-                ws: true,
-                changeOrigin: true
+                changeOrigin: true,
+                secure: false
             }
         }
     }

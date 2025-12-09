@@ -25,6 +25,7 @@ $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
                 <a href="/seller/dashboard">Dashboard</a>
                 <a href="/seller/products">Products</a>
                 <a href="/seller/orders" class="active">Orders</a>
+                <a href="/seller/chat">Chat</a>
             </nav>
             <div class="sidebar-footer">
                 <a href="/logout">Logout</a>

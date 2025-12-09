@@ -2,16 +2,20 @@ const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
 const morgan = require('morgan');
+const chatRoutes = require('./routes/chat');
 require('dotenv').config();
 
 const app = express();
+
+// Trust proxy - required when behind nginx/reverse proxy
+app.set('trust proxy', 1);
 
 // Security middleware
 app.use(helmet());
 
 // CORS configuration
 app.use(cors({
-  origin: process.env.CORS_ORIGIN || '*',
+  origin: [process.env.CORS_ORIGIN, 'http://localhost:5173'] || '*',
   credentials: true,
 }));
 
@@ -22,22 +26,43 @@ app.use(morgan('dev'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Import routes
+// Import routes (IMPORT DULU ROUTE KALIAN DI SINI)
 const healthRoutes = require('./routes/health');
+const adminAuthRoutes = require('./routes/adminAuth');
+const adminUsersRoutes = require('./routes/adminUsers');
+const adminFlagsRoutes = require('./routes/adminFlags');
+const adminCacheRoutes = require('./routes/adminCache');
+const featureFlagsRoutes = require('./routes/featureFlags');
+const sessionCheckRoutes = require('./routes/sessionCheck');
 const paymentRoutes = require('./routes/paymentRoutes');
 
-// Mount routes
-app.use('/api/health', healthRoutes);
+// Mount routes (MOUNT DI SINI SETELAH ITU)
+app.use('/health', healthRoutes);
+app.use('/admin/auth', adminAuthRoutes);
+app.use('/admin/users', adminUsersRoutes);
+app.use('/admin/flags', adminFlagsRoutes);
+app.use('/admin/cache', adminCacheRoutes);
+app.use('/feature-flags', featureFlagsRoutes);
+app.use('/api/chat', chatRoutes);
 app.use('/api/payment', paymentRoutes);
+// Lightweight session check endpoint for validating PHP sessions stored in Redis
+app.use('/session', sessionCheckRoutes);
 
-// Root endpoint
+// Root endpoint (buat dapetin metadata)
 app.get('/api', (req, res) => {
   res.json({
     message: 'Nimonspedia Node.js API',
     version: process.env.API_VERSION || 'v1',
     endpoints: {
-      health: '/api/health',
-      payment: '/api/payment',
+      health: '/health',
+      admin: {
+        auth: '/admin/auth',
+        users: '/admin/users',
+        flags: '/admin/flags',
+        cache: '/admin/cache',
+        chat: '/api/chat',
+        payment: '/api/payment',
+      },
     },
   });
 });

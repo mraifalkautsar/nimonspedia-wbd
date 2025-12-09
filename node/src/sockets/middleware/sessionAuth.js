@@ -1,10 +1,9 @@
-const fs = require('fs').promises;
-const path = require('path');
+const { redisRaw } = require('../../config/redis');
 
 /**
- * Socket.IO middleware for PHP session authentication
- * Reads PHP file-based sessions and extracts user_id and role
- * PHP stores sessions in: /var/lib/php/sessions/sess_{sessionId}
+ * Socket.IO middleware for Redis-based PHP session authentication
+ * Reads PHP sessions from Redis and extracts user_id and role
+ * PHP stores sessions in Redis with key format: PHPSESSID:{sessionId}
  */
 async function sessionAuth(socket, next) {
     try {
@@ -24,18 +23,20 @@ async function sessionAuth(socket, next) {
 
         const sessionId = sessionMatch[1];
 
-        // Read PHP session file
-        // Default PHP session path in Docker: /var/lib/php/sessions/
-        const sessionPath = path.join('/var/lib/php/sessions', `sess_${sessionId}`);
-
+        // Read from Redis (PHP uses custom prefix PHPSESSID:)
+        const sessionKey = `PHPSESSID:${sessionId}`;
         let sessionData;
+        
         try {
-            sessionData = await fs.readFile(sessionPath, 'utf8');
+            // Use redisRaw to bypass keyPrefix
+            sessionData = await redisRaw.get(sessionKey);
         } catch (error) {
-            if (error.code === 'ENOENT') {
-                return next(new Error('Session not found or expired'));
-            }
-            throw error;
+            console.error('Redis session read error:', error);
+            return next(new Error('Session read failed'));
+        }
+
+        if (!sessionData) {
+            return next(new Error('Session not found or expired'));
         }
 
         // Parse PHP session data
@@ -49,6 +50,10 @@ async function sessionAuth(socket, next) {
         // Attach user data to socket
         socket.data.userId = userData.user.user_id;
         socket.data.role = userData.user.role;
+        socket.data.sessionId = sessionId;
+
+        // Update session TTL (30 minutes = 1800 seconds)
+        await redisRaw.expire(sessionKey, 1800);
 
         next();
     } catch (error) {
@@ -84,7 +89,7 @@ function parsePHPSession(data) {
 
 /**
  * Parse PHP serialized array
- * Extracts user_id and role from PHP array format
+ * Extracts user_id, role, email, and name from PHP array format
  */
 function parsePHPArray(str) {
     const user = {};
@@ -99,6 +104,18 @@ function parsePHPArray(str) {
     const roleMatch = str.match(/s:\d+:"role";s:\d+:"([^"]+)";/);
     if (roleMatch) {
         user.role = roleMatch[1];
+    }
+
+    // Extract email (format: s:5:"email";s:15:"user@email.com";)
+    const emailMatch = str.match(/s:\d+:"email";s:\d+:"([^"]+)";/);
+    if (emailMatch) {
+        user.email = emailMatch[1];
+    }
+
+    // Extract name (format: s:4:"name";s:10:"John Smith";)
+    const nameMatch = str.match(/s:\d+:"name";s:\d+:"([^"]+)";/);
+    if (nameMatch) {
+        user.name = nameMatch[1];
     }
 
     return user;
