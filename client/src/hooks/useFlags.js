@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import apiClient from '../utils/apiClient'
+import adminApiClient from '../utils/adminadminApiClient'
 import toast from 'react-hot-toast'
 
 // Default feature flags - shown even if not in DB
@@ -19,7 +19,7 @@ export function useGlobalFlags() {
   const { data: dbFlags, isLoading, error } = useQuery({
     queryKey: ['globalFlags'],
     queryFn: async () => {
-      const response = await apiClient.get('/admin/flags')
+      const response = await adminApiClient.get('/admin/flags')
       return response.data.data.flags
     },
   })
@@ -36,7 +36,7 @@ export function useGlobalFlags() {
     mutationFn: async (flagData) => {
       // Backend doesn't have POST /admin/flags endpoint
       // Using enable endpoint as workaround
-      const response = await apiClient.post('/admin/flags/enable', {
+      const response = await adminApiClient.post('/admin/flags/enable', {
         flag_name: flagData.flag_name,
       })
       return response.data
@@ -54,10 +54,10 @@ export function useGlobalFlags() {
   const updateMutation = useMutation({
     mutationFn: async ({ flag_name, is_enabled_by_default, disabled_reason }) => {
       if (is_enabled_by_default) {
-        const response = await apiClient.post('/admin/flags/enable', { flag_name })
+        const response = await adminApiClient.post('/admin/flags/enable', { flag_name })
         return response.data
       } else {
-        const response = await apiClient.post('/admin/flags/disable', { 
+        const response = await adminApiClient.post('/admin/flags/disable', { 
           flag_name, 
           reason: disabled_reason || 'Disabled by admin'
         })
@@ -77,7 +77,7 @@ export function useGlobalFlags() {
   const deleteMutation = useMutation({
     mutationFn: async (flagName) => {
       // Backend doesn't have DELETE endpoint, disable instead
-      const response = await apiClient.post('/admin/flags/disable', {
+      const response = await adminApiClient.post('/admin/flags/disable', {
         flag_name: flagName,
         reason: 'Deleted by admin',
       })
@@ -114,7 +114,7 @@ export function useUserFlags(userId) {
   const { data: dbUserFlags, isLoading, error } = useQuery({
     queryKey: ['userFlags', userId],
     queryFn: async () => {
-      const response = await apiClient.get(`/admin/flags/users/${userId}`)
+      const response = await adminApiClient.get(`/admin/flags/users/${userId}`)
       return response.data.data.flags
     },
     enabled: !!userId,
@@ -150,7 +150,7 @@ export function useUserFlags(userId) {
   const updateMutation = useMutation({
     mutationFn: async ({ flagName, isEnabled, disabledReason }) => {
       if (isEnabled) {
-        const response = await apiClient.post(`/admin/flags/users/${userId}/enable`, {
+        const response = await adminApiClient.post(`/admin/flags/users/${userId}/enable`, {
           flag_name: flagName,
         })
         return response.data
@@ -159,7 +159,7 @@ export function useUserFlags(userId) {
         if (!disabledReason || disabledReason.trim().length < 20) {
           throw new Error('Reason must be at least 20 characters')
         }
-        const response = await apiClient.post(`/admin/flags/users/${userId}/disable`, {
+        const response = await adminApiClient.post(`/admin/flags/users/${userId}/disable`, {
           flag_name: flagName,
           reason: disabledReason,
         })

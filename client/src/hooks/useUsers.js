@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import apiClient from '../utils/apiClient'
+import adminApiClient from '../utils/adminadminApiClient'
 import { useErrorHandler } from './useErrorHandler'
 
 /**
@@ -27,7 +27,7 @@ export function useUsers({ search = '', limit = 10 } = {}) {
         if (search) params.append('search', search)
         params.append('limit', limit.toString())
 
-        const response = await apiClient.get(`/admin/users?${params.toString()}`)
+        const response = await adminApiClient.get(`/admin/users?${params.toString()}`)
         return response.data
       } catch (err) {
         handleError(err)
