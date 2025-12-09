@@ -228,6 +228,18 @@ class AuctionService {
             return { winner, orderId, stopped_by: 'seller' };
         });
     }
+
+    async startScheduledAuctions() {
+        const { rows } = await query(`
+            UPDATE auctions 
+            SET status = 'active' 
+            WHERE status = 'scheduled' AND start_time <= $1
+            RETURNING auction_id, product_id, starting_price, current_price, 
+                      start_time, end_time, min_increment, quantity
+        `, [new Date().toISOString()]);
+
+        return rows;
+    }
 }
 
 module.exports = new AuctionService();
