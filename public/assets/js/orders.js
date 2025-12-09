@@ -163,6 +163,55 @@ class OrdersManager {
     const statusClass = EcommerceUtils.getStatusClass(order.status);
     const statusText = EcommerceUtils.getStatusText(order.status);
     const refundInfo = this.renderRefundInfo(order);
+    let actionButton = '';
+    if (order.status === 'on_delivery') {
+        actionButton = `
+            <div class="cart-actions" style="border-top: 1px solid #eee; padding-top: 10px; margin-top: 10px; display: flex; justify-content: flex-end;">
+                <button class="component-button primary" 
+                        onclick="ordersManager.showConfirmModal(${order.order_id})"
+                        style="background-color: #059669; border-color: #059669;">
+                    Pesanan Diterima
+                </button>
+            </div>
+        `;
+    }
+    let reviewSection = '';
+    
+    // Muncul jika status received dan ada items
+    if (order.status === 'received' && order.items && order.items.length > 0) {
+        reviewSection = '<div class="review-section" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed #e5e7eb;">';
+        
+        order.items.forEach(item => {
+            let buttonHtml = '';
+            if (item.is_reviewed) {
+                buttonHtml = `
+                    <button class="component-button" disabled
+                       style="background-color: #e5e7eb; color: #9ca3af; padding: 4px 12px; font-size: 12px; border: none; cursor: not-allowed;">
+                      Ulasan Terkirim
+                    </button>
+                `;
+            } else {
+                buttonHtml = `
+                    <a href="/review/write?order_id=${order.order_id}&product_id=${item.product_id}" 
+                       class="component-button"
+                       style="background-color: #f59e0b; color: white; padding: 4px 12px; font-size: 12px; text-decoration: none; border: none;">
+                       Nilai Produk
+                    </a>
+                `;
+            }
+
+            reviewSection += `
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; padding: 0 20px;">
+                    <span style="font-size: 13px; color: #4b5563; max-width: 60%; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">
+                        ${EcommerceUtils.escapeHtml(item.product_name)}
+                    </span>
+                    ${buttonHtml}
+                </div>
+            `;
+        });
+        
+        reviewSection += '</div>';
+    }
 
     return `
             <div class="component-container">
@@ -182,6 +231,11 @@ class OrdersManager {
                 <div class="cart-items">
                     ${itemsHtml}
                 </div>
+
+                ${actionButton}
+                
+                ${reviewSection}
+
                 <div class="cart-footer">
                     <div class="store-summary">
                         <div class="summary-row">

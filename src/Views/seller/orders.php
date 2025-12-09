@@ -447,6 +447,10 @@ $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
                                 <span>Email:</span>
                                 <strong>${escapeHtml(order.buyer_email)}</strong>
                             </li>
+                            <li style="align-items: flex-start;">
+                                <span>Alamat:</span>
+                                <strong style="text-align: right; white-space: pre-wrap;">${escapeHtml(order.shipping_address || '-')}</strong>
+                            </li>
                         </ul>
                     </div>
                 </div>
@@ -473,9 +477,9 @@ $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
                         <img src="${escapeHtml(imagePath)}" alt="${escapeHtml(item.product_name)}">
                     </td>
                     <td class="item-name">${escapeHtml(item.product_name)}</td>
-                    <td>${formatPrice(item.price_at_purchase)}</td>
+                    <td>${formatPrice(item.price_at_order)}</td>
                     <td>${escapeHtml(item.quantity)}</td>
-                    <td>${formatPrice(item.price_at_purchase * item.quantity)}</td>
+                    <td>${formatPrice(item.price_at_order * item.quantity)}</td>
                 </tr>
             `}).join('');
 

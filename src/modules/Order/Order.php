@@ -211,14 +211,7 @@ class Order
             return false;
         }
 
-        if (
-            $order->delivery_time &&
-            strtotime($order->delivery_time) <= time()
-        ) {
-            return self::updateOrderStatus($orderId, "received");
-        }
-
-        return false;
+        return self::updateOrderStatus($orderId, "received");
     }
 
     public static function checkAutoConfirmEligibility(int $orderId): bool
