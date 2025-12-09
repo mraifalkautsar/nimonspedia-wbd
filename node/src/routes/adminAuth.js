@@ -17,10 +17,6 @@ const loginLimiter = rateLimit({
 
 // POST /admin/auth/login
 router.post('/login', loginLimiter, authController.login);
-
-// POST /admin/auth/refresh
-router.post('/refresh', authController.refresh);
-
 // POST /admin/auth/logout
 router.post('/logout', authController.logout);
 

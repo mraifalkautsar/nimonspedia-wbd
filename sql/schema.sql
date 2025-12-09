@@ -162,19 +162,6 @@ CREATE INDEX idx_auctions_status ON auctions(status);
 CREATE INDEX idx_chat_messages_room ON chat_messages(store_id, buyer_id);
 CREATE INDEX idx_products_name ON products(product_name);
 
--- Milestone 2: Admin refresh tokens
-CREATE TABLE refresh_tokens (
-    token_id SERIAL PRIMARY KEY,
-    user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
-    token_hash VARCHAR(255) NOT NULL UNIQUE,
-    expires_at TIMESTAMP NOT NULL,
-    created_at TIMESTAMP DEFAULT NOW(),
-    revoked_at TIMESTAMP DEFAULT NULL
-);
-
-CREATE INDEX idx_refresh_tokens_user_id ON refresh_tokens(user_id);
-CREATE INDEX idx_refresh_tokens_expires_at ON refresh_tokens(expires_at);
-
 -- Milestone 2: Feature flags (global level)
 CREATE TABLE feature_flags (
     flag_name VARCHAR(50) PRIMARY KEY,

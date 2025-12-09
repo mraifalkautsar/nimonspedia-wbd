@@ -6,6 +6,7 @@
  */
 
 const { redisRaw } = require('../config/redis');
+const { parsePHPSession } = require('../utils/phpSession');
 
 async function testSessionLifecycle() {
     console.log('=== Session Lifecycle Test ===\n');
@@ -103,53 +104,7 @@ async function testSessionLifecycle() {
     }
 }
 
-/**
- * Parse PHP session data
- */
-function parsePHPSession(data) {
-    const result = {};
-    const parts = data.split(/([a-zA-Z_][a-zA-Z0-9_]*)\|/);
-
-    for (let i = 1; i < parts.length; i += 2) {
-        const key = parts[i];
-        const value = parts[i + 1];
-
-        if (key === 'user') {
-            result[key] = parsePHPArray(value);
-        }
-    }
-
-    return result;
-}
-
-/**
- * Parse PHP serialized array
- */
-function parsePHPArray(str) {
-    const user = {};
-
-    const userIdMatch = str.match(/s:\d+:"user_id";i:(\d+);/);
-    if (userIdMatch) {
-        user.user_id = parseInt(userIdMatch[1], 10);
-    }
-
-    const roleMatch = str.match(/s:\d+:"role";s:\d+:"([^"]+)";/);
-    if (roleMatch) {
-        user.role = roleMatch[1];
-    }
-
-    const emailMatch = str.match(/s:\d+:"email";s:\d+:"([^"]+)";/);
-    if (emailMatch) {
-        user.email = emailMatch[1];
-    }
-
-    const nameMatch = str.match(/s:\d+:"name";s:\d+:"([^"]+)";/);
-    if (nameMatch) {
-        user.name = nameMatch[1];
-    }
-
-    return user;
-}
+// Parsing delegated to shared phpSession helper
 
 function sleep(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));
