@@ -19,6 +19,12 @@ const authenticateAdmin = async (req, res, next) => {
     const authHeader = req.headers.authorization;
     
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      // If the request expects HTML (browser), redirect to admin login page
+      const acceptsHtml = req.headers.accept && req.headers.accept.includes('text/html');
+      if (acceptsHtml && typeof res.redirect === 'function') {
+        return res.redirect('/app/login');
+      }
+
       return res.status(401).json({
         success: false,
         error: 'No token provided',
@@ -41,6 +47,11 @@ const authenticateAdmin = async (req, res, next) => {
     req.user = decoded;
     next();
   } catch (error) {
+    const acceptsHtml = req.headers.accept && req.headers.accept.includes('text/html');
+    if (acceptsHtml && typeof res.redirect === 'function') {
+      return res.redirect('/app/login');
+    }
+
     return res.status(401).json({
       success: false,
       error: error.message || 'Invalid token',
