@@ -259,3 +259,56 @@
         align-self: stretch;
     }
 }
+
+.badge-active {
+    background-color: #dc3545; 
+    color: white;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: bold;
+    text-transform: uppercase;
+    display: inline-block;
+    margin-bottom: 8px;
+}
+
+.badge-scheduled {
+    background-color: #fd7e14; 
+    color: white;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: bold;
+    text-transform: uppercase;
+    display: inline-block;
+    margin-bottom: 8px;
+}
+
+.btn-view {
+    background-color: #17a2b8; 
+    color: white;
+}
+.btn-view:hover {
+    background-color: #138496;
+}
+
+.btn-auction {
+    background-color: #6f42c1; 
+    color: white !important; 
+    text-decoration: none;
+    border: none;
+    transition: background-color 0.2s;
+}
+
+.btn-auction:hover {
+    background-color: #5a32a3; 
+    color: white !important;
+}
+
+.btn-disabled {
+    background-color: #cccccc !important;
+    color: #666666 !important;
+    cursor: not-allowed !important;
+    pointer-events: none; 
+    box-shadow: none !important;
+}

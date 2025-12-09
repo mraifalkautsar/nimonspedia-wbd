@@ -78,7 +78,6 @@ class ProductController
         $product = Product::findById($productId);
 
         if (!$product) {
-            // TO DO : Handle product not found, redirect to 404 or home
             header('Location: /');
             exit();
         }
@@ -107,11 +106,85 @@ class ProductController
             // Fail open: allow add to cart
         }
 
+        $db = Database::getInstance();
+
+        $sqlReviews = "
+            SELECT 
+                r.*, 
+                u.name as user_name,
+                rep.reply_text,
+                rep.created_at as reply_date,
+                replier.name as replier_name,
+                replier.role as replier_role
+            FROM product_reviews r
+            JOIN users u ON r.user_id = u.user_id
+            -- Left Join ke tabel reply untuk cek apakah sudah ada balasan
+            LEFT JOIN review_replies rep ON r.review_id = rep.review_id
+            LEFT JOIN users replier ON rep.user_id = replier.user_id
+            WHERE r.product_id = :pid 
+            ORDER BY r.created_at DESC 
+            LIMIT 10
+        ";
+        // $stmtReviews = $db->prepare($sqlReviews);
+        // $stmtReviews->execute(['pid' => $productId]);
+        // $reviews = $stmtReviews->fetchAll();
+
+        $currentUserRole = $_SESSION['user']['role'] ?? '';
+        
+        if (strtoupper($currentUserRole) !== 'ADMIN') {
+             $sqlReviews = str_replace("WHERE r.product_id = :pid", "WHERE r.product_id = :pid AND r.is_hidden = FALSE", $sqlReviews);
+        }
+
+        $stmtReviews = $db->prepare($sqlReviews);
+        $stmtReviews->execute(['pid' => $productId]);
+        $reviews = $stmtReviews->fetchAll();
+
+        $canReview = false;
+        $validOrderId = null;
+
+        if (isset($_SESSION['user'])) {
+            $currentUserId = $_SESSION['user']['user_id'] ?? $_SESSION['user']['id'];
+
+            $sqlCheck = "
+                SELECT o.order_id 
+                FROM orders o
+                -- Asumsi ada tabel order_items, sesuaikan jika struktur beda
+                JOIN order_items oi ON o.order_id = oi.order_id 
+                LEFT JOIN product_reviews r ON o.order_id = r.order_id AND r.product_id = :pid
+                WHERE o.user_id = :uid 
+                  AND oi.product_id = :pid2
+                  AND o.status = 'received'
+                  AND r.review_id IS NULL
+                LIMIT 1
+            ";
+            
+            
+            try {
+                $stmtCheck = $db->prepare($sqlCheck);
+                $stmtCheck->execute([
+                    'uid' => $currentUserId, 
+                    'pid' => $productId,
+                    'pid2' => $productId
+                ]);
+                $validOrder = $stmtCheck->fetch();
+
+                if ($validOrder) {
+                    $canReview = true;
+                    $validOrderId = $validOrder['order_id'];
+                }
+            } catch (\Exception $e) {
+                error_log("Review check error: " . $e->getMessage());
+            }
+        }
+
         $this->render('buyer/product-detail.php', [
-            'product' => $product,
-            'store' => $store,
+            'product'   => $product,
+            'store'     => $store,
             'checkoutEnabled' => $checkoutEnabled,
             'checkoutDisabledReason' => $checkoutDisabledReason,
+            'reviews'   => $reviews,      
+            'canReview' => $canReview,
+            'validOrderId' => $validOrderId
         ]);
     }
 
