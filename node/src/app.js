@@ -45,7 +45,6 @@ app.use('/admin/cache', adminCacheRoutes);
 app.use('/feature-flags', featureFlagsRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/payment', paymentRoutes);
-// Lightweight session check endpoint for validating PHP sessions stored in Redis
 app.use('/session', sessionCheckRoutes);
 
 // Root endpoint (buat dapetin metadata)
