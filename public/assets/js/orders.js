@@ -166,7 +166,7 @@ class OrdersManager {
     let actionButton = '';
     if (order.status === 'on_delivery') {
         actionButton = `
-            <div class="cart-actions" style="border-top: 1px solid #eee; padding-top: 10px; margin-top: 10px; display: flex; justify-content: flex-end;">
+            <div class="cart-actions" style="display: flex; justify-content: right; align-items: center; margin-bottom: 8px; padding: 0 20px;">
                 <button class="component-button primary" 
                         onclick="ordersManager.showConfirmModal(${order.order_id})"
                         style="background-color: #059669; border-color: #059669;">
@@ -733,6 +733,7 @@ class OrdersManager {
           );
           this.closeModal("confirmModal");
           this.loadOrdersData();
+          window.location.reload();
         } else {
           EcommerceUtils.showNotification(
             error ||
@@ -1130,7 +1131,7 @@ window.loadOrdersData = function () {
   ordersManager.loadOrdersData();
 };
 
-let ordersManager;
+// let ordersManager;
 document.addEventListener("DOMContentLoaded", function () {
-  ordersManager = new OrdersManager();
+  window.ordersManager = new OrdersManager();
 });
