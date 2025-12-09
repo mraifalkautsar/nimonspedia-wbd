@@ -4,6 +4,7 @@ node/package-lock.json
 node/npm-debug.log*
 node/yarn-debug.log*
 node/yarn-error.log*
+node_modules/
 
 # Client build output
 client/dist/
