@@ -33,6 +33,7 @@ const adminUsersRoutes = require('./routes/adminUsers');
 const adminFlagsRoutes = require('./routes/adminFlags');
 const adminCacheRoutes = require('./routes/adminCache');
 const featureFlagsRoutes = require('./routes/featureFlags');
+const sessionCheckRoutes = require('./routes/sessionCheck');
 
 // Mount routes (MOUNT DI SINI SETELAH ITU)
 app.use('/health', healthRoutes);
@@ -42,6 +43,8 @@ app.use('/admin/flags', adminFlagsRoutes);
 app.use('/admin/cache', adminCacheRoutes);
 app.use('/feature-flags', featureFlagsRoutes);
 app.use('/api/chat', chatRoutes);
+// Lightweight session check endpoint for validating PHP sessions stored in Redis
+app.use('/session', sessionCheckRoutes);
 
 // Root endpoint (buat dapetin metadata)
 app.get('/api', (req, res) => {

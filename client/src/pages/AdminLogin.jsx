@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import useAuthStore from '../stores/authStore'
-import apiClient from '../utils/apiClient'
+import adminApiClient from '../utils/adminadminApiClient'
 import useErrorHandler from '../hooks/useErrorHandler'
 
 export default function AdminLogin() {
@@ -26,7 +26,7 @@ export default function AdminLogin() {
     setLoading(true)
     console.log('Submitting login with:', { email, password })
     try {
-      const resp = await apiClient.post('/admin/auth/login', { email, password })
+      const resp = await adminApiClient.post('/admin/auth/login', { email, password })
       const { accessToken, refreshToken, user } = resp.data.data || {}
       setAuth(accessToken, refreshToken, user)
       toast.success('Login successful')
