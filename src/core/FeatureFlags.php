@@ -15,7 +15,7 @@ class FeatureFlags
     private const CACHE_TTL = 300; // 5 minutes
     
     // Critical features that should fail open (enabled) if check fails
-    private const CRITICAL_FEATURES = ['checkout_enabled', 'cart_enabled'];
+    private const CRITICAL_FEATURES = ['checkout_enabled', 'cart_enabled', 'auction_enabled'];
     
     // In-request cache to prevent duplicate checks in same request
     private static $requestCache = [];
