@@ -6,6 +6,7 @@
  */
 
 const { redis, redisRaw } = require('../config/redis');
+const { parsePHPSession } = require('../utils/phpSession');
 
 const REFRESH_INTERVAL = parseInt(process.env.INTERVAL || '2', 10); // seconds
 
@@ -119,50 +120,7 @@ function parseStatsInfo(info, key) {
     return match ? match[1] : 'N/A';
 }
 
-/**
- * Parse PHP session data
- */
-function parsePHPSession(data) {
-    if (!data) return {};
-    
-    const result = {};
-    const parts = data.split(/([a-zA-Z_][a-zA-Z0-9_]*)\|/);
-
-    for (let i = 1; i < parts.length; i += 2) {
-        const key = parts[i];
-        const value = parts[i + 1];
-
-        if (key === 'user') {
-            result[key] = parsePHPArray(value);
-        }
-    }
-
-    return result;
-}
-
-/**
- * Parse PHP serialized array
- */
-function parsePHPArray(str) {
-    const user = {};
-
-    const userIdMatch = str.match(/s:\d+:"user_id";i:(\d+);/);
-    if (userIdMatch) {
-        user.user_id = parseInt(userIdMatch[1], 10);
-    }
-
-    const roleMatch = str.match(/s:\d+:"role";s:\d+:"([^"]+)";/);
-    if (roleMatch) {
-        user.role = roleMatch[1];
-    }
-
-    const emailMatch = str.match(/s:\d+:"email";s:\d+:"([^"]+)";/);
-    if (emailMatch) {
-        user.email = emailMatch[1];
-    }
-
-    return user;
-}
+// Parsing delegated to shared phpSession helper
 
 // Handle graceful shutdown
 process.on('SIGINT', async () => {
