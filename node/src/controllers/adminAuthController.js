@@ -13,6 +13,7 @@ const {
  */
 const login = async (req, res) => {
   try {
+    console.log("Login Request Body:", req.body);
     const { email, password } = req.body;
 
     // Validate input
@@ -47,6 +48,8 @@ const login = async (req, res) => {
       });
     }
 
+    console.log("Password Validity:", isValidPassword)
+
     // Generate tokens
     const payload = {
       user_id: user.user_id,
@@ -57,6 +60,9 @@ const login = async (req, res) => {
 
     const accessToken = generateAccessToken(payload);
     const refreshToken = generateRefreshToken({ user_id: user.user_id });
+    
+    console.log("Access Token:", accessToken)
+    console.log("Refresh Token:", refreshToken)
 
     // Store refresh token hash in database
     const tokenHash = hashToken(refreshToken);

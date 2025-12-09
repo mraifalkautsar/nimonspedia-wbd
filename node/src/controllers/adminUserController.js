@@ -9,39 +9,50 @@ const getUsers = async (req, res) => {
   try {
     const { limit = 20, cursor, search } = req.query;
     const limitNum = Math.min(parseInt(limit) || 20, 100); // Max 100
+    const limitPlusOne = limitNum + 1;
 
     let query;
     let params;
 
     if (search) {
-      // Trigram-based fuzzy search with similarity ranking
+      // Trigram-based fuzzy search with similarity ranking and prefix boosting
       if (cursor) {
         query = `
           SELECT user_id, email, role, name, address, balance, created_at, updated_at,
                  GREATEST(
                    similarity(name, $1),
                    similarity(email, $1)
-                 ) as search_rank
+                 ) as search_rank,
+                 CASE
+                   WHEN email ILIKE $4 THEN 2
+                   WHEN name ILIKE $4 THEN 1
+                   ELSE 0
+                 END AS prefix_boost
           FROM users
           WHERE (name % $1 OR email % $1 OR name ILIKE $4 OR email ILIKE $4)
             AND user_id > $2
-          ORDER BY search_rank DESC, user_id ASC
+          ORDER BY prefix_boost DESC, search_rank DESC, user_id ASC
           LIMIT $3
         `;
-        params = [search, parseInt(cursor), limitNum, `%${search}%`];
+        params = [search, parseInt(cursor), limitPlusOne, `${search}%`];
       } else {
         query = `
           SELECT user_id, email, role, name, address, balance, created_at, updated_at,
                  GREATEST(
                    similarity(name, $1),
                    similarity(email, $1)
-                 ) as search_rank
+                 ) as search_rank,
+                 CASE
+                   WHEN email ILIKE $3 THEN 2
+                   WHEN name ILIKE $3 THEN 1
+                   ELSE 0
+                 END AS prefix_boost
           FROM users
           WHERE name % $1 OR email % $1 OR name ILIKE $3 OR email ILIKE $3
-          ORDER BY search_rank DESC, user_id ASC
+          ORDER BY prefix_boost DESC, search_rank DESC, user_id ASC
           LIMIT $2
         `;
-        params = [search, limitNum, `%${search}%`];
+        params = [search, limitPlusOne, `${search}%`];
       }
     } else {
       // Regular pagination
@@ -53,7 +64,7 @@ const getUsers = async (req, res) => {
           ORDER BY user_id ASC
           LIMIT $2
         `;
-        params = [parseInt(cursor), limitNum];
+        params = [parseInt(cursor), limitPlusOne];
       } else {
         query = `
           SELECT user_id, email, role, name, address, balance, created_at, updated_at
@@ -61,18 +72,26 @@ const getUsers = async (req, res) => {
           ORDER BY user_id ASC
           LIMIT $1
         `;
-        params = [limitNum];
+        params = [limitPlusOne];
       }
     }
 
     const result = await db.query(query, params);
-    const users = result.rows;
+    let users = result.rows;
+
+    let hasMore = false;
+    let nextCursor = null;
+    if (users.length > limitNum) {
+      hasMore = true;
+      nextCursor = users[limitNum - 1].user_id;
+      users = users.slice(0, limitNum);
+    } else {
+      hasMore = false;
+      nextCursor = null;
+    }
 
     // Remove search_rank from response if present
     users.forEach(user => delete user.search_rank);
-
-    // Get next cursor
-    const nextCursor = users.length === limitNum ? users[users.length - 1].user_id : null;
 
     res.json({
       success: true,
@@ -80,7 +99,7 @@ const getUsers = async (req, res) => {
         users,
         pagination: {
           nextCursor,
-          hasMore: users.length === limitNum,
+          hasMore,
           limit: limitNum,
         },
       },
