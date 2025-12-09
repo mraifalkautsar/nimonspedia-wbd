@@ -3,6 +3,7 @@ const auctionSocket = require('./auctionSocket');
 const chatSocket = require('./chatSocket');
 const TimerManager = require('../services/timerManager');
 const auctionService = require('../services/auctionService');
+const chatService = require('../services/chatService');
 
 /**
  * Initialize all socket event handlers
@@ -42,6 +43,7 @@ function initializeSocketHandlers(io) {
 
         // Register auction event handlers
         auctionSocket(io, socket, timerManager);
+        chatSocket(io, socket);
 
         socket.on('disconnect', (reason) => {
             console.log(`User disconnected: ${userId} - Reason: ${reason}`);

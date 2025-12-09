@@ -84,7 +84,7 @@ $router->post('/api/seller/order/{id}/reject', ['modules\\Seller\\OrderControlle
 $router->post('/api/seller/order/{id}/delivery', ['modules\\Seller\\OrderController', 'handleSetDelivery']);
 $router->get('/seller/dashboard', ['modules\\Seller\\DashboardController', 'showDashboardPage']);
 $router->get('/seller/dashboard/export', ['modules\\Seller\\DashboardController', 'exportPerformanceData']);
-
+$router->get(path: '/seller/chat', callback: ['modules\\Chat\\ChatController', 'showSellerChatPage']);
 
 // cart CCCCC nguli bet dahhh mana tekan ctrl shift malah ke linting
 $router->get("/cart", ["modules\\Cart\\CartController", "show"]);
@@ -133,8 +133,8 @@ $router->get('/store/{id}', ['modules\\Store\\StoreController', 'show']);
 
 // Chat routes
 $router->get('/chat', ['modules\\Chat\\ChatController', 'showChatPage']);
-$router->get('/api/chat/rooms', ['modules\\Chat\\ChatController', 'getChatRooms']);
-$router->get('/api/chat/messages', ['modules\\Chat\\ChatController', 'getMessages']);
-$router->post('/api/chat/messages/read', ['modules\\Chat\\ChatController', 'markAsRead']);
+
+// Auth info (current logged-in user)
+$router->get('/api/auth/me', ['modules\\User\\UserController', 'getCurrentUser']);
 
 $router->resolve();
