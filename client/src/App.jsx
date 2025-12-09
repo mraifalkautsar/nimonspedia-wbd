@@ -3,6 +3,7 @@ import AdminLogin from './pages/AdminLogin'
 import AdminDashboard from './pages/AdminDashboard'
 import ProtectedRoute from './components/common/ProtectedRoute'
 import ErrorBoundary from './components/common/ErrorBoundary'
+import SessionTest from './pages/SessionTest'
 import { ChatPage } from './components/chat/ChatPage'
 
 function App() {
@@ -28,7 +29,7 @@ function App() {
                         
                         {/* Future routes */}
                         <Route path="/chat" element={<ChatPage/>} />
-                        {/* <Route path="/auction" element={<AuctionPage />} /> */}
+                        <Route path="/session-test" element={<SessionTest/>} />
                         
                     {/* Catch all - redirect to admin */}
                     <Route path="*" element={<Navigate to="/admin" replace />} />
