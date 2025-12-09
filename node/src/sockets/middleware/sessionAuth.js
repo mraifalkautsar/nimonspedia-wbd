@@ -1,4 +1,5 @@
 const { redisRaw } = require('../../config/redis');
+const { getSessionById, parsePHPSession } = require('../../utils/phpSession');
 
 /**
  * Socket.IO middleware for Redis-based PHP session authentication
@@ -26,10 +27,8 @@ async function sessionAuth(socket, next) {
         // Read from Redis (PHP uses custom prefix PHPSESSID:)
         const sessionKey = `PHPSESSID:${sessionId}`;
         let sessionData;
-        
         try {
-            // Use redisRaw to bypass keyPrefix
-            sessionData = await redisRaw.get(sessionKey);
+            sessionData = await getSessionById(sessionId);
         } catch (error) {
             console.error('Redis session read error:', error);
             return next(new Error('Session read failed'));
@@ -39,21 +38,19 @@ async function sessionAuth(socket, next) {
             return next(new Error('Session not found or expired'));
         }
 
-        // Parse PHP session data
-        // PHP session format: user|a:4:{s:7:"user_id";i:1;s:4:"role";s:5:"BUYER";...}
-        const userData = parsePHPSession(sessionData);
-
-        if (!userData || !userData.user || !userData.user.user_id || !userData.user.role) {
+        // Parse PHP session data using shared helper
+        const parsed = parsePHPSession(sessionData);
+        if (!parsed || !parsed.user || !parsed.user.user_id || !parsed.user.role) {
             return next(new Error('User not logged in'));
         }
 
         // Attach user data to socket
-        socket.data.userId = userData.user.user_id;
-        socket.data.role = userData.user.role;
+        socket.data.userId = parsed.user.user_id;
+        socket.data.role = parsed.user.role;
         socket.data.sessionId = sessionId;
 
         // Update session TTL (30 minutes = 1800 seconds)
-        await redisRaw.expire(sessionKey, 1800);
+        try { await redisRaw.expire(sessionKey, 1800); } catch (e) { /* ignore */ }
 
         next();
     } catch (error) {
@@ -62,63 +59,6 @@ async function sessionAuth(socket, next) {
     }
 }
 
-/**
- * Parse PHP session data format
- * PHP serializes session data in a custom format
- * Example: user|a:4:{s:7:"user_id";i:1;s:4:"role";s:5:"BUYER";...}
- */
-function parsePHPSession(data) {
-    const result = {};
-
-    // Split by variable names (format: varname|serialized_data)
-    const parts = data.split(/([a-zA-Z_][a-zA-Z0-9_]*)\|/);
-
-    for (let i = 1; i < parts.length; i += 2) {
-        const key = parts[i];
-        const value = parts[i + 1];
-
-        if (key === 'user') {
-            // Parse the user array
-            // Format: a:4:{s:7:"user_id";i:1;s:4:"role";s:5:"BUYER";...}
-            result[key] = parsePHPArray(value);
-        }
-    }
-
-    return result;
-}
-
-/**
- * Parse PHP serialized array
- * Extracts user_id, role, email, and name from PHP array format
- */
-function parsePHPArray(str) {
-    const user = {};
-
-    // Extract user_id (format: s:7:"user_id";i:123;)
-    const userIdMatch = str.match(/s:\d+:"user_id";i:(\d+);/);
-    if (userIdMatch) {
-        user.user_id = parseInt(userIdMatch[1], 10);
-    }
-
-    // Extract role (format: s:4:"role";s:5:"BUYER";)
-    const roleMatch = str.match(/s:\d+:"role";s:\d+:"([^"]+)";/);
-    if (roleMatch) {
-        user.role = roleMatch[1];
-    }
-
-    // Extract email (format: s:5:"email";s:15:"user@email.com";)
-    const emailMatch = str.match(/s:\d+:"email";s:\d+:"([^"]+)";/);
-    if (emailMatch) {
-        user.email = emailMatch[1];
-    }
-
-    // Extract name (format: s:4:"name";s:10:"John Smith";)
-    const nameMatch = str.match(/s:\d+:"name";s:\d+:"([^"]+)";/);
-    if (nameMatch) {
-        user.name = nameMatch[1];
-    }
-
-    return user;
-}
+// Parsing is delegated to `node/src/utils/phpSession.js`
 
 module.exports = sessionAuth;
