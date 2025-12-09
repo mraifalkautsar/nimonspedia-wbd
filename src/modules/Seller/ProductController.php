@@ -80,24 +80,28 @@ class ProductController {
             $sellerHasActiveAuction = ($stmtGlobal->fetchColumn() > 0);
 
             // 3. Loop Status
+            $stmtCheck = $pdo->prepare("
+                SELECT status FROM auctions 
+                WHERE product_id = ? AND status IN ('active', 'scheduled') 
+                LIMIT 1
+            ");
+
             foreach ($products as &$product) {
-                $product['auction_status'] = null; // null, 'active', atau 'scheduled'
+                $product['auction_status'] = null; 
+                
+                if (!isset($product['type'])) {
+                    $product['type'] = 'regular';
+                }
 
-                if ($product['type'] === 'auction') {
-                    // Ambil status lelang dari tabel auctions
-                    $stmtCheck = $pdo->prepare("
-                        SELECT status FROM auctions 
-                        WHERE product_id = ? AND status IN ('active', 'scheduled')
-                        LIMIT 1
-                    ");
-                    $stmtCheck->execute([$product['product_id']]);
-                    $status = $stmtCheck->fetchColumn();
+                $stmtCheck->execute([$product['product_id']]);
+                $status = $stmtCheck->fetchColumn();
 
-                    if ($status) {
-                        $product['auction_status'] = $status;
-                    }
+                if ($status) {
+                    $product['auction_status'] = $status;
+                    $product['type'] = 'auction'; 
                 }
             }
+            unset($product);
 
             echo json_encode([
                 'status' => 'success',
