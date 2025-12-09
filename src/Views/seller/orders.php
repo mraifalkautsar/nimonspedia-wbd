@@ -446,6 +446,10 @@ $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
                                 <span>Email:</span>
                                 <strong>${escapeHtml(order.buyer_email)}</strong>
                             </li>
+                            <li style="align-items: flex-start;">
+                                <span>Alamat:</span>
+                                <strong style="text-align: right; white-space: pre-wrap;">${escapeHtml(order.shipping_address || '-')}</strong>
+                            </li>
                         </ul>
                     </div>
                 </div>

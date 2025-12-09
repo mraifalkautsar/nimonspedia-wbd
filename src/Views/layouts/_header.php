@@ -40,6 +40,8 @@ try {
     <script src="/assets/js/nimonspedia-mobile-nav.js"></script>
     <script src="/assets/js/popup.js"></script>
     <script src="/assets/js/loading.js"></script>
+    <script src="/assets/js/loading.js"></script>
+    <script src="https://app.sandbox.midtrans.com/snap/snap.js" data-client-key="Mid-client-N63C3sTvznnOUCx9"></script>
     <?php if (isset($_ENV['APP_ENV']) && $_ENV['APP_ENV'] === 'development'): ?>
     <script src="/assets/js/cart-badge-debug.js"></script>
     <?php endif; ?>
@@ -730,52 +732,75 @@ document.addEventListener("DOMContentLoaded", function() {
             submitButton.textContent = 'Memproses...';
             submitButton.disabled = true;
 
-            var xhr = new XMLHttpRequest();
+            // Ambil data form (amount & csrf)
             var formData = new FormData(this);
-            
-            xhr.open('POST', '/balance/topup', true);
-            xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
-            
-            xhr.onload = function() {
-                try {
-                    var response = JSON.parse(xhr.responseText);
+            // Ubah ke JSON agar sesuai dengan BalanceController
+            var data = {};
+            formData.forEach((value, key) => { data[key] = value });
+
+            fetch('/balance/topup', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success && result.snap_token) {
+                    // TUTUP MODAL INPUT
+                    closeTopupModal();
                     
-                    if (xhr.status >= 200 && xhr.status < 300 && response.success) {
-                        if (typeof showFlashPopup === 'function') {
-                            showFlashPopup(response.message, 'success');
+                    // BUKA POPUP PEMBAYARAN MIDTRANS
+                    window.snap.pay(result.snap_token, {
+                        onSuccess: function(result){
+                            if (typeof showFlashPopup === 'function') {
+                                showFlashPopup("Pembayaran Berhasil! Saldo sedang diproses.", 'success');
+                            } else {
+                                alert("Pembayaran Berhasil!");
+                            }
+                            // Reload halaman agar saldo terupdate
+                            setTimeout(() => { window.location.reload(); }, 2000);
+                        },
+                        onPending: function(result){
+                            if (typeof showFlashPopup === 'function') {
+                                showFlashPopup("Menunggu pembayaran...", 'info');
+                            } else {
+                                alert("Menunggu pembayaran Anda...");
+                            }
+                            setTimeout(() => { window.location.reload(); }, 2000);
+                        },
+                        onError: function(result){
+                            if (typeof showFlashPopup === 'function') {
+                                showFlashPopup("Pembayaran Gagal!", 'error');
+                            } else {
+                                alert("Pembayaran gagal!");
+                            }
+                        },
+                        onClose: function(){
+                            if (typeof showFlashPopup === 'function') {
+                                showFlashPopup("Anda menutup halaman pembayaran.", 'error');
+                            }
                         }
-                        
-                        var balanceDisplay = openTopupBtn ? openTopupBtn.querySelector('span:last-child') : null;
-                        if (balanceDisplay && response.new_balance_formatted) {
-                            balanceDisplay.textContent = response.new_balance_formatted;
-                        }
-                        
-                        closeTopupModal();
-                        topupForm.reset();
-                    } else {
-                        throw new Error(response.message || 'Gagal melakukan top-up.');
-                    }
-                } catch (error) {
-                    console.error('Top-up error:', error);
-                    if (typeof showFlashPopup === 'function') {
-                        showFlashPopup(error.message || 'Terjadi kesalahan.', 'error');
-                    }
+                    });
+                } else {
+                    throw new Error(result.message || 'Gagal mendapatkan token pembayaran.');
                 }
-                
-                submitButton.textContent = originalText;
-                submitButton.disabled = false;
-            };
-            
-            xhr.onerror = function() {
-                console.error('Network error during top-up');
+            })
+            .catch(error => {
+                console.error('Top-up error:', error);
                 if (typeof showFlashPopup === 'function') {
-                    showFlashPopup('Terjadi kesalahan jaringan.', 'error');
+                    showFlashPopup(error.message || 'Terjadi kesalahan.', 'error');
+                } else {
+                    alert(error.message);
                 }
+            })
+            .finally(() => {
                 submitButton.textContent = originalText;
                 submitButton.disabled = false;
-            };
-            
-            xhr.send(formData);
+                topupForm.reset();
+            });
         });
     }
 

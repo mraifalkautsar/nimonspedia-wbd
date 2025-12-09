@@ -24,9 +24,11 @@ app.use(express.urlencoded({ extended: true }));
 
 // Import routes
 const healthRoutes = require('./routes/health');
+const paymentRoutes = require('./routes/paymentRoutes');
 
 // Mount routes
 app.use('/api/health', healthRoutes);
+app.use('/api/payment', paymentRoutes);
 
 // Root endpoint
 app.get('/api', (req, res) => {
@@ -35,6 +37,7 @@ app.get('/api', (req, res) => {
     version: process.env.API_VERSION || 'v1',
     endpoints: {
       health: '/api/health',
+      payment: '/api/payment',
     },
   });
 });

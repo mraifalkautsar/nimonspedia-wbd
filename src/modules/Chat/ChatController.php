@@ -63,7 +63,7 @@ class ChatController
                     </head>
                     <body>
                         <h1>Chat Page</h1>
-                        <p>Silakan mount React app di sini.</p>
+                        <p> mount React app</p>
                     </body>
                     </html>";
             return;
@@ -205,5 +205,24 @@ class ChatController
             'success' => true,
             'updated' => $updated,
         ]);
+    }
+
+    /**
+     * Tombol "Chat Penjual" dari halaman produk
+     * Route: POST /chat/start
+     */
+    public function startChat()
+    {
+        $user = $this->requireAuth();
+        $buyerId = (int) $user['user_id'];
+        
+        $storeId = $_POST['store_id'] ?? null;
+
+        if (!$storeId) {
+            header('Location: /products');
+            exit;
+        }
+        header("Location: /chat?store_id=" . $storeId);
+        exit;
     }
 }
