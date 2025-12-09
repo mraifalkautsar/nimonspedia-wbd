@@ -1,7 +1,7 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-@import url('../../../public/assets/css/variables.css');
+@import './variables.css';
 
 * {
   margin: 0;

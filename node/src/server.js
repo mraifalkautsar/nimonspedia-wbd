@@ -1,15 +1,20 @@
 const app = require('./app');
 const { pool } = require('./config/database');
+const { closeRedis } = require('./config/redis');
+const { warmCache } = require('./services/featureFlagService');
 const { Server } = require('socket.io');
 const initializeSocketHandlers = require('./sockets');
 
 const PORT = process.env.PORT || 3000;
 const HOST = '0.0.0.0';
 
-const server = app.listen(PORT, HOST, () => {
+const server = app.listen(PORT, HOST, async () => {
   console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
   console.log(`Server running on: http://${HOST}:${PORT}`);
   console.log(`API Base: http://${HOST}:${PORT}/api`);
+  
+  // Warm cache on startup
+  await warmCache();
 });
 
 // Initialize Socket.IO
@@ -29,8 +34,13 @@ const gracefulShutdown = async (signal) => {
 
   server.close(async () => {
     console.log('✓ HTTP server closed');
+    
+    await closeRedis();
+    console.log('✓ Redis connections closed');
+    
     await pool.end();
     console.log('✓ Database connections closed');
+    
     process.exit(0);
   });
 

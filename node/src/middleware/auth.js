@@ -1,84 +1,64 @@
-const jwt = require('jsonwebtoken');
+const { verifyAccessToken } = require('../utils/jwt');
 
 /**
- * JWT Authentication Middleware for HTTP REST API
- * Verifies JWT token from Authorization header
+ * Middleware to verify JWT access token
  */
-function verifyToken(req, res, next) {
-    try {
-        // Get token from header: "Authorization: Bearer <token>"
-        const authHeader = req.headers['authorization'];
-        
-        if (!authHeader) {
-            return res.status(401).json({
-                status: 'error',
-                message: 'No authorization header provided'
-            });
-        }
+const authenticateAdmin = async (req, res, next) => {
 
-        const token = authHeader.split(' ')[1]; // Extract token after "Bearer "
-        
-        if (!token) {
-            return res.status(401).json({
-                status: 'error',
-                message: 'No token provided'
-            });
-        }
-
-        // Verify token
-        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key');
-        
-        // Attach user data to request object
-        req.user = {
-            user_id: decoded.user_id,
-            email: decoded.email,
-            role: decoded.role
-        };
-
-        next();
-    } catch (error) {
-        if (error.name === 'TokenExpiredError') {
-            return res.status(401).json({
-                status: 'error',
-                message: 'Token expired'
-            });
-        }
-        
-        if (error.name === 'JsonWebTokenError') {
-            return res.status(401).json({
-                status: 'error',
-                message: 'Invalid token'
-            });
-        }
-
-        return res.status(500).json({
-            status: 'error',
-            message: 'Authentication failed'
-        });
-    }
-}
-
-/**
- * Optional: Role-based authorization
- */
-function requireRole(...allowedRoles) {
-    return (req, res, next) => {
-        if (!req.user) {
-            return res.status(401).json({
-                status: 'error',
-                message: 'Unauthorized'
-            });
-        }
-
-        if (!allowedRoles.includes(req.user.role)) {
-            return res.status(403).json({
-                status: 'error',
-                message: 'Forbidden - Insufficient permissions'
-            });
-        }
-
-        next();
+  if (process.env.SKIP_AUTH === 'true') {
+    req.user = {
+      user_id: 1,
+      email: 'admin@dev.local',
+      role: 'ADMIN',
+      name: 'Dev Admin',
     };
-}
+    return next();
+  }
 
-module.exports = { verifyToken, requireRole };
+  try {
+    const authHeader = req.headers.authorization;
+    
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      // If the request expects HTML (browser), redirect to admin login page
+      const acceptsHtml = req.headers.accept && req.headers.accept.includes('text/html');
+      if (acceptsHtml && typeof res.redirect === 'function') {
+        return res.redirect('/app/login');
+      }
+
+      return res.status(401).json({
+        success: false,
+        error: 'No token provided',
+      });
+    }
+
+    const token = authHeader.substring(7); // Remove 'Bearer ' prefix
+    
+    const decoded = verifyAccessToken(token);
+    
+    // Verify user is an admin
+    if (decoded.role !== 'ADMIN') {
+      return res.status(403).json({
+        success: false,
+        error: 'Access denied. Admin role required.',
+      });
+    }
+
+    // Attach user info to request
+    req.user = decoded;
+    next();
+  } catch (error) {
+    const acceptsHtml = req.headers.accept && req.headers.accept.includes('text/html');
+    if (acceptsHtml && typeof res.redirect === 'function') {
+      return res.redirect('/app/login');
+    }
+
+    return res.status(401).json({
+      success: false,
+      error: error.message || 'Invalid token',
+    });
+  }
+};
+
+module.exports = {
+  authenticateAdmin,
+};

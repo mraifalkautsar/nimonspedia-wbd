@@ -111,6 +111,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_store'])) {
                 <a href="/seller/dashboard" class="active">Dashboard</a>
                 <a href="/seller/products">Products</a>
                 <a href="/seller/orders">Orders</a>
+                <a href="/seller/chat">Chat</a>
             </nav>
             <div class="sidebar-footer">
                 <a href="/logout">Logout</a>

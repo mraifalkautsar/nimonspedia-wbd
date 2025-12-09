@@ -1,3 +1,6 @@
+-- Enable pg_trgm extension for trigram search
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
 CREATE TABLE users (
     user_id SERIAL PRIMARY KEY,
     email VARCHAR(255) UNIQUE NOT NULL,
@@ -10,6 +13,10 @@ CREATE TABLE users (
     updated_at TIMESTAMP DEFAULT NOW(),
     CONSTRAINT check_balance_positive CHECK (balance >= 0)
 );
+
+-- Create trigram indexes for fast fuzzy search
+CREATE INDEX idx_users_name_trgm ON users USING gin (name gin_trgm_ops);
+CREATE INDEX idx_users_email_trgm ON users USING gin (email gin_trgm_ops);
 
 CREATE TABLE stores (
     store_id SERIAL PRIMARY KEY,
@@ -80,7 +87,7 @@ CREATE TABLE order_items (
     subtotal BIGINT NOT NULL
 );
 
--- seed categories
+-- seed categorie
 INSERT INTO categories (name) VALUES
 ('Amazon Fashion'),
 ('Appliances'),
@@ -103,7 +110,7 @@ INSERT INTO categories (name) VALUES
 ('Televisions'),
 ('Toys and Games');
 
--- Milestone 2
+-- Milestone 2: Auctions
 CREATE TABLE auctions (
     auction_id SERIAL PRIMARY KEY,
     product_id INT NOT NULL REFERENCES products(product_id) ON DELETE CASCADE,
@@ -126,6 +133,7 @@ CREATE TABLE auction_bids (
     bid_time TIMESTAMP DEFAULT NOW()
 );
 
+-- Milestone 2: Chat Rooms
 CREATE TABLE chat_rooms (
     store_id INT NOT NULL REFERENCES stores(store_id) ON DELETE CASCADE,
     buyer_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
@@ -153,3 +161,84 @@ CREATE INDEX idx_auction_bids_auction ON auction_bids(auction_id);
 CREATE INDEX idx_auctions_status ON auctions(status);
 CREATE INDEX idx_chat_messages_room ON chat_messages(store_id, buyer_id);
 CREATE INDEX idx_products_name ON products(product_name);
+
+-- Milestone 2: Feature flags (global level)
+CREATE TABLE feature_flags (
+    flag_name VARCHAR(50) PRIMARY KEY,
+    is_enabled BOOLEAN DEFAULT TRUE NOT NULL,
+    disabled_reason TEXT DEFAULT NULL,
+    updated_at TIMESTAMP DEFAULT NOW(),
+    updated_by INT REFERENCES users(user_id) ON DELETE SET NULL
+);
+
+-- Milestone 2: User-level feature access
+CREATE TABLE user_feature_access (
+    access_id SERIAL PRIMARY KEY,
+    user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    flag_name VARCHAR(50) NOT NULL,
+    is_enabled BOOLEAN DEFAULT TRUE NOT NULL,
+    disabled_reason TEXT DEFAULT NULL,
+    updated_at TIMESTAMP DEFAULT NOW(),
+    updated_by INT REFERENCES users(user_id) ON DELETE SET NULL,
+    UNIQUE (user_id, flag_name)
+);
+
+CREATE INDEX idx_user_feature_access_user_id ON user_feature_access(user_id);
+
+-- Milestone 2: Feature flag audit log
+CREATE TABLE feature_flag_audit (
+    audit_id SERIAL PRIMARY KEY,
+    flag_name VARCHAR(50) NOT NULL,
+    user_id INT REFERENCES users(user_id) ON DELETE SET NULL,
+    action VARCHAR(20) NOT NULL, -- 'enable', 'disable'
+    level VARCHAR(20) NOT NULL, -- 'global', 'user'
+    reason TEXT,
+    changed_by INT REFERENCES users(user_id) ON DELETE SET NULL,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX idx_feature_flag_audit_flag_name ON feature_flag_audit(flag_name);
+CREATE INDEX idx_feature_flag_audit_user_id ON feature_flag_audit(user_id);
+
+-- Milestone 2: Push notification subscriptions
+CREATE TABLE push_subscriptions (
+    subscription_id SERIAL PRIMARY KEY,
+    user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    endpoint TEXT NOT NULL UNIQUE,
+    p256dh_key TEXT NOT NULL,
+    auth_key TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX idx_push_subscriptions_user_id ON push_subscriptions(user_id);
+
+-- Milestone 2: Push notification preferences
+CREATE TABLE push_preferences (
+    preference_id SERIAL PRIMARY KEY,
+    user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    notification_type VARCHAR(50) NOT NULL, -- 'chat', 'auction_outbid', 'auction_win', 'order_status'
+    is_enabled BOOLEAN DEFAULT TRUE NOT NULL,
+    updated_at TIMESTAMP DEFAULT NOW(),
+    UNIQUE (user_id, notification_type)
+);
+
+CREATE INDEX idx_push_preferences_user_id ON push_preferences(user_id);
+
+-- Seed default feature flags
+INSERT INTO feature_flags (flag_name, is_enabled) VALUES
+('auction_enabled', TRUE),
+('chat_enabled', TRUE),
+('checkout_enabled', TRUE)
+ON CONFLICT (flag_name) DO NOTHING;
+
+INSERT INTO users (email, password, role, name, address, balance)
+VALUES (
+    'admin@nimonspedia.com',
+    '$2a$10$1DQ9sksxteKnO3sTDryozeQ3XqOEbo8FgFV/7rb0KVgDOBJxxeifO', -- admin123
+    'ADMIN',
+    'Admin Nimonspedia',
+    'Admin Office',
+    0
+)
+ON CONFLICT (email) DO NOTHING;

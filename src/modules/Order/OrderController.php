@@ -1,5 +1,7 @@
 <?php
 namespace Modules\Order;
+
+use Core\FeatureFlags;
 use Core\Database;
 class OrderController
 {
@@ -33,6 +35,15 @@ class OrderController
             exit();
         }
 
+        // Feature flag check: Redirect to cart if checkout is disabled
+        try {
+            FeatureFlags::requireFeature($_SESSION["user"]["user_id"], 'checkout_enabled');
+        } catch (\Exception $e) {
+            $_SESSION['flash_error'] = $e->getMessage();
+            header("Location: /cart");
+            exit();
+        }
+
         $this->render("buyer/checkout.php");
     }
 
@@ -49,6 +60,20 @@ class OrderController
             echo json_encode([
                 "success" => false,
                 "error" => "Authentication required."
+            ]);
+            return;
+        }
+
+        // Feature flag check: checkout_enabled
+        try {
+            FeatureFlags::requireFeature($_SESSION["user"]["user_id"], 'checkout_enabled');
+        } catch (\Exception $e) {
+            http_response_code(403);
+            echo json_encode([
+                "success" => false,
+                "error" => $e->getMessage(),
+                "feature_disabled" => true,
+                "feature_name" => "checkout_enabled"
             ]);
             return;
         }
@@ -501,6 +526,20 @@ class OrderController
             return;
         }
 
+        // Feature flag check: CRITICAL - prevent checkout if disabled
+        try {
+            FeatureFlags::requireFeature($_SESSION["user"]["user_id"], 'checkout_enabled');
+        } catch (\Exception $e) {
+            http_response_code(403);
+            echo json_encode([
+                "success" => false,
+                "error" => $e->getMessage(),
+                "feature_disabled" => true,
+                "feature_name" => "checkout_enabled"
+            ]);
+            return;
+        }
+
         try {
             $buyerId = $_SESSION["user"]["user_id"];
             $fullName = $_POST["full_name"] ?? "";
@@ -609,6 +648,20 @@ class OrderController
             echo json_encode([
                 "success" => false,
                 "error" => "Authentication required"
+            ]);
+            return;
+        }
+
+        // Feature flag check: checkout_enabled
+        try {
+            FeatureFlags::requireFeature($_SESSION["user"]["user_id"], 'checkout_enabled');
+        } catch (\Exception $e) {
+            http_response_code(403);
+            echo json_encode([
+                "success" => false,
+                "error" => $e->getMessage(),
+                "feature_disabled" => true,
+                "feature_name" => "checkout_enabled"
             ]);
             return;
         }

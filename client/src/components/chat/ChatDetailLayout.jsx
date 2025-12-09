@@ -1,0 +1,246 @@
+import React, { useState } from 'react';
+import '../../styles/chat.css';
+
+export function ChatDetailLayout({
+  rooms,
+  messages,
+  activeRoomId,
+  onSelectRoom,
+  onSendMessage,
+}) {
+  const activeRoom = rooms.find((r) => r.id === activeRoomId) || null;
+
+  return (
+    <div className="chat-page">
+      <div className="chat-popup">
+        <aside className="chat-popup__sidebar">
+          <div className="chat-popup__sidebar-header">
+            <button className="chat-sidebar-back" aria-label="Kembali">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-left-icon lucide-chevron-left"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+
+            <span className="chat-popup__sidebar-title">
+              Chat{rooms.length ? ` (${rooms.length})` : ''}
+            </span>
+          </div>
+
+          <div className="chat-list">
+            {rooms.map((room) => (
+              <ChatListItem
+                key={room.id}
+                room={room}
+                selected={room.id === activeRoomId}
+                onClick={() => onSelectRoom?.(room)}
+              />
+            ))}
+          </div>
+        </aside>
+
+        {/* PANEL KANAN */}
+        <section className="chat-popup__panel">
+          <ChatPanelHeader room={activeRoom} />
+          <ChatThread messages={messages} />
+          <ChatInput
+            disabled={!activeRoom}
+            onSend={(text) => {
+              if (!text.trim()) return;
+              onSendMessage?.(text);
+            }}
+          />
+        </section>
+      </div>
+    </div>
+  );
+}
+
+// list item (kiri)
+
+function ChatListItem({ room, selected, onClick }) {
+  const { name, roleLabel, dateLabel, lastMessage, unreadCount } = room;
+
+  // Batasi preview max 50 karakter
+  const rawPreview = lastMessage || '';
+  const previewText =
+    rawPreview.length > 50 ? `${rawPreview.slice(0, 50)}…` : rawPreview;
+
+  const classes = [
+    'chat-list-item',
+    unreadCount > 0 ? 'chat-list-item--unread' : 'chat-list-item--read',
+    selected ? 'chat-list-item--selected' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  return (
+    <div className={classes} onClick={onClick}>
+      <div className="chat-list-item__avatar" />
+      <div className="chat-list-item__content">
+        <div className="chat-list-item__header">
+          <div
+            className={
+              unreadCount > 0
+                ? 'chat-list-item__name'
+                : 'chat-list-item__name chat-list-item__name--normal'
+            }
+          >
+            {name}
+          </div>
+          {roleLabel && (
+            <div className="chat-list-item__badge">
+              <span className="chat-list-item__badge-text">{roleLabel}</span>
+            </div>
+          )}
+          <div className="chat-list-item__date">{dateLabel}</div>
+        </div>
+        <div className="chat-list-item__preview-row">
+          <div className="chat-list-item__preview">{previewText}</div>
+          {unreadCount > 0 && (
+            <div className="chat-list-item__unread-dot-wrap">
+              <div className="chat-list-item__unread-dot">
+                <span className="chat-list-item__unread-dot-text">
+                  {unreadCount}
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// header kanan
+function ChatPanelHeader({ room }) {
+  return (
+    <div className="chat-panel-header">
+      {room ? (
+        <div className="chat-panel-header__info">
+          <div className="chat-panel-header__avatar" />
+          <div className="chat-panel-header__text">
+            <div className="chat-panel-header__name">{room.name}</div>
+            {room.roleLabel && (
+              <div className="chat-panel-header__badge">
+                <span className="chat-panel-header__badge-text">
+                  {room.roleLabel}
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        <span className="chat-panel-header__name">
+          Pilih chat di sebelah kiri
+        </span>
+      )}
+    </div>
+  );
+}
+
+function ChatThread({ messages }) {
+  return (
+    <div className="chat-thread">
+      <div className="chat-thread__inner">
+        <div className="chat-thread__messages">
+          {messages.map((msg) => (
+            <React.Fragment key={msg.id}>
+              {msg.dateLabel && (
+                <div className="chat-thread__date">{msg.dateLabel}</div>
+              )}
+              <div
+                className={
+                  msg.side === 'sender'
+                    ? 'chat-thread__bubble-row--left'
+                    : 'chat-thread__bubble-row--right'
+                }
+              >
+                <ChatMessageBubble
+                  side={msg.side}
+                  text={msg.text}
+                  time={msg.time}
+                />
+              </div>
+            </React.Fragment>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* bubble */
+
+function ChatMessageBubble({ side, text, time }) {
+  const classes = [
+    'chat-bubble',
+    side === 'sender' ? 'chat-bubble--sender' : 'chat-bubble--receiver',
+  ].join(' ');
+
+  return (
+    <div className={classes}>
+      <div className="chat-bubble__inner">
+        <div className="chat-bubble__text-wrap">
+          <p className="chat-bubble__text">{text}</p>
+        </div>
+        <div className="chat-bubble__meta">
+          <span className="chat-bubble__time">{time}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* === bagian bawah (input) === */
+
+function ChatInput({ disabled, onSend }) {
+  const [value, setValue] = useState('');
+
+  const submit = () => {
+    if (!value.trim() || disabled) return;
+    onSend?.(value.trim());
+    setValue('');
+  };
+
+  const handleSubmit = (e) => {
+    e?.preventDefault();
+    submit();
+  };
+
+  const handleKeyDown = (e) => {
+    // Enter = kirim, Shift+Enter = newline
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      submit();
+    }
+  };
+
+return (
+    <form className="chat-input" onSubmit={handleSubmit}>
+      <div className="chat-input__field">
+        <input
+          type="text"
+          className="chat-input__input"
+          placeholder={disabled ? 'Pilih chat dulu...' : 'Tulis pesan ...'}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          disabled={disabled}
+        />
+        <button
+          type="button"
+          className="chat-input__attach-icon"
+          disabled={disabled}
+          aria-label="Lampirkan"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#000000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-circle-plus-icon lucide-circle-plus"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
+        </button>
+      </div>
+
+      <button
+        type="submit"
+        className="chat-input__send"
+        disabled={disabled}
+        aria-label="Kirim"
+      >
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-send-horizontal-icon lucide-send-horizontal"><path d="M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.842 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904z"/><path d="M6 12h16"/></svg>      </button>
+    </form>
+  );
+}

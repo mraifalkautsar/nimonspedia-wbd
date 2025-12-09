@@ -19,20 +19,43 @@ class TimerManager {
         });
 
         console.log(`Timer started for auction ${auctionId}: ${duration}s`);
+        
+        const timerData = { endTime, interval: null };
+        this.timers.set(auctionId, timerData);
 
         const interval = setInterval(async () => {
-            if (Date.now() >= endTime) {
+            const currentTimer = this.timers.get(auctionId);
+            
+            if (!currentTimer) {
+                clearInterval(interval);
+                return;
+            }
+
+            if (Date.now() >= currentTimer.endTime) {
                 await this.handleTimerEnd(auctionId);
             }
         }, 1000);
 
-        this.timers.set(auctionId, { endTime, interval });
+        timerData.interval = interval;
     }
 
     resetTimer(auctionId) {
-        console.log(`Timer reset for auction ${auctionId}`);
-        this.startTimer(auctionId, 15);
+        const timer = this.timers.get(auctionId)
+        if (!timer) return
+        
+        const now = Date.now()
+        const newEndTime = Math.max(timer.endTime, now + 15000)
+        
+        // update if extended
+        if (newEndTime > timer.endTime) {
+            timer.endTime = newEndTime
+            this.io.to(`auction_${auctionId}`).emit('timer_update', {
+                auction_id: auctionId,
+                end_time: newEndTime
+            })
+        }
     }
+
 
     getTimeRemaining(auctionId) {
         const timer = this.timers.get(auctionId);
