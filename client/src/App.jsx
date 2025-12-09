@@ -1,11 +1,11 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-// import AdminLogin from './pages/AdminLogin'
+import AdminLogin from './pages/AdminLogin'
 import AdminDashboard from './pages/AdminDashboard'
 import ProtectedRoute from './components/common/ProtectedRoute'
 import ErrorBoundary from './components/common/ErrorBoundary'
 import SessionTest from './pages/SessionTest'
 import { ChatPage } from './components/chat/ChatPage'
-// import AuctionListPage from './pages/AuctionListPage'
+import AuctionListPage from './pages/AuctionListPage'
 import ReviewModeration from './admin/ReviewModeration'
 
 function App() {
