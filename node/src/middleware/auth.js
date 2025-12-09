@@ -1,10 +1,9 @@
 const { verifyAccessToken } = require('../utils/jwt');
 
 /**
- * Middleware to verify JWT access token
+ * Middleware untuk User Biasa (Buyer/Seller)
  */
-const authenticateAdmin = async (req, res, next) => {
-
+const verifyToken = (req, res, next) => {
   if (process.env.SKIP_AUTH === 'true') {
     req.user = {
       user_id: 1,
@@ -19,46 +18,54 @@ const authenticateAdmin = async (req, res, next) => {
     const authHeader = req.headers.authorization;
     
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      // If the request expects HTML (browser), redirect to admin login page
-      const acceptsHtml = req.headers.accept && req.headers.accept.includes('text/html');
-      if (acceptsHtml && typeof res.redirect === 'function') {
-        return res.redirect('/app/login');
-      }
-
       return res.status(401).json({
         success: false,
         error: 'No token provided',
       });
     }
 
-    const token = authHeader.substring(7); // Remove 'Bearer ' prefix
+    const token = authHeader.substring(7); 
+    const decoded = verifyAccessToken(token); 
     
-    const decoded = verifyAccessToken(token);
-    
-    // Verify user is an admin
-    if (decoded.role !== 'ADMIN') {
-      return res.status(403).json({
-        success: false,
-        error: 'Access denied. Admin role required.',
-      });
-    }
-
-    // Attach user info to request
     req.user = decoded;
     next();
-  } catch (error) {
-    const acceptsHtml = req.headers.accept && req.headers.accept.includes('text/html');
-    if (acceptsHtml && typeof res.redirect === 'function') {
-      return res.redirect('/app/login');
-    }
 
+  } catch (error) {
     return res.status(401).json({
       success: false,
-      error: error.message || 'Invalid token',
+      error: 'Invalid or expired token',
     });
   }
 };
 
+const authenticateAdmin = async (req, res, next) => {
+  if (process.env.SKIP_AUTH === 'true') {
+    req.user = { user_id: 1, email: 'admin@dev.local', role: 'ADMIN', name: 'Dev Admin' };
+    return next();
+  }
+
+  try {
+    const authHeader = req.headers.authorization;
+    
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ success: false, error: 'No token provided' });
+    }
+
+    const token = authHeader.substring(7);
+    const decoded = verifyAccessToken(token);
+    
+    if (decoded.role !== 'ADMIN') {
+      return res.status(403).json({ success: false, error: 'Access denied. Admin role required.' });
+    }
+
+    req.user = decoded;
+    next();
+  } catch (error) {
+    return res.status(401).json({ success: false, error: error.message || 'Invalid token' });
+  }
+};
+
 module.exports = {
+  verifyToken,      
   authenticateAdmin,
 };
