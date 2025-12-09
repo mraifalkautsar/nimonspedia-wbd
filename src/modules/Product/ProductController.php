@@ -148,7 +148,6 @@ class ProductController
             $sqlCheck = "
                 SELECT o.order_id 
                 FROM orders o
-                -- Asumsi ada tabel order_items, sesuaikan jika struktur beda
                 JOIN order_items oi ON o.order_id = oi.order_id 
                 LEFT JOIN product_reviews r ON o.order_id = r.order_id AND r.product_id = :pid
                 WHERE o.user_id = :uid 
