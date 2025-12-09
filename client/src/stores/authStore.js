@@ -31,7 +31,7 @@ export const useAuthStore = create(
         // Call logout API if refresh token exists
         if (refreshToken) {
           try {
-            await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3001/api'}/admin/auth/logout`, {
+            await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000/node'}/admin/auth/logout`, {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json'
