@@ -3,7 +3,6 @@ const { invalidateCache } = require('../services/featureFlagService');
 
 /**
  * Get all global feature flags
- * GET /admin/flags
  */
 const getGlobalFlags = async (req, res) => {
   try {
@@ -30,7 +29,6 @@ const getGlobalFlags = async (req, res) => {
 
 /**
  * Enable a global feature flag
- * POST /admin/flags/enable
  * Body: { flag_name }
  */
 const enableGlobalFlag = async (req, res) => {
@@ -80,7 +78,6 @@ const enableGlobalFlag = async (req, res) => {
 
 /**
  * Disable a global feature flag
- * POST /admin/flags/disable
  * Body: { flag_name, reason }
  */
 const disableGlobalFlag = async (req, res) => {
@@ -137,7 +134,6 @@ const disableGlobalFlag = async (req, res) => {
 
 /**
  * Get user-specific feature flags (overrides only)
- * GET /admin/users/:id/flags
  */
 const getUserFlags = async (req, res) => {
   try {
@@ -180,7 +176,6 @@ const getUserFlags = async (req, res) => {
 
 /**
  * Disable feature for specific user
- * POST /admin/users/:id/flags/disable
  * Body: { flag_name, reason }
  */
 const disableUserFlag = async (req, res) => {
@@ -202,6 +197,13 @@ const disableUserFlag = async (req, res) => {
         error: 'reason is required when disabling a feature',
       });
     }
+
+    if (!reason || reason.trim().length < 20) {
+    return res.status(400).json({
+      success: false,
+      error: 'Reason must be at least 20 characters',
+    });
+  }
 
     const userCheck = await db.query('SELECT user_id FROM users WHERE user_id = $1', [id]);
     if (userCheck.rows.length === 0) {
@@ -246,7 +248,6 @@ const disableUserFlag = async (req, res) => {
 
 /**
  * Enable feature for specific user
- * POST /admin/users/:id/flags/enable
  * Body: { flag_name }
  */
 const enableUserFlag = async (req, res) => {

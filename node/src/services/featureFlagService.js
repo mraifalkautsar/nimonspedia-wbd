@@ -73,7 +73,7 @@ const checkFeatureFlag = async (userId, flagName) => {
 
 /**
  * Fetch flag from database
- * Only fetch what's not cached, then cache it
+ * Only cache flags that exist in DB, return default for non-existent flags
  */
 const fetchFlagFromDB = async (userId, flagName, cachedUser, cachedGlobal) => {
   let userFlag = cachedUser;
@@ -87,17 +87,23 @@ const fetchFlagFromDB = async (userId, flagName, cachedUser, cachedGlobal) => {
       [userId, flagName]
     );
 
-    const userEnabled = userAccess.rows.length > 0 ? userAccess.rows[0].is_enabled : true;
-    const userReason = userAccess.rows.length > 0 ? userAccess.rows[0].disabled_reason : null;
-    
-    userFlag = {
-      enabled: userEnabled,
-      reason: userReason,
-      level: userAccess.rows.length > 0 ? 'user' : 'default',
-    };
-
-    const userKey = CACHE_CONFIG.KEYS.USER_FLAG(userId, flagName);
-    await redis.setex(userKey, CACHE_CONFIG.TTL.USER_FLAGS, JSON.stringify(userFlag));
+    if (userAccess.rows.length > 0) {
+      // Only cache if exists in DB
+      userFlag = {
+        enabled: userAccess.rows[0].is_enabled,
+        reason: userAccess.rows[0].disabled_reason,
+        level: 'user',
+      };
+      const userKey = CACHE_CONFIG.KEYS.USER_FLAG(userId, flagName);
+      await redis.setex(userKey, CACHE_CONFIG.TTL.USER_FLAGS, JSON.stringify(userFlag));
+    } else {
+      // Default enabled, don't cache
+      userFlag = {
+        enabled: true,
+        reason: null,
+        level: 'default',
+      };
+    }
   }
 
   if (!globalFlag) {
@@ -108,17 +114,23 @@ const fetchFlagFromDB = async (userId, flagName, cachedUser, cachedGlobal) => {
       [flagName]
     );
 
-    const globalEnabled = globalResult.rows.length > 0 ? globalResult.rows[0].is_enabled : true;
-    const globalReason = globalResult.rows.length > 0 ? globalResult.rows[0].disabled_reason : null;
-
-    globalFlag = {
-      enabled: globalEnabled,
-      reason: globalReason,
-      level: globalResult.rows.length > 0 ? 'global' : 'default',
-    };
-
-    const globalKey = CACHE_CONFIG.KEYS.GLOBAL_FLAG(flagName);
-    await redis.setex(globalKey, CACHE_CONFIG.TTL.GLOBAL_FLAGS, JSON.stringify(globalFlag));
+    if (globalResult.rows.length > 0) {
+      // Only cache if exists in DB
+      globalFlag = {
+        enabled: globalResult.rows[0].is_enabled,
+        reason: globalResult.rows[0].disabled_reason,
+        level: 'global',
+      };
+      const globalKey = CACHE_CONFIG.KEYS.GLOBAL_FLAG(flagName);
+      await redis.setex(globalKey, CACHE_CONFIG.TTL.GLOBAL_FLAGS, JSON.stringify(globalFlag));
+    } else {
+      // Default enabled, don't cache
+      globalFlag = {
+        enabled: true,
+        reason: null,
+        level: 'default',
+      };
+    }
   }
 
   return [userFlag, globalFlag];
@@ -127,6 +139,7 @@ const fetchFlagFromDB = async (userId, flagName, cachedUser, cachedGlobal) => {
 /**
  * Get all feature flags for a user
  * Simple AND logic
+ * Only returns flags that exist in DB (not defaults)
  */
 const getUserFeatureFlags = async (userId) => {
   const cacheKey = CACHE_CONFIG.KEYS.USER_ALL(userId);
@@ -159,7 +172,10 @@ const getUserFeatureFlags = async (userId) => {
       };
     });
 
-    await redis.setex(cacheKey, CACHE_CONFIG.TTL.USER_ALL, JSON.stringify(flags));
+    // Only cache if there are flags in DB
+    if (Object.keys(flags).length > 0) {
+      await redis.setex(cacheKey, CACHE_CONFIG.TTL.USER_ALL, JSON.stringify(flags));
+    }
     return flags;
   } catch (error) {
     console.error('Error getting user feature flags:', error);
