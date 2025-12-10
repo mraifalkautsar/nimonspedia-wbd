@@ -54,6 +54,7 @@ const login = async (req, res) => {
       email: user.email,
       role: user.role,
       name: user.name,
+      sub: user.user_id,
     };
 
     const accessToken = generateAccessToken(payload);
@@ -90,7 +91,42 @@ const logout = async (req, res) => {
   return res.json({ success: true, message: 'Logged out (client should clear token)' });
 };
 
+/**
+ * Verify current access token
+ * GET /admin/auth/me
+ */
+const me = async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization || '';
+    const parts = authHeader.split(' ');
+    const token = parts.length === 2 ? parts[1] : null;
+
+    console.log("Verifying token in /me endpoint:", token);
+
+    if (!token) {
+      return res.status(401).json({ success: false, error: 'Missing or invalid Authorization header' });
+    }
+
+    // verifyAccessToken should throw on invalid/expired token or return decoded payload
+    const payload = await verifyAccessToken(token);
+
+    // Normalize response (do not return sensitive fields)
+    const user = {
+      user_id: payload.user_id || payload.sub,
+      email: payload.email,
+      name: payload.name,
+      role: payload.role,
+    };
+
+    return res.json({ success: true, data: { user } });
+  } catch (err) {
+    console.error('Token verification failed:', err && err.message ? err.message : err);
+    return res.status(401).json({ success: false, error: 'Invalid or expired token' });
+  }
+};
+
 module.exports = {
   login,
   logout,
+  me,
 };

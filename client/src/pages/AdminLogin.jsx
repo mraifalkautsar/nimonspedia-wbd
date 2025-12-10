@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import useAuthStore from '../stores/authStore'
 import adminApiClient from '../utils/adminApiClient'
 import useErrorHandler from '../hooks/useErrorHandler'
 
@@ -10,11 +9,13 @@ export default function AdminLogin() {
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
-  const setAuth = useAuthStore((s) => s.setAuth)
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated())
+  const isAuthenticated = 
+    !!localStorage.getItem('adminAccessToken') && 
+    !!localStorage.getItem('adminUser') &&
+    JSON.parse(localStorage.getItem('adminUser')).role === 'ADMIN'
+
   const { handleError } = useErrorHandler()
 
-  // Redirect to dashboard if already authenticated
   useEffect(() => {
     if (isAuthenticated) {
       navigate('app/admin', { replace: true })
@@ -28,7 +29,8 @@ export default function AdminLogin() {
     try {
       const resp = await adminApiClient.post('/admin/auth/login', { email, password })
       const { accessToken, user } = resp.data.data || {}
-      setAuth(accessToken, user)
+      localStorage.setItem('adminAccessToken', accessToken)
+      localStorage.setItem('adminUser', JSON.stringify(user))
       toast.success('Login successful')
       navigate('app/admin')
     } catch (err) {
