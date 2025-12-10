@@ -20,6 +20,9 @@ function formatRoomDateLabel(dateString) {
   const diffMin = Math.floor(diffMs / 60000);
 
   if (diffMin < 60) {
+    if (diffMin <= 1) {
+      return 'Baru saja';
+    }
     return `${diffMin} menit yang lalu`;
   }
 

@@ -107,7 +107,13 @@ function mapServerMessageToUi(m, myId) {
   const side =
     myId != null && m.sender_id === myId ? 'receiver' : 'sender';
 
-  const dateKey = created.toISOString().slice(0, 10); // "2025-12-10"
+  // 🔧 pakai tanggal lokal, bukan UTC
+  const dateKey = [
+    created.getFullYear(),
+    String(created.getMonth() + 1).padStart(2, '0'),
+    String(created.getDate()).padStart(2, '0'),
+  ].join('-'); // "2025-12-11"
+
   const dateLabel = created.toLocaleDateString('id-ID', {
     day: '2-digit',
     month: 'short',
