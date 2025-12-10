@@ -1,4 +1,9 @@
-export function BidHistory({ bids, currentUserId }) {
+import { useState } from 'react';
+
+export function BidHistory({ bids, currentUserId, totalBidders }) {
+    const BIDS_PER_PAGE = 10;
+    const [displayCount, setDisplayCount] = useState(BIDS_PER_PAGE);
+
     if (!bids || bids.length === 0) {
         return (
             <div className="bid-history">
@@ -8,11 +13,18 @@ export function BidHistory({ bids, currentUserId }) {
         )
     }
 
+    const visibleBids = bids.slice(0, displayCount);
+    const hasMore = displayCount < bids.length;
+
+    const loadMore = () => {
+        setDisplayCount(prev => Math.min(prev + BIDS_PER_PAGE, bids.length));
+    };
+
     return (
         <div className="bid-history">
-            <h3>Riwayat Bid ({bids.length})</h3>
+            <h3>Riwayat Bid ({totalBidders || bids.length} Bidders)</h3>
             <ul className="bid-list">
-                {bids.map((bid, index) => {
+                {visibleBids.map((bid, index) => {
                     const isMyBid = bid.bidder_id === currentUserId
                     const isHighest = index === 0
 
@@ -31,6 +43,15 @@ export function BidHistory({ bids, currentUserId }) {
                     )
                 })}
             </ul>
+
+            {hasMore && (
+                <button
+                    onClick={loadMore}
+                    className="load-more-btn"
+                >
+                    Muat Lebih Banyak ({bids.length - displayCount} lagi)
+                </button>
+            )}
         </div>
     )
 }
