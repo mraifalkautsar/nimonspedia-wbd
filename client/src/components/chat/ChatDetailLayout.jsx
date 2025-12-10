@@ -44,19 +44,7 @@ export function ChatDetailLayout({
               aria-label="Kembali"
               onClick={() => window.history.back()}
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="lucide lucide-chevron-left-icon lucide-chevron-left"
-              >
-                <path d="m15 18-6-6 6-6" />
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-chevron-left-icon lucide-chevron-left"> <path d="m15 18-6-6 6-6" />
               </svg>
             </button>
 
@@ -71,7 +59,7 @@ export function ChatDetailLayout({
                   className="chat-create-room__button"
                   onClick={() => setShowCreateDropdown((prev) => !prev)}
                 >
-                  + Chat Room
+                  + Chat Baru
                 </button>
 
                 {showCreateDropdown && (
@@ -171,7 +159,22 @@ function ChatListItem({ room, selected, onClick }) {
 
   return (
     <div className={classes} onClick={onClick}>
-      <div className="chat-list-item__avatar" />
+      <div className="chat-list-item__avatar-wrapper">
+        {room.logo ? (
+          <img
+            src={room.logo}
+            alt={room.name}
+            className="chat-list-item__avatar-img"
+            onError={(e) => {
+              e.target.style.display = 'none';
+            }}
+          />
+        ) : (
+          <div className="chat-list-item__avatar-fallback">
+            {room.name?.charAt(0)?.toUpperCase()}
+          </div>
+        )}
+      </div>
       <div className="chat-list-item__content">
         <div className="chat-list-item__header">
           <div
@@ -217,7 +220,22 @@ function ChatPanelHeader({ room }) {
     <div className="chat-panel-header">
       {room ? (
         <div className="chat-panel-header__info">
-          <div className="chat-panel-header__avatar" />
+          <div className="chat-panel-header__avatar-wrapper">
+            {room.logo ? (
+              <img
+                src={room.logo}
+                alt={room.name}
+                className="chat-panel-header__avatar-img"
+                onError={(e) => {
+                  e.target.style.display = 'none';
+                }}
+              />
+            ) : (
+              <div className="chat-panel-header__avatar-fallback">
+                {room.name?.charAt(0)?.toUpperCase()}
+              </div>
+            )}
+          </div>
           <div className="chat-panel-header__text">
             <div className="chat-panel-header__name">{headerName}</div>
             {room.roleLabel && (
@@ -364,22 +382,7 @@ function ChatInput({ disabled, onSend }) {
             aria-label="Lampirkan"
             onClick={toggleAttach}
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#000000"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="lucide lucide-circle-plus-icon lucide-circle-plus"
-            >
-              <circle cx="12" cy="12" r="10" />
-              <path d="M8 12h8" />
-              <path d="M12 8v8" />
-            </svg>
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-plus-icon lucide-circle-plus"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
           </button>
 
           {showAttachMenu && (
@@ -391,7 +394,7 @@ function ChatInput({ disabled, onSend }) {
                   onClick={() => handleAttachClick('product')}
                 >
                   <span className="chat-attach-menu__icon chat-attach-menu__icon--blue">
-                    {/* nanti bisa diganti ikon tag */}
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-tag-icon lucide-tag"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>
                   </span>
                   <span className="chat-attach-menu__label">Produk</span>
                 </button>
@@ -402,7 +405,8 @@ function ChatInput({ disabled, onSend }) {
                   onClick={() => handleAttachClick('image')}
                 >
                   <span className="chat-attach-menu__icon chat-attach-menu__icon--orange" />
-                  <span className="chat-attach-menu__label">Gambar</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-image-icon lucide-image"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>                    
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-image-icon lucide-image"><rect width="18" height="14" x="3" y="5" rx="2" ry="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
                 </button>
 
                 <button
@@ -411,6 +415,7 @@ function ChatInput({ disabled, onSend }) {
                   onClick={() => handleAttachClick('invoice')}
                 >
                   <span className="chat-attach-menu__icon chat-attach-menu__icon--purple" />
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-receipt-text-icon lucide-receipt-text"><path d="M13 16H8"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"/></svg>
                   <span className="chat-attach-menu__label">Invoice</span>
                 </button>
               </div>
@@ -425,12 +430,7 @@ function ChatInput({ disabled, onSend }) {
         disabled={disabled}
         aria-label="Kirim"
       >
-        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
-          stroke="#ffffff"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="lucide lucide-send-horizontal-icon lucide-send-horizontal"
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-send-horizontal-icon lucide-send-horizontal"
         >
           <path d="M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.842 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904z" />
           <path d="M6 12h16" />

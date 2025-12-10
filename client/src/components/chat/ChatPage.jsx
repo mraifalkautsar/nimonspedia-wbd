@@ -10,32 +10,38 @@ import {
 } from '../../api/chat';
 import { useChatSocket } from '../../hooks/useChatSocket';
 
-function formatRoomDateLabel(lastMessageAt) {
-  if (!lastMessageAt) return '';
+function formatRoomDateLabel(dateString) {
+  if (!dateString) return '';
 
-  const d = new Date(lastMessageAt);
+  const date = new Date(dateString);
   const now = new Date();
-  const diffMs = now - d;
-  const diffMinutes = Math.floor(diffMs / (60 * 1000));
 
-  // < 1 jam → "x menit yang lalu"
-  if (diffMinutes < 60) {
-    if (diffMinutes <= 1) return 'Baru saja';
-    return `${diffMinutes} menit yang lalu`;
+  const diffMs = now - date;
+  const diffMin = Math.floor(diffMs / 60000);
+
+  if (diffMin < 60) {
+    return `${diffMin} menit yang lalu`;
   }
 
-  const sameDay = d.toDateString() === now.toDateString();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const messageDay = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const diffDay = Math.floor((today - messageDay) / (1000 * 60 * 60 * 24));
 
-  // Hari ini → HH.MM
-  if (sameDay) {
-    return d.toLocaleTimeString('id-ID', {
-      hour: '2-digit',
-      minute: '2-digit',
+  if (diffDay === 1) {
+    return 'Kemarin';
+  }
+
+  const isDifferentYear = date.getFullYear() !== now.getFullYear();
+
+  if (isDifferentYear) {
+    return date.toLocaleDateString('id-ID', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
     });
   }
 
-  // Hari lain → "10 Des" / "15 Des"
-  return d.toLocaleDateString('id-ID', {
+  return date.toLocaleDateString('id-ID', {
     day: '2-digit',
     month: 'short',
   });
@@ -255,8 +261,9 @@ export function ChatPage() {
               let roomsData = data || [];
               roomsData = roomsData.map((room) => ({
                 ...room,
+                logo: room.store_logo_path || room.buyer_avatar || null,
                 dateLabel: formatRoomDateLabel(room.lastMessageAt),
-              }));
+                              }));
               setRooms(roomsData);
               const target = roomsData.find(
                 (r) => Number(r.store_id) === Number(storeId)
