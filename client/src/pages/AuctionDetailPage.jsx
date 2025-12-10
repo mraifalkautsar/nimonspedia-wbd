@@ -72,7 +72,7 @@ export default function AuctionDetailPage() {
                     ...prev,
                     status: 'ended',
                     winner_id,
-                    current_price: final_price,
+                    current_price: final_price !== null ? final_price : prev.current_price,
                     end_time: new Date().toISOString()
                 } : null)
             }
@@ -197,17 +197,17 @@ export default function AuctionDetailPage() {
                         </div>
                         <div className="detail-row">
                             <span>Harga Awal:</span>
-                            <strong>Rp {auction.starting_price.toLocaleString('id-ID')}</strong>
+                            <strong>Rp {auction.starting_price?.toLocaleString('id-ID') || 0}</strong>
                         </div>
                         <div className="detail-row">
                             <span>Harga Saat Ini:</span>
                             <strong className="current-price">
-                                Rp {auction.current_price.toLocaleString('id-ID')}
+                                Rp {auction.current_price?.toLocaleString('id-ID') || 0}
                             </strong>
                         </div>
                         <div className="detail-row">
                             <span>Increment:</span>
-                            <strong>Rp {auction.min_increment.toLocaleString('id-ID')}</strong>
+                            <strong>Rp {auction.min_increment?.toLocaleString('id-ID') || 0}</strong>
                         </div>
                         <div className="detail-row">
                             <span>Total Bidders:</span>
@@ -239,8 +239,14 @@ export default function AuctionDetailPage() {
                                     : 'Lelang telah dimenangkan oleh bidder lain'}
                             </p>
                             <p className="final-price">
-                                Harga Final: Rp {auction.current_price.toLocaleString('id-ID')}
+                                Harga Final: Rp {auction.current_price?.toLocaleString('id-ID') || 0}
                             </p>
+                        </div>
+                    )}
+                    {auction.status === 'ended' && !auction.winner_id && (
+                        <div className="winner-announcement">
+                            <h3>Lelang Dibatalkan</h3>
+                            <p>Lelang ini telah dibatalkan tanpa pemenang.</p>
                         </div>
                     )}
                 </div>
