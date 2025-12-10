@@ -71,13 +71,84 @@
   box-shadow: none;
 }
 
-/* daftar chat */
+.chat-create-room {
+  margin-left: auto;
+  position: relative;
+}
+
+.chat-create-room__button {
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  background: #f9fafb;
+  cursor: pointer;
+}
+
+.chat-create-room__button:hover {
+  background-color: #f3f4f6;
+}
+
+.chat-create-room__dropdown {
+  position: absolute;
+  right: 0;
+  top: 110%;
+  min-width: 180px;
+  background: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+  padding: 4px 0;
+  z-index: 20;
+}
+
+.chat-create-room__item {
+  width: 100%;
+  text-align: left;
+  padding: 6px 12px;
+  font-size: 13px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.chat-create-room__item:hover {
+  background-color: #f3f4f6;
+}
+
+.chat-create-room__item--disabled {
+  color: #9ca3af;
+  cursor: default;
+}
+
+.chat-sidebar-search {
+  padding: 8px 16px 4px;
+}
+
+.chat-sidebar-search__input {
+  width: 100%;
+  border-radius: 999px;
+  border: 1px solid #e5e7eb;
+  padding: 6px 12px;
+  font-size: 13px;
+  outline: none;
+}
+
+.chat-sidebar-search__input:focus {
+  border-color: #f97316;
+  box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.2);
+}
+
 .chat-list {
     flex: 1;
     display: flex;
     flex-direction: column;
     gap: 0;
     overflow-y: auto;
+}
+
+.chat-thread {
+  flex: 1;
+  overflow-y: auto;
 }
 
 /* =========================
@@ -94,7 +165,7 @@
 }
 
 .chat-list-item--unread {
-    background-color: rgba(252, 167, 52, 0.06);
+    background-color: transparent;
 }
 
 .chat-list-item--read {
@@ -215,11 +286,12 @@
 
 /* header panel kanan untuk detail */
 .chat-panel-header {
+    height: 57px;
     flex: 0 0 auto;
     padding: 12px 24px;
     display: flex;
     align-items: center;
-    border-bottom: 1px solid #e5e7eb; /* garis yang kamu minta */
+    border-bottom: 1px solid #e5e7eb;
     background-color: #ffffff;
 }
 
@@ -277,7 +349,6 @@
     position: relative;
 }
 
-/* garis kecil icon collapse */
 .chat-panel-header__collapse-bar {
     position: absolute;
     left: 6px;
@@ -367,6 +438,7 @@
     flex: 1;
     display: flex;
     flex-direction: column;
+    overflow-x: hidden;
 }
 
 .chat-thread__inner {
@@ -384,6 +456,7 @@
     flex-direction: column;
     gap: 12px;
     overflow-y: auto;
+    scroll-behavior: smooth;
 }
 
 .chat-thread__date {
@@ -413,11 +486,14 @@
    ========================= */
 
 .chat-bubble {
-    max-width: 420px;
+    max-width: 50%;
     padding: 10px 12px;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     border-radius: 20px;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    white-space: pre-wrap;
 }
 
 .chat-bubble--sender {
@@ -432,14 +508,13 @@
 }
 
 .chat-bubble__inner {
-    width: 100%;
     display: flex;
-    justify-content: space-between;
+    align-items: flex-end;
     gap: 8px;
 }
 
 .chat-bubble__text-wrap {
-    flex: 1;
+    flex: 0 1 auto;
 }
 
 .chat-bubble__text {
@@ -453,6 +528,7 @@
 .chat-bubble__meta {
     display: flex;
     align-items: flex-end;
+    flex-shrink: 0;
 }
 
 .chat-bubble__time {
@@ -485,7 +561,6 @@
     border: 1px solid var(--gray-200, #e5e7eb);
 }
 
-/* ini input sebenarnya, bisa diketik */
 .chat-input__input {
     flex: 1;
     border: none;
@@ -515,7 +590,6 @@
     border-radius: 3px;
 }
 
-/* tombol kirim */
 .chat-input__send {
     width: 40px;
     height: 40px;
@@ -540,6 +614,67 @@
     inset: 2px;
     border-radius: 3px;
     border: 1px solid #ffffff;
+}
+
+.chat-input__attach-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.chat-attach-menu {
+  position: absolute;
+  bottom: 48px;
+  right: 0;
+  padding: 10px 14px;
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.15);
+  z-index: 10;
+}
+
+.chat-attach-menu__list {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.chat-attach-menu__item {
+  border: none;
+  background: transparent;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.chat-attach-menu__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chat-attach-menu__icon--blue {
+  background: #38bdf8;
+}
+
+.chat-attach-menu__icon--orange {
+  background: #fb923c;
+}
+
+.chat-attach-menu__icon--purple {
+  background: #a855f7;
+}
+
+.chat-attach-menu__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #111827;
 }
 
 /* =========================

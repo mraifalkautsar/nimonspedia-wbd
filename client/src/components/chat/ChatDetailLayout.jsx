@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import '../../styles/chat.css';
 
 export function ChatDetailLayout({
@@ -7,25 +7,118 @@ export function ChatDetailLayout({
   activeRoomId,
   onSelectRoom,
   onSendMessage,
+  canCreateRoom = false,
+  storeOptions = [],
+  storesLoading = false,
+  onCreateRoom,
 }) {
   const activeRoom = rooms.find((r) => r.id === activeRoomId) || null;
+
+  const [showCreateDropdown, setShowCreateDropdown] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const isSellerView = rooms.some((r) =>
+    (r.roleLabel || '').toLowerCase() === 'pembeli'
+  );
+  // filter rooms:
+  // - kalau seller → pakai buyer_name kalau ada
+  // - fallback ke name supaya behaviour lama tetap jalan
+  const filteredRooms = rooms.filter((room) => {
+    if (!searchTerm.trim()) return true;
+
+    const buyerName =
+      room.buyer_name || room.buyerName || ''; // support beberapa versi field
+    const baseName = buyerName || room.name || '';
+
+    return baseName.toLowerCase().includes(searchTerm.toLowerCase());
+  });
+
 
   return (
     <div className="chat-page">
       <div className="chat-popup">
         <aside className="chat-popup__sidebar">
           <div className="chat-popup__sidebar-header">
-            <button className="chat-sidebar-back" aria-label="Kembali">
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-left-icon lucide-chevron-left"><path d="m15 18-6-6 6-6"/></svg>
+            <button
+              className="chat-sidebar-back"
+              aria-label="Kembali"
+              onClick={() => window.history.back()}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="lucide lucide-chevron-left-icon lucide-chevron-left"
+              >
+                <path d="m15 18-6-6 6-6" />
+              </svg>
             </button>
 
             <span className="chat-popup__sidebar-title">
               Chat{rooms.length ? ` (${rooms.length})` : ''}
             </span>
+
+            {canCreateRoom && (
+              <div className="chat-create-room">
+                <button
+                  type="button"
+                  className="chat-create-room__button"
+                  onClick={() => setShowCreateDropdown((prev) => !prev)}
+                >
+                  + Chat Room
+                </button>
+
+                {showCreateDropdown && (
+                  <div className="chat-create-room__dropdown">
+                    {storesLoading ? (
+                      <div className="chat-create-room__item chat-create-room__item--disabled">
+                        Memuat toko...
+                      </div>
+                    ) : (storeOptions || []).length === 0 ? (
+                      <div className="chat-create-room__item chat-create-room__item--disabled">
+                        Tidak ada toko
+                      </div>
+                    ) : (
+                      storeOptions.map((store) => (
+                        <button
+                          key={store.store_id}
+                          type="button"
+                          className="chat-create-room__item"
+                          onClick={() => {
+                            setShowCreateDropdown(false);
+                            onCreateRoom?.(store.store_id);
+                          }}
+                        >
+                          {store.store_name}
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
+          {/* SEARCH BOX – buyer bisa search toko dari daftar room yang ada */}
+          <div className="chat-sidebar-search">
+            <input
+              type="text"
+              className="chat-sidebar-search__input"
+              placeholder={isSellerView ? 'Cari pembeli...' : 'Cari toko...'}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+
+          {/* LIST ROOM – pakai filteredRooms, BUKAN rooms */}
           <div className="chat-list">
-            {rooms.map((room) => (
+            {filteredRooms.map((room) => (
               <ChatListItem
                 key={room.id}
                 room={room}
@@ -137,35 +230,50 @@ function ChatPanelHeader({ room }) {
 }
 
 function ChatThread({ messages }) {
+  const containerRef = useRef(null);
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+    const el = containerRef.current;
+    el.scrollTop = el.scrollHeight;
+  }, [messages]);
+
   return (
-    <div className="chat-thread">
+    <div className="chat-thread" ref={containerRef}>
       <div className="chat-thread__inner">
         <div className="chat-thread__messages">
-          {messages.map((msg) => (
-            <React.Fragment key={msg.id}>
-              {msg.dateLabel && (
-                <div className="chat-thread__date">{msg.dateLabel}</div>
-              )}
-              <div
-                className={
-                  msg.side === 'sender'
-                    ? 'chat-thread__bubble-row--left'
-                    : 'chat-thread__bubble-row--right'
-                }
-              >
-                <ChatMessageBubble
-                  side={msg.side}
-                  text={msg.text}
-                  time={msg.time}
-                />
-              </div>
-            </React.Fragment>
-          ))}
+          {messages.map((msg, index) => {
+            const prev = index > 0 ? messages[index - 1] : null;
+            const showDate =
+              !prev || prev.dateKey !== msg.dateKey; // cuma kalau beda hari
+
+            return (
+              <React.Fragment key={msg.id}>
+                {showDate && msg.dateLabel && (
+                  <div className="chat-thread__date">{msg.dateLabel}</div>
+                )}
+                <div
+                  className={
+                    msg.side === 'sender'
+                      ? 'chat-thread__bubble-row--left'
+                      : 'chat-thread__bubble-row--right'
+                  }
+                >
+                  <ChatMessageBubble
+                    side={msg.side}
+                    text={msg.text}
+                    time={msg.time}
+                  />
+                </div>
+              </React.Fragment>
+            );
+          })}
         </div>
       </div>
     </div>
   );
 }
+
 
 /* bubble */
 
@@ -193,6 +301,7 @@ function ChatMessageBubble({ side, text, time }) {
 
 function ChatInput({ disabled, onSend }) {
   const [value, setValue] = useState('');
+  const [showAttachMenu, setShowAttachMenu] = useState(false);
 
   const submit = () => {
     if (!value.trim() || disabled) return;
@@ -213,7 +322,18 @@ function ChatInput({ disabled, onSend }) {
     }
   };
 
-return (
+  const toggleAttach = () => {
+    if (disabled) return;
+    setShowAttachMenu((prev) => !prev);
+  };
+
+  const handleAttachClick = (type) => {
+    // sementara: placeholder, nanti bisa buka modal / picker sesuai tipe
+    console.log('Attach type:', type);
+    setShowAttachMenu(false);
+  };
+
+  return (
     <form className="chat-input" onSubmit={handleSubmit}>
       <div className="chat-input__field">
         <input
@@ -222,16 +342,72 @@ return (
           placeholder={disabled ? 'Pilih chat dulu...' : 'Tulis pesan ...'}
           value={value}
           onChange={(e) => setValue(e.target.value)}
+          onKeyDown={handleKeyDown}
           disabled={disabled}
         />
-        <button
-          type="button"
-          className="chat-input__attach-icon"
-          disabled={disabled}
-          aria-label="Lampirkan"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#000000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-circle-plus-icon lucide-circle-plus"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
-        </button>
+
+        {/* wrapper supaya popup bisa di-position absolute relatif ke tombol */}
+        <div className="chat-input__attach-wrap">
+          <button
+            type="button"
+            className="chat-input__attach-icon"
+            disabled={disabled}
+            aria-label="Lampirkan"
+            onClick={toggleAttach}
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#000000"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="lucide lucide-circle-plus-icon lucide-circle-plus"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M8 12h8" />
+              <path d="M12 8v8" />
+            </svg>
+          </button>
+
+          {showAttachMenu && (
+            <div className="chat-attach-menu">
+              <div className="chat-attach-menu__list">
+                <button
+                  type="button"
+                  className="chat-attach-menu__item"
+                  onClick={() => handleAttachClick('product')}
+                >
+                  <span className="chat-attach-menu__icon chat-attach-menu__icon--blue">
+                    {/* nanti bisa diganti ikon tag */}
+                  </span>
+                  <span className="chat-attach-menu__label">Produk</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="chat-attach-menu__item"
+                  onClick={() => handleAttachClick('image')}
+                >
+                  <span className="chat-attach-menu__icon chat-attach-menu__icon--orange" />
+                  <span className="chat-attach-menu__label">Gambar</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="chat-attach-menu__item"
+                  onClick={() => handleAttachClick('invoice')}
+                >
+                  <span className="chat-attach-menu__icon chat-attach-menu__icon--purple" />
+                  <span className="chat-attach-menu__label">Invoice</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       <button
@@ -240,7 +416,17 @@ return (
         disabled={disabled}
         aria-label="Kirim"
       >
-      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-send-horizontal-icon lucide-send-horizontal"><path d="M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.842 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904z"/><path d="M6 12h16"/></svg>      </button>
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+          stroke="#ffffff"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="lucide lucide-send-horizontal-icon lucide-send-horizontal"
+        >
+          <path d="M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.842 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904z" />
+          <path d="M6 12h16" />
+        </svg>
+      </button>
     </form>
   );
 }
