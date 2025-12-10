@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { CountdownTimer } from '../components/CountdownTimer'
 import { BidHistory } from '../components/BidHistory'
 import { BidForm } from '../components/BidForm'
+import { StopAuctionButton } from '../components/StopAuctionButton'
 import { useServerTime } from '../hooks/useServerTime'
 import { useAuctionSocket } from '../hooks/useAuctionSocket'
 import '../styles/AuctionDetail.css'
@@ -133,6 +134,15 @@ export default function AuctionDetailPage() {
         })
     }
 
+    const handleStopAuction = () => {
+        if (!socket?.connected) {
+            setError('Koneksi terputus')
+            return
+        }
+
+        socket.emit('stop_auction', { auction_id: parseInt(auctionId) })
+    }
+
     if (loading) {
         return <div className="loading">Loading...</div>
     }
@@ -152,8 +162,11 @@ export default function AuctionDetailPage() {
     }
 
     const isBuyer = currentUser?.role === 'BUYER'
+    const isSeller = currentUser?.role === 'SELLER'
+    const isOwner = auction.seller_id === currentUser?.user_id
     const isActive = auction.status === 'active'
     const canBid = isBuyer && isActive && connected
+    const canStop = isSeller && isOwner && isActive
 
     return (
         <div className="auction-detail-page">
@@ -232,7 +245,14 @@ export default function AuctionDetailPage() {
                 </div>
 
                 <div className="auction-sidebar">
-                    {canBid ? (
+                    {canStop ? (
+                        <StopAuctionButton
+                            auctionId={parseInt(auctionId)}
+                            hasBids={bids.length > 0}
+                            onStop={handleStopAuction}
+                            disabled={!connected}
+                        />
+                    ) : canBid ? (
                         <BidForm
                             currentPrice={auction.current_price}
                             minIncrement={auction.min_increment}
@@ -242,7 +262,8 @@ export default function AuctionDetailPage() {
                         />
                     ) : (
                         <div className="bid-form-disabled">
-                            {!isBuyer && <p>Hanya buyer yang dapat melakukan bid</p>}
+                            {!isBuyer && !isSeller && <p>Hanya buyer yang dapat melakukan bid</p>}
+                            {isSeller && !isOwner && <p>Ini bukan lelang Anda</p>}
                             {!isActive && <p>Lelang sudah berakhir</p>}
                             {!connected && <p>Koneksi terputus</p>}
                         </div>
@@ -251,6 +272,7 @@ export default function AuctionDetailPage() {
                     <BidHistory
                         bids={bids}
                         currentUserId={currentUser?.user_id}
+                        totalBidders={auction?.total_bidders}
                     />
                 </div>
             </div>
