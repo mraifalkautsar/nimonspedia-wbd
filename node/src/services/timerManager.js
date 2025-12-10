@@ -104,13 +104,16 @@ class TimerManager {
 
             const { winner, orderId } = await auctionService.endAuction(auctionId);
 
-            this.io.to('auction_list_view').emit('auction_ended', {
+            const endedData = {
                 auction_id: auctionId,
                 winner_id: winner?.bidder_id || null,
                 final_price: winner?.bid_amount || null,
                 order_id: orderId || null,
                 ended_at: new Date().toISOString()
-            });
+            };
+
+            this.io.to(`auction_${auctionId}`).emit('auction_ended', endedData);
+            this.io.to('auction_list_view').emit('auction_ended', endedData);
 
             console.log(`Auction ${auctionId} ended. Winner: ${winner?.bidder_id || 'none'}, Order: ${orderId || 'none'}`);
         } catch (error) {

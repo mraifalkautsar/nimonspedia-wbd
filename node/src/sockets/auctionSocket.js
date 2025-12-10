@@ -160,14 +160,16 @@ function auctionSocket(io, socket, timerManager) {
             timerManager.stopTimer(auction_id);
 
             const roomName = `auction_${auction_id}`;
-            io.to(roomName).emit('auction_ended', {
+            const auctionEndedData = {
                 auction_id,
                 winner_id: result.winner?.bidder_id || null,
                 final_price: result.winner?.bid_amount || null,
                 order_id: result.orderId || null,
                 stopped_by: 'seller',
                 ended_at: new Date().toISOString()
-            });
+            };
+            io.to(roomName).emit('auction_ended', auctionEndedData);
+            io.to('auction_list_view').emit('auction_ended', auctionEndedData);
 
             socket.emit('auction_stopped', { success: true, ...result });
 
