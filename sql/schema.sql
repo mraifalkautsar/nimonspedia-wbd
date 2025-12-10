@@ -277,6 +277,34 @@ CREATE TABLE IF NOT EXISTS review_replies (
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS topups (
+    order_id VARCHAR(255) PRIMARY KEY,
+    user_id INT NOT NULL,
+    amount NUMERIC(15, 2) NOT NULL,
+    status VARCHAR(50) DEFAULT 'pending',
+    payment_type VARCHAR(50),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    
+    CONSTRAINT topups_user_id_fkey 
+    FOREIGN KEY (user_id) 
+    REFERENCES users(user_id) 
+    ON DELETE CASCADE
+);
+
+CREATE OR REPLACE FUNCTION update_updated_at_column()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.updated_at = NOW();
+    RETURN NEW;
+END;
+$$ language 'plpgsql';
+
+CREATE TRIGGER update_topups_updated_at
+BEFORE UPDATE ON topups
+FOR EACH ROW
+EXECUTE FUNCTION update_updated_at_column();
+
 -- Fungsi Penghitung
 CREATE OR REPLACE FUNCTION update_product_rating_stats() RETURNS TRIGGER AS $$
 BEGIN
