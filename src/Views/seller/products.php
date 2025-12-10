@@ -218,9 +218,11 @@ $pdo = \Core\Database::getInstance();
                                 }
                                 
                                 actionButtons = `
-                                    <button class="btn-sm btn-disabled" disabled>Edit</button>
-                                    <button class="btn-sm btn-disabled" disabled>Hapus</button>
-                                    <a href="/auction/${p.product_id}" target="_blank" class="btn-sm btn-view">Lihat</a>
+                                    ${auctionBtn}
+                                    <a href="/seller/product/${p.product_id}" class="btn-sm btn-view" style="background-color: #17a2b8; color: white; text-decoration: none;">Detail & Review</a>
+                                    
+                                    <a href="/seller/product/edit/${p.product_id}" class="btn-sm btn-edit">Edit</a>
+                                    <button class="btn-sm btn-delete" data-id="${p.product_id}">Hapus</button>
                                 `;
                             } else {
                                 let auctionBtn = '';
@@ -232,6 +234,8 @@ $pdo = \Core\Database::getInstance();
                                 }
                                 actionButtons = `
                                     ${auctionBtn}
+                                    <a href="/seller/product/${p.product_id}" class="btn-sm btn-view" style="background-color: #17a2b8; color: white; text-decoration: none;">Detail & Review</a>
+                                    
                                     <a href="/seller/product/edit/${p.product_id}" class="btn-sm btn-edit">Edit</a>
                                     <button class="btn-sm btn-delete" data-id="${p.product_id}">Hapus</button>
                                 `;

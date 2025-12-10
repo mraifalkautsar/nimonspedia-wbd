@@ -6,7 +6,9 @@ export function useAuctionSocket() {
     const [connected, setConnected] = useState(false)
 
     useEffect(() => {
-        const socket = io('/', {
+        const socketUrl = window.location.origin;
+        
+        const socket = io(socketUrl, {
             path: '/socket.io',
             withCredentials: true,
             transports: ['websocket', 'polling']
@@ -67,11 +69,33 @@ export function useAuctionSocket() {
         }
     }
 
+    const onAuctionListUpdate = (callback) => {
+        if (!socketRef.current) return () => { }
+
+        socketRef.current.on('auction_list_update', callback)
+
+        return () => {
+            socketRef.current?.off('auction_list_update', callback)
+        }
+    }
+
+    const onTimerUpdate = (callback) => {
+        if (!socketRef.current) return () => { }
+
+        socketRef.current.on('timer_update', callback)
+
+        return () => {
+            socketRef.current?.off('timer_update', callback)
+        }
+    }
+
     return {
         connected,
         socket: socketRef.current,
         onAuctionStarted,
         onAuctionEnded,
-        onNewBid
+        onNewBid,
+        onAuctionListUpdate,
+        onTimerUpdate
     }
 }

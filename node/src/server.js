@@ -25,9 +25,14 @@ const io = new Server(server, {
   },
 });
 
+const startAuctionScheduler = require('./schedulers/auctionScheduler');
+
 // Initialize socket event handlers
-initializeSocketHandlers(io);
+const timerManager = initializeSocketHandlers(io);
 console.log('WebSocket server initialized');
+
+startAuctionScheduler(io, timerManager);
+console.log('Auction scheduler initialized');
 
 const gracefulShutdown = async (signal) => {
   console.log(`\n${signal} received. Starting graceful shutdown...`);

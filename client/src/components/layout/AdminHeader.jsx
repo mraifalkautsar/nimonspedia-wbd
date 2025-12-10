@@ -1,12 +1,16 @@
 import React, { useState } from 'react'
-import useAuthStore from '../../stores/authStore'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 
 export default function AdminHeader() {
-  const user = useAuthStore((s) => s.user)
-  const logout = useAuthStore((s) => s.logout)
+  const user = JSON.parse(localStorage.getItem('adminUser'))
   const navigate = useNavigate()
+  const logout = 
+    async () => {
+      localStorage.removeItem('adminAccessToken')
+      localStorage.removeItem('adminUser')
+      navigate('/login', { replace: true })
+    }
   const [loggingOut, setLoggingOut] = useState(false)
 
   const handleLogout = async () => {
