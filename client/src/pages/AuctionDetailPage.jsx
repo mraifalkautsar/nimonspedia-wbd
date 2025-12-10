@@ -72,7 +72,8 @@ export default function AuctionDetailPage() {
                     ...prev,
                     status: 'ended',
                     winner_id,
-                    current_price: final_price
+                    current_price: final_price,
+                    end_time: new Date().toISOString()
                 } : null)
             }
         })
