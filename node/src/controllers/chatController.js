@@ -1,4 +1,3 @@
-// node/src/controllers/chatController.js
 const chatService = require('../services/chatService');
 
 /**
@@ -224,7 +223,6 @@ async function ensureRoom(req, res) {
 
     let finalBuyerId = buyer_id;
 
-    // BUYER: buyer_id wajib = user.id
     if (user.role === 'BUYER') {
       finalBuyerId = user.id;
     }

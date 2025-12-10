@@ -8,7 +8,7 @@ export function useChatSocket(activeRoom, currentUser) {
 
   // ID user yang lagi login (handle beberapa kemungkinan field)
   const myId =
-    currentUser?.id ?? currentUser?.user_id ?? currentUser?.userId ?? null;
+    currentUser?.user_id ?? null;
 
   useEffect(() => {
     // connect ke origin sekarang, path /socket.io/ (nginx sudah proxy ke node)
@@ -46,7 +46,6 @@ export function useChatSocket(activeRoom, currentUser) {
       );
     });
 
-    // pesan baru
     s.on('message_new', (serverMessage) => {
       const mapped = mapServerMessageToUi(serverMessage, myId);
       if (!mapped) return;
@@ -59,10 +58,8 @@ export function useChatSocket(activeRoom, currentUser) {
       s.off('message_new');
       s.disconnect();
     };
-    // kalau user ganti (myId berubah), mapping side juga ikut bener
   }, [myId]);
 
-  // --- join room ketika activeRoom berubah ---
   useEffect(() => {
     if (!socket || !connected || !activeRoom) return;
 

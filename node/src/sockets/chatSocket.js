@@ -1,4 +1,3 @@
-// node/src/sockets/chatSocket.js
 const chatService = require('../services/chatService');
 
 function chatSocket(io, socket) {
@@ -8,9 +7,7 @@ function chatSocket(io, socket) {
     return `chat_${store_id}_${buyer_id}`;
   }
 
-  // =========================
   // JOIN ROOM
-  // =========================
   socket.on('join_room', async (data) => {
     try {
       const { store_id, buyer_id } = data || {};
@@ -49,9 +46,6 @@ function chatSocket(io, socket) {
     }
   });
 
-  // =========================
-  // ✅ SEND MESSAGE (FULL SOCKET + DB)
-  // =========================
   socket.on('send_message', async (data) => {
     try {
       const {
@@ -88,7 +82,6 @@ function chatSocket(io, socket) {
         });
       }
 
-      // ✅ INSERT KE DB (SATU-SATUNYA TEMPAT INSERT)
       const savedMessage = await chatService.createMessage({
         store_id,
         buyer_id,
@@ -100,7 +93,6 @@ function chatSocket(io, socket) {
 
       const roomName = getRoomName(store_id, buyer_id);
 
-      // ✅ KIRIM KE SEMUA (BUYER + SELLER)
       io.to(roomName).emit('message_new', savedMessage);
 
       console.log(
@@ -113,9 +105,6 @@ function chatSocket(io, socket) {
     }
   });
 
-  // =========================
-  // TYPING
-  // =========================
   socket.on('typing', (data) => {
     try {
       const { store_id, buyer_id, is_typing } = data || {};

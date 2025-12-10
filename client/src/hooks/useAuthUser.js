@@ -1,4 +1,3 @@
-// client/src/hooks/useAuthUser.js (contoh)
 import { useEffect, useState } from 'react';
 
 export function useAuthUser() {
