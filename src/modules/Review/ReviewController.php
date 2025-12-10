@@ -2,6 +2,7 @@
 namespace Modules\Review;
 
 use Core\Database;
+use Core\JWTAuth;
 
 class ReviewController {
 
@@ -136,8 +137,14 @@ class ReviewController {
         exit;
     }
 
-    public function getAllReviewsAPI() {
-        // $this->requireAdminApi(); 
+    public function getAllReviewsAPI() { // TODO: Butuh admin JWT authentication
+        error_log("DEBUG: getAllReviewsAPI called");
+        error_log("DEBUG: HTTP_AUTHORIZATION => " . ($_SERVER['HTTP_AUTHORIZATION'] ?? ''));
+        error_log("DEBUG: REDIRECT_HTTP_AUTHORIZATION => " . ($_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? ''));
+        error_log("DEBUG: COOKIE admin_jwt => " . ($_COOKIE['admin_jwt'] ?? ''));
+        $payload = $this->requireAdminApi();
+        error_log("DEBUG: requireAdminApi returned: " . json_encode($payload));
+        error_log("Sucessfully authenticated admin user: " . json_encode($payload));
 
         $page = $_GET['page'] ?? 1;
         $limit = 10;
@@ -180,7 +187,7 @@ class ReviewController {
         ]);
     }
 
-    public function toggleHideReviewAPI() {
+    public function toggleHideReviewAPI() { // TODO: Butuh admin JWT authentication
         $this->requireAdminApi();
 
         $input = json_decode(file_get_contents('php://input'), true);
@@ -199,13 +206,14 @@ class ReviewController {
         echo json_encode(['success' => true, 'message' => 'Status review diperbarui']);
     }
 
-    public function replyReviewAPI() {
-        // $this->requireAdminApi(); 
-        
+    public function replyReviewAPI() { // TODO: Butuh admin JWT authentication
+        // Require admin JWT and derive admin id from token
+        $payload = $this->requireAdminApi();
+
         $input = json_decode(file_get_contents('php://input'), true);
         $reviewId = $input['review_id'] ?? null;
         $replyText = $input['reply_text'] ?? '';
-        $adminUserId = $input['admin_id'] ?? null; 
+        $adminUserId = $payload['user_id'] ?? $payload['id'] ?? $payload['sub'] ?? null;
 
         if (!$reviewId || empty($replyText) || !$adminUserId) {
             http_response_code(400);
@@ -254,8 +262,9 @@ class ReviewController {
     }
 
     private function requireAdminApi() {
-        header('Content-Type: application/json');
-        // BELUM FIX
+        error_log("Attempting to require admin API access");
+        $payload = JWTAuth::requireAdminApi();
+        return $payload;
     }
 
     private function flashError($msg) { 
