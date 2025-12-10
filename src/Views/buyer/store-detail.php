@@ -46,6 +46,17 @@
                     <p class="store-description"><?php echo htmlspecialchars(is_object($store) && property_exists($store, 'store_description') && $store->store_description ? $store->store_description : 'Tidak ada deskripsi untuk toko ini.'); ?></p>
                 </div>
             </div>
+
+            <?php if (property_exists($store, 'store_id')) : ?>
+                <a
+                    href="/app/chat?store_id=<?= $store->store_id ?>&role=buyer"
+                    class="store-chat-button"
+                >
+                    <span class="store-chat-button__icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-message-square-text-icon lucide-message-square-text"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/><path d="M7 11h10"/><path d="M7 15h6"/><path d="M7 7h8"/></svg>                    </span>
+                    <span class="store-chat-button__text">Chat</span>
+                </a>
+            <?php endif; ?>
         </div>
 
         <h2 class="section-title">Produk dari <?php echo htmlspecialchars(is_object($store) && property_exists($store, 'store_name') && $store->store_name ? $store->store_name : 'Toko ini'); ?></h2>
