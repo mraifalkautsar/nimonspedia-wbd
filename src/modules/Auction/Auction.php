@@ -108,6 +108,7 @@ class Auction
                 p.main_image_path,
                 s.store_id,
                 s.store_name,
+                s.user_id as seller_id,
                 COUNT(DISTINCT ab.bidder_id) as total_bidders
             FROM auctions a
             JOIN products p ON a.product_id = p.product_id
@@ -115,7 +116,7 @@ class Auction
             LEFT JOIN auction_bids ab ON a.auction_id = ab.auction_id
             WHERE a.auction_id = :auction_id
             GROUP BY a.auction_id, p.product_id, p.product_name, p.description, 
-                     p.main_image_path, s.store_id, s.store_name
+                     p.main_image_path, s.store_id, s.store_name, s.user_id
         ";
         
         $stmt = $db->prepare($query);
@@ -135,6 +136,7 @@ class Auction
             'product_image' => $row['main_image_path'],
             'store_id' => (int)$row['store_id'],
             'store_name' => $row['store_name'],
+            'seller_id' => (int)$row['seller_id'],
             'starting_price' => (int)$row['starting_price'],
             'current_price' => (int)$row['current_price'],
             'min_increment' => (int)$row['min_increment'],
