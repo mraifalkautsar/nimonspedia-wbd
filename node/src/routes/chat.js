@@ -14,4 +14,9 @@ router.post('/messages', chatController.sendMessage);
 // POST /api/chat/messages/read
 router.post('/messages/read', chatController.markAsRead);
 
+// NEW: daftar toko untuk buyer (dropdown + Chat Room)
+router.get('/stores', chatController.listStoresForChat);
+
+router.post('/rooms/ensure', chatController.ensureRoom);
+
 module.exports = router;

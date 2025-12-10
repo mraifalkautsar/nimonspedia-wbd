@@ -1,29 +1,41 @@
 const API_BASE = '/node/api/chat';
 
+// Build header dengan info user untuk Node chat API.
+function buildAuthHeaders(user, extra = {}) {
+  const headers = {
+    Accept: 'application/json',
+    ...extra,
+  };
+
+  if (user?.user_id) {
+    headers['x-user-id'] = String(user.user_id);
+  }
+  if (user?.role) {
+    headers['x-user-role'] = String(user.role).toUpperCase();
+  }
+
+  return headers;
+}
+
 async function handleJsonResponse(res, defaultErrorMessage) {
-  let json;
+  let data;
   try {
-    json = await res.json();
+    data = await res.json();
   } catch (e) {
     throw new Error(defaultErrorMessage || 'Invalid JSON response');
   }
 
-  if (!res.ok || !json?.success) {
-    throw new Error(json?.error || defaultErrorMessage || 'Request failed');
+  if (!res.ok || !data?.success) {
+    throw new Error(data?.error || defaultErrorMessage || 'Request failed');
   }
 
-  // balikkan hanya bagian `data` biar enak dipakai di frontend
-  return json.data;
+  return data.data;
 }
- 
-//Ambil daftar room chat untuk user yang sedang login.
-export async function fetchChatRooms(opts = {}) {
-  const params = new URLSearchParams();
 
-  if (opts.role) {
-    // kirim ke backend dalam bentuk uppercase biar konsisten dengan DB (BUYER / SELLER)
-    params.set('role', String(opts.role).toUpperCase());
-  }
+// Ambil daftar room chat untuk user yang sedang login.
+export async function fetchChatRooms({ role, user }) {
+  const params = new URLSearchParams();
+  if (role) params.set('role', role);
 
   const url =
     params.toString().length > 0
@@ -32,17 +44,15 @@ export async function fetchChatRooms(opts = {}) {
 
   const res = await fetch(url, {
     method: 'GET',
-    credentials: 'include', // bawa cookie/sesi
-    headers: {
-      Accept: 'application/json',
-    },
+    credentials: 'include',
+    headers: buildAuthHeaders(user),
   });
 
   return handleJsonResponse(res, 'Failed to load chat rooms');
 }
 
-//Ambil riwayat pesan dalam satu room.
-export async function fetchMessages({ storeId, buyerId, limit = 50, before }) {
+// Ambil riwayat pesan dalam satu room.
+export async function fetchMessages({ storeId, buyerId, limit = 50, before, user }) {
   const params = new URLSearchParams({
     store_id: String(storeId),
     buyer_id: String(buyerId),
@@ -56,29 +66,27 @@ export async function fetchMessages({ storeId, buyerId, limit = 50, before }) {
   const res = await fetch(`${API_BASE}/messages?${params.toString()}`, {
     method: 'GET',
     credentials: 'include',
-    headers: {
-      Accept: 'application/json',
-    },
+    headers: buildAuthHeaders(user),
   });
 
   return handleJsonResponse(res, 'Failed to load messages');
 }
 
-//Kirim pesan via HTTP (selain lewat Socket.IO).
+// Kirim pesan via HTTP (selain lewat Socket.IO).
 export async function sendChatMessage({
   storeId,
   buyerId,
   messageType = 'text',
   content,
   productId = null,
+  user,
 }) {
   const res = await fetch(`${API_BASE}/messages`, {
     method: 'POST',
     credentials: 'include',
-    headers: {
+    headers: buildAuthHeaders(user, {
       'Content-Type': 'application/json',
-      Accept: 'application/json',
-    },
+    }),
     body: JSON.stringify({
       store_id: storeId,
       buyer_id: buyerId,
@@ -91,19 +99,49 @@ export async function sendChatMessage({
   return handleJsonResponse(res, 'Failed to send message');
 }
 
-export async function markMessagesAsRead({ storeId, buyerId }) {
+// Tandai pesan sebagai sudah dibaca.
+export async function markMessagesAsRead({ storeId, buyerId, user }) {
   const res = await fetch(`${API_BASE}/messages/read`, {
     method: 'POST',
     credentials: 'include',
-    headers: {
+    headers: buildAuthHeaders(user, {
       'Content-Type': 'application/json',
-      Accept: 'application/json',
-    },
+    }),
     body: JSON.stringify({
       store_id: storeId,
       buyer_id: buyerId,
     }),
   });
 
-  return handleJsonResponse(res, 'Failed to mark as read');
+  const json = await res.json();
+  if (!res.ok || !json?.success) {
+    throw new Error(json?.error || 'Failed to mark as read');
+  }
+  return json;
+}
+
+export async function ensureRoom({ storeId, buyerId, user }) {
+  const res = await fetch(`${API_BASE}/rooms/ensure`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: buildAuthHeaders(user, {
+      'Content-Type': 'application/json',
+    }),
+    body: JSON.stringify({
+      store_id: storeId,
+      buyer_id: buyerId ?? user?.user_id,
+    }),
+  });
+
+  return handleJsonResponse(res, 'Failed to ensure room');
+}
+
+export async function fetchStoresForChat({ user }) {
+  const res = await fetch(`${API_BASE}/stores`, {
+    method: 'GET',
+    credentials: 'include',
+    headers: buildAuthHeaders(user),
+  });
+
+  return handleJsonResponse(res, 'Failed to load stores');
 }

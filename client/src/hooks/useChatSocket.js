@@ -1,10 +1,14 @@
 import { useEffect, useState, useCallback } from 'react';
 import { io } from 'socket.io-client';
 
-export function useChatSocket(activeRoom) {
+export function useChatSocket(activeRoom, currentUser) {
   const [socket, setSocket] = useState(null);
   const [connected, setConnected] = useState(false);
   const [messages, setMessages] = useState([]);
+
+  // ID user yang lagi login (handle beberapa kemungkinan field)
+  const myId =
+    currentUser?.id ?? currentUser?.user_id ?? currentUser?.userId ?? null;
 
   useEffect(() => {
     // connect ke origin sekarang, path /socket.io/ (nginx sudah proxy ke node)
@@ -35,12 +39,19 @@ export function useChatSocket(activeRoom) {
       const { messages: serverMessages } = payload || {};
       if (!Array.isArray(serverMessages)) return;
 
-      setMessages(serverMessages.map(mapServerMessageToUi));
+      setMessages(
+        serverMessages
+          .map((m) => mapServerMessageToUi(m, myId))
+          .filter(Boolean)
+      );
     });
 
     // pesan baru
     s.on('message_new', (serverMessage) => {
-      setMessages((prev) => [...prev, mapServerMessageToUi(serverMessage)]);
+      const mapped = mapServerMessageToUi(serverMessage, myId);
+      if (!mapped) return;
+
+      setMessages((prev) => [...prev, mapped]);
     });
 
     return () => {
@@ -48,7 +59,8 @@ export function useChatSocket(activeRoom) {
       s.off('message_new');
       s.disconnect();
     };
-  }, []);
+    // kalau user ganti (myId berubah), mapping side juga ikut bener
+  }, [myId]);
 
   // --- join room ketika activeRoom berubah ---
   useEffect(() => {
@@ -85,32 +97,35 @@ export function useChatSocket(activeRoom) {
     connected,
     messages,
     sendMessage,
-    setMessages, // expose kalau mau combine dengan dummy local
+    setMessages,
   };
 }
 
 // helper: mapping dari DB → bentuk yang dimengerti ChatDetailLayout
-function mapServerMessageToUi(m) {
+function mapServerMessageToUi(m, myId) {
   if (!m) return null;
 
-  // m: { message_id, sender_id, message_type, content, created_at, ... }
   const created = m.created_at ? new Date(m.created_at) : new Date();
+
+  const side =
+    myId != null && m.sender_id === myId ? 'receiver' : 'sender';
+
+  const dateKey = created.toISOString().slice(0, 10); // "2025-12-10"
+  const dateLabel = created.toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
 
   return {
     id: m.message_id ?? String(created.getTime()),
-    // asumsi: sender (toko) di kiri, buyer di kanan. 
-    // Nanti bisa diubah kalau kamu tau user_id sekarang.
-    side: 'sender',
+    side,
     text: m.content ?? '',
     time: created.toLocaleTimeString('id-ID', {
       hour: '2-digit',
       minute: '2-digit',
     }),
-    // optional date label
-    dateLabel: created.toLocaleDateString('id-ID', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    }),
+    dateKey,
+    dateLabel,
   };
 }
