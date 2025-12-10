@@ -108,19 +108,6 @@ class ChatController
         ]);
     }
 
-    public function showSellerChatPage()
-    {
-        $user = $_SESSION['user'] ?? null;
-        if (!$user) {
-            header('Location: /login');
-            exit;
-        }
-
-        // kalau mau seller pakai SPA yang sama:
-        header('Location: /app/chat');
-        exit;
-    }
-
     /**
      * Tombol "Chat Penjual" dari halaman produk
      * Route: POST /chat/start
