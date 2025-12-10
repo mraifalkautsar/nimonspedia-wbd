@@ -4,7 +4,7 @@ import '../../styles/chat.css';
 export function ChatDetailLayout({
   rooms,
   messages,
-  activeRoomId,
+  activeRoomKey,
   onSelectRoom,
   onSendMessage,
   canCreateRoom = false,
@@ -12,10 +12,17 @@ export function ChatDetailLayout({
   storesLoading = false,
   onCreateRoom,
 }) {
-  const activeRoom = rooms.find((r) => r.id === activeRoomId) || null;
+  const activeRoom =
+    rooms.find(
+      (r) =>
+        activeRoomKey &&
+        Number(r.store_id) === Number(activeRoomKey.store_id) &&
+        Number(r.buyer_id) === Number(activeRoomKey.buyer_id)
+    ) || null;
 
   const [showCreateDropdown, setShowCreateDropdown] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
 
   const isSellerView = rooms.some((r) =>
     (r.roleLabel || '').toLowerCase() === 'pembeli'
@@ -30,9 +37,16 @@ export function ChatDetailLayout({
       room.buyer_name || room.buyerName || ''; // support beberapa versi field
     const baseName = buyerName || room.name || '';
 
-    return baseName.toLowerCase().includes(searchTerm.toLowerCase());
+    return baseName.toLowerCase().includes(debouncedSearch.toLowerCase());
   });
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchTerm);
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
 
   return (
     <div className="chat-page">
@@ -106,14 +120,26 @@ export function ChatDetailLayout({
 
           {/* LIST ROOM – pakai filteredRooms, BUKAN rooms */}
           <div className="chat-list">
-            {filteredRooms.map((room) => (
-              <ChatListItem
-                key={room.id}
-                room={room}
-                selected={room.id === activeRoomId}
-                onClick={() => onSelectRoom?.(room)}
-              />
-            ))}
+            {filteredRooms.length === 0 ? (
+              <div className="chat-empty-search">
+                {canCreateRoom
+                  ? 'Tidak terdapat toko dengan kata kunci tersebut, silakan gunakan kata kunci lain.'
+                  : 'Tidak terdapat pembeli dengan kata kunci tersebut, silakan gunakan kata kunci lain.'}
+              </div>
+            ) : (
+              filteredRooms.map((room) => (
+                <ChatListItem
+                  key={`${room.store_id}-${room.buyer_id}`}
+                  room={room}
+                  selected={
+                    activeRoomKey &&
+                    Number(room.store_id) === Number(activeRoomKey.store_id) &&
+                    Number(room.buyer_id) === Number(activeRoomKey.buyer_id)
+                  }
+                  onClick={() => onSelectRoom(room)}
+                />
+              ))
+            )}
           </div>
         </aside>
 

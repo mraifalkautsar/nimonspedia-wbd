@@ -64,15 +64,21 @@ export function ChatPage() {
   const [roomsLoading, setRoomsLoading] = useState(true);
   const [roomsError, setRoomsError] = useState(null);
 
-  const [activeRoomId, setActiveRoomId] = useState(null);
+  const [activeRoomKey, setActiveRoomKey] = useState(null);
 
   // utk dropdown "+ Chat Room"
   const [storeOptions, setStoreOptions] = useState([]);
   const [storesLoading, setStoresLoading] = useState(false);
 
   const activeRoom = useMemo(
-    () => rooms.find((r) => r.id === activeRoomId) || null,
-    [rooms, activeRoomId]
+    () =>
+      rooms.find(
+        (r) =>
+          activeRoomKey &&
+          Number(r.store_id) === Number(activeRoomKey.store_id) &&
+          Number(r.buyer_id) === Number(activeRoomKey.buyer_id)
+      ) || null,
+    [rooms, activeRoomKey]
   );
 
   // 1. Load daftar toko untuk buyer
@@ -141,13 +147,19 @@ export function ChatPage() {
               (r) => Number(r.store_id) === storeIdNum
             );
             if (target) {
-              setActiveRoomId(target.id);
+              setActiveRoomKey({
+                store_id: target.store_id,
+                buyer_id: target.buyer_id,
+              });
               return;
             }
           }
-          setActiveRoomId((prev) => prev ?? roomsData[0].id);
+          setActiveRoomKey((prev) => prev ?? {
+            store_id: roomsData[0].store_id,
+            buyer_id: roomsData[0].buyer_id,
+          });
         } else {
-          setActiveRoomId(null);
+          setActiveRoomKey(null);
         }
       })
       .catch((err) => {
@@ -172,6 +184,51 @@ export function ChatPage() {
     user
   );
 
+  useEffect(() => {
+    if (!window.socket) return;
+
+    function handleSidebarRealtime(payload) {
+      const { store_id, buyer_id, content, created_at } = payload;
+
+      setRooms((prev) => {
+        const updated = [...prev];
+
+        const index = updated.findIndex(
+          (r) =>
+            Number(r.store_id) === Number(store_id) &&
+            Number(r.buyer_id) === Number(buyer_id)
+        );
+
+        if (index === -1) return prev;
+
+        const room = updated[index];
+        room.lastMessage = content;
+        room.lastMessageAt = created_at;
+        room.dateLabel = formatRoomDateLabel(created_at);
+
+        const isCurrentRoom =
+          activeRoom &&
+          Number(activeRoom.store_id) === Number(store_id) &&
+          Number(activeRoom.buyer_id) === Number(buyer_id);
+
+        if (!isCurrentRoom) {
+          room.unread_count = (room.unread_count || 0) + 1;
+        } else {
+          room.unread_count = 0;
+        }
+
+        updated.splice(index, 1);
+        return [room, ...updated];
+      });
+    }
+
+    window.socket.on('message_new', handleSidebarRealtime);
+
+    return () => {
+      window.socket.off('message_new', handleSidebarRealtime);
+    };
+  }, [activeRoom]);
+
   // 4. Mark messages as read
   useEffect(() => {
     if (!user || !activeRoom) return;
@@ -189,7 +246,20 @@ export function ChatPage() {
   }, [user, activeRoom]);
 
   const handleSelectRoom = (room) => {
-    setActiveRoomId(room.id);
+    setActiveRoomKey({
+      store_id: room.store_id,
+      buyer_id: room.buyer_id,
+    });
+
+    // reset unread saat dibuka
+    setRooms((prev) =>
+      prev.map((r) =>
+        Number(r.store_id) === Number(room.store_id) &&
+        Number(r.buyer_id) === Number(room.buyer_id)
+          ? { ...r, unread_count: 0 }
+          : r
+      )
+    );
   };
 
   const handleSendMessage = async (text) => {
@@ -249,7 +319,7 @@ export function ChatPage() {
       <ChatDetailLayout
         rooms={rooms}
         messages={messages}
-        activeRoomId={activeRoomId}
+        activeRoomKey={activeRoomKey}
         onSelectRoom={handleSelectRoom}
         onSendMessage={handleSendMessage}
         canCreateRoom={isBuyer}
@@ -266,12 +336,17 @@ export function ChatPage() {
                 ...room,
                 logo: room.store_logo_path || room.buyer_avatar || null,
                 dateLabel: formatRoomDateLabel(room.lastMessageAt),
-                              }));
+              }));
               setRooms(roomsData);
               const target = roomsData.find(
                 (r) => Number(r.store_id) === Number(storeId)
               );
-              if (target) setActiveRoomId(target.id);
+              if (target) {
+                setActiveRoomKey({
+                  store_id: target.store_id,
+                  buyer_id: target.buyer_id,
+                });
+              }
             })
             .catch((err) => {
               console.error('Failed to create room', err);

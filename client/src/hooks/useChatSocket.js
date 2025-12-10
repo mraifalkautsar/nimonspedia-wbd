@@ -98,7 +98,7 @@ export function useChatSocket(activeRoom, currentUser) {
   };
 }
 
-// helper: mapping dari DB → bentuk yang dimengerti ChatDetailLayout
+// helper: mapping
 function mapServerMessageToUi(m, myId) {
   if (!m) return null;
 
@@ -107,12 +107,11 @@ function mapServerMessageToUi(m, myId) {
   const side =
     myId != null && m.sender_id === myId ? 'receiver' : 'sender';
 
-  // 🔧 pakai tanggal lokal, bukan UTC
   const dateKey = [
     created.getFullYear(),
     String(created.getMonth() + 1).padStart(2, '0'),
     String(created.getDate()).padStart(2, '0'),
-  ].join('-'); // "2025-12-11"
+  ].join('-');
 
   const dateLabel = created.toLocaleDateString('id-ID', {
     day: '2-digit',
