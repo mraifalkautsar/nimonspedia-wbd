@@ -449,3 +449,122 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* Stop Auction Button */
+.stop-auction-btn {
+    width: 100%;
+    padding: var(--space-4);
+    background: var(--error);
+    color: var(--text-inverse);
+    border: none;
+    border-radius: var(--radius-md);
+    font-size: var(--text-base);
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+    transition: var(--transition-normal);
+    margin-bottom: var(--space-6);
+}
+
+.stop-auction-btn:hover:not(:disabled) {
+    background: var(--error-dark);
+    transform: translateY(-1px);
+}
+
+.stop-auction-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Confirmation Modal */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.modal-content {
+    background: var(--bg-primary);
+    padding: var(--space-8);
+    border-radius: var(--radius-lg);
+    max-width: 500px;
+    width: 90%;
+    box-shadow: var(--shadow-xl);
+}
+
+.modal-content h3 {
+    margin-bottom: var(--space-4);
+    color: var(--text-primary);
+    font-size: var(--text-xl);
+}
+
+.modal-content p {
+    margin-bottom: var(--space-6);
+    color: var(--text-secondary);
+    line-height: var(--leading-relaxed);
+}
+
+.modal-actions {
+    display: flex;
+    gap: var(--space-3);
+    justify-content: flex-end;
+}
+
+.btn-cancel,
+.btn-confirm {
+    padding: var(--space-3) var(--space-6);
+    border: none;
+    border-radius: var(--radius-md);
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+    transition: var(--transition-normal);
+}
+
+.btn-cancel {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+}
+
+.btn-cancel:hover {
+    background: var(--gray-300);
+}
+
+.btn-confirm {
+    background: var(--error);
+    color: var(--text-inverse);
+}
+
+.btn-confirm:hover:not(:disabled) {
+    background: var(--error-dark);
+}
+
+.btn-confirm:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Load More Button */
+.load-more-btn {
+    width: 100%;
+    padding: var(--space-3);
+    margin-top: var(--space-4);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-primary);
+    border-radius: var(--radius-md);
+    color: var(--text-primary);
+    font-weight: var(--font-weight-medium);
+    cursor: pointer;
+    transition: var(--transition-normal);
+}
+
+.load-more-btn:hover {
+    background: var(--brand-100);
+    border-color: var(--brand-500);
+    color: var(--brand-700);
+}
