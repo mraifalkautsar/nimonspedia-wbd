@@ -18,12 +18,15 @@ function initializeSocketHandlers(io) {
             console.log(`Found ${activeAuctions.length} active auctions, restoring timers...`);
 
             for (const auction of activeAuctions) {
-                const remaining = Math.max(0, 15 - auction.seconds_since_last_bid);
+                const endTime = new Date(auction.end_time).getTime();
+                const now = Date.now();
+                const remaining = Math.ceil((endTime - now) / 1000);
 
                 if (remaining > 0) {
                     timerManager.startTimer(auction.auction_id, remaining);
+                    console.log(`Timer started for auction ${auction.auction_id}: ${remaining}s`);
                 } else {
-                    console.log(`Auction ${auction.auction_id} should have ended, ending now...`);
+                    console.log(`Auction ${auction.auction_id} already ended, ending now...`);
                     await auctionService.endAuction(auction.auction_id);
                 }
             }
@@ -55,6 +58,8 @@ function initializeSocketHandlers(io) {
     });
 
     console.log('Socket event handlers registered');
+    
+    return timerManager;
 }
 
 module.exports = initializeSocketHandlers;

@@ -1,15 +1,16 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useReducer } from 'react'
 import { AuctionCard } from '../components/AuctionCard'
 import { SearchBar } from '../components/SearchBar'
 import { useDebounce } from '../hooks/useDebounce'
 import { useServerTime } from '../hooks/useServerTime'
 import { useAuctionSocket } from '../hooks/useAuctionSocket'
 import { fetchAuctions } from '../api/auctionApi'
+import { auctionReducer, AUCTION_ACTIONS } from '../reducers/auctionReducer'
 import '../styles/AuctionList.css'
 
 export default function AuctionListPage() {
     const [activeTab, setActiveTab] = useState('active')
-    const [auctions, setAuctions] = useState([])
+    const [auctions, dispatch] = useReducer(auctionReducer, [])
     const [searchQuery, setSearchQuery] = useState('')
     const [cursor, setCursor] = useState(null)
     const [hasMore, setHasMore] = useState(true)
@@ -25,9 +26,10 @@ export default function AuctionListPage() {
 
     const socketHook = featureFlags.realtime_enabled
         ? useAuctionSocket()
-        : { connected: false, onAuctionStarted: () => { }, onAuctionEnded: () => { }, onNewBid: () => { } }
+        : { connected: false, socket: null, onAuctionStarted: () => { }, onAuctionEnded: () => { }, onAuctionListUpdate: () => { }, onTimerUpdate: () => { } }
 
-    const { connected, onAuctionStarted, onAuctionEnded, onNewBid } = socketHook
+    const { connected, socket, onAuctionStarted, onAuctionEnded, onAuctionListUpdate, onTimerUpdate } = socketHook
+
 
     const loadAuctions = async (isLoadMore = false) => {
         try {
@@ -43,7 +45,10 @@ export default function AuctionListPage() {
                 setFeatureFlags(flags)
             }
 
-            setAuctions(prev => isLoadMore ? [...prev, ...newAuctions] : newAuctions)
+            dispatch({
+                type: isLoadMore ? AUCTION_ACTIONS.APPEND_AUCTIONS : AUCTION_ACTIONS.SET_AUCTIONS,
+                auctions: newAuctions
+            })
             setCursor(nextCursor)
             setHasMore(more)
         } catch (err) {
@@ -79,13 +84,32 @@ export default function AuctionListPage() {
     }, [activeTab, debouncedSearch, updateOffset])
 
     useEffect(() => {
+        console.log('[AuctionList] Socket state:', { connected: socket?.connected, socket: !!socket });
+
+        if (!socket?.connected) return
+
+        console.log('[AuctionList] Joining auction_list_view room');
+        socket.emit('join_auction_list')
+
+        return () => {
+            if (socket?.connected) {
+                console.log('[AuctionList] Leaving auction_list_view room');
+                socket.emit('leave_auction_list')
+            }
+        }
+    }, [socket, connected])
+
+
+    useEffect(() => {
         if (!featureFlags.realtime_enabled) return
 
-        const cleanup = onAuctionStarted((data) => {
-            const { auction_id } = data
-
-            if (activeTab === 'scheduled') {
-                setAuctions(prev => prev.filter(a => a.auction_id !== auction_id))
+        const cleanup = onAuctionStarted(({ auction_id, auction }) => {
+            if (activeTab === 'active' && auction) {
+                if (!auctions.some(a => a.auction_id === auction_id)) {
+                    dispatch({ type: AUCTION_ACTIONS.ADD_STARTED, auction });
+                }
+            } else if (activeTab === 'scheduled') {
+                dispatch({ type: AUCTION_ACTIONS.REMOVE_ENDED, auction_id });
             }
         })
 
@@ -95,12 +119,10 @@ export default function AuctionListPage() {
     useEffect(() => {
         if (!featureFlags.realtime_enabled) return
 
-        const cleanup = onAuctionEnded((data) => {
-            const { auction_id } = data
+        const cleanup = onAuctionEnded(({ auction_id }) => {
+            if (activeTab !== 'active') return
 
-            if (activeTab === 'active') {
-                setAuctions(prev => prev.filter(a => a.auction_id !== auction_id))
-            }
+            dispatch({ type: AUCTION_ACTIONS.REMOVE_ENDED, auction_id })
         })
 
         return cleanup
@@ -109,20 +131,36 @@ export default function AuctionListPage() {
     useEffect(() => {
         if (!featureFlags.realtime_enabled) return
 
-        const cleanup = onNewBid((data) => {
-            const { auction_id, current_price, total_bidders } = data
+        const cleanup = onAuctionListUpdate(({ auction_id, current_price, total_bidders }) => {
+            if (activeTab !== 'active') return
 
-            if (activeTab === 'active') {
-                setAuctions(prev => prev.map(auction =>
-                    auction.auction_id === auction_id
-                        ? { ...auction, current_price, total_bidders }
-                        : auction
-                ))
-            }
+            dispatch({
+                type: AUCTION_ACTIONS.UPDATE_BID,
+                auction_id,
+                current_price,
+                total_bidders
+            })
         })
 
         return cleanup
-    }, [activeTab, onNewBid, featureFlags.realtime_enabled])
+    }, [activeTab, onAuctionListUpdate, featureFlags.realtime_enabled])
+
+    useEffect(() => {
+        if (!featureFlags.realtime_enabled) return
+
+        const cleanup = onTimerUpdate(({ auction_id, end_time }) => {
+            if (activeTab !== 'active') return
+
+            dispatch({
+                type: AUCTION_ACTIONS.UPDATE_TIMER,
+                auction_id,
+                end_time
+            })
+        })
+
+        return cleanup
+    }, [activeTab, onTimerUpdate, featureFlags.realtime_enabled])
+
 
     const handleLoadMore = () => {
         if (!loading && hasMore) {
@@ -137,7 +175,7 @@ export default function AuctionListPage() {
                     <h1>Daftar Lelang</h1>
                     {featureFlags.realtime_enabled && connected && (
                         <span className="connection-status connected">
-                             Live
+                            Live
                         </span>
                     )}
                 </div>

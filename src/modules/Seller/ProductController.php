@@ -536,5 +536,45 @@ class ProductController {
             die("Gagal membuat lelang: " . $e->getMessage());
         }
     }
+
+    public function showProductDetail($product_id) {
+        $pdo = \Core\Database::getInstance();
+        $store_id = $this->checkSellerSession($pdo);
+        $product_id = (int) $product_id;
+
+        $stmt = $pdo->prepare("
+            SELECT p.*, c.name as category_name 
+            FROM products p
+            LEFT JOIN category_item ci ON p.product_id = ci.product_id
+            LEFT JOIN categories c ON ci.category_id = c.category_id
+            WHERE p.product_id = ? AND p.store_id = ? AND p.deleted_at IS NULL
+        ");
+        $stmt->execute([$product_id, $store_id]);
+        $product = $stmt->fetch(PDO::FETCH_OBJ);
+
+        if (!$product) {
+            header('Location: /seller/products');
+            exit;
+        }
+
+        $sqlReviews = "
+            SELECT 
+                r.*, 
+                u.name as user_name, 
+                u.email as user_email,
+                rr.reply_text,
+                rr.created_at as reply_at
+            FROM product_reviews r
+            JOIN users u ON r.user_id = u.user_id
+            LEFT JOIN review_replies rr ON r.review_id = rr.review_id
+            WHERE r.product_id = ? AND r.is_hidden = FALSE
+            ORDER BY r.created_at DESC
+        ";
+        $stmtRev = $pdo->prepare($sqlReviews);
+        $stmtRev->execute([$product_id]);
+        $reviews = $stmtRev->fetchAll(PDO::FETCH_ASSOC);
+
+        require_once __DIR__ . '/../../Views/seller/product-detail.php';
+    }
 }
 ?>

@@ -133,7 +133,7 @@ class ReviewController {
         $sql = "INSERT INTO review_replies (review_id, user_id, reply_text, created_at) VALUES (?, ?, ?, NOW())";
         $this->db->prepare($sql)->execute([$reviewId, $user['user_id'], $replyText]);
 
-        header("Location: /product/" . $productId);
+        header("Location: /seller/product/" . $productId);
         exit;
     }
 

@@ -76,6 +76,7 @@ $router->post('/api/seller/store/update', ['Modules\\Seller\\DashboardController
 $router->put('/api/seller/product/update/{id}', ['modules\\Seller\\ProductController', 'handleUpdateProduct']);
 $router->delete('/api/seller/product/delete/{id}', ['modules\\Seller\\ProductController', 'handleDeleteProduct']);
 $router->post('/api/seller/product/delete/{id}', ['modules\\Seller\\ProductController', 'handleDeleteProduct']); 
+$router->get('/seller/product/{id}', ['modules\\Seller\\ProductController', 'showProductDetail']);
 $router->get('/seller/orders', ['modules\\Seller\\OrderController', 'showOrdersPage']);
 $router->get('/api/seller/orders', ['modules\\Seller\\OrderController', 'handleGetOrders']);
 $router->get('/api/seller/order/{id}', ['modules\\Seller\\OrderController', 'handleGetOrderDetail']);

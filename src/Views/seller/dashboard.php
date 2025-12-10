@@ -135,11 +135,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_store'])) {
                     </div>
                     
                     <div class="stat-card">
-                        <h3>Saldo Saat Ini</h3>
-                        <div class="value value-revenue"><?php echo format_rupiah($storeInfo['balance']); ?></div>
-                    </div>
-                    
-                    <div class="stat-card">
                         <h3>Total Produk Aktif</h3>
                         <div class="value value-products"><?php echo number_format($stats['total_products']); ?></div>
                     </div>

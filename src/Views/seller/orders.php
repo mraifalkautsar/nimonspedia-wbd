@@ -471,15 +471,25 @@ $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
 
             let rows = items.map(item => {
                 const imagePath = item.main_image_path ? item.main_image_path.replace('public/', '/') : '/assets/images/placeholder.png';
+                const productUrl = `/seller/product/${item.product_id}`;
                 return `
                 <tr>
                     <td class="item-img">
-                        <img src="${escapeHtml(imagePath)}" alt="${escapeHtml(item.product_name)}">
+                        <a href="${productUrl}" style="display: block;">
+                            <img src="${escapeHtml(imagePath)}" alt="${escapeHtml(item.product_name)}" 
+                                 style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px; border: 1px solid #eee;">
+                        </a>
                     </td>
-                    <td class="item-name">${escapeHtml(item.product_name)}</td>
-                    <td>${formatPrice(item.price_at_purchase)}</td>
-                    <td>${escapeHtml(item.quantity)}</td>
-                    <td>${formatPrice(item.price_at_purchase * item.quantity)}</td>
+                    <td class="item-name">
+                        <a href="${productUrl}" style="text-decoration: none; color: inherit;">
+                            <div style="font-weight: 500; color: #2563eb; transition: color 0.2s;">
+                                ${escapeHtml(item.product_name)}
+                            </div>
+                        </a>
+                    </td>
+                    <td>${formatPrice(item.price_at_order)}</td>
+                    <td style="text-align: center;">${escapeHtml(item.quantity)}</td>
+                    <td style="font-weight: bold; color: #333;">${formatPrice(item.subtotal)}</td>
                 </tr>
             `}).join('');
 
