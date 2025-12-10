@@ -1,12 +1,9 @@
-// client/src/components/chat/ChatPage.jsx
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ChatDetailLayout } from './ChatDetailLayout';
 import { useAuthUser } from '../../hooks/useAuthUser';
 import {
   fetchChatRooms,
-  // fetchMessages,          // ❌ TIDAK DIPAKAI LAGI
-  // sendChatMessage,       // ❌ TIDAK DIPAKAI LAGI
   markMessagesAsRead,
   ensureRoom,
   fetchStoresForChat,
@@ -69,9 +66,7 @@ export function ChatPage() {
     [rooms, activeRoomId]
   );
 
-  // =========================
   // 1. Load daftar toko untuk buyer
-  // =========================
   useEffect(() => {
     if (!user || !isBuyer) return;
 
@@ -86,9 +81,7 @@ export function ChatPage() {
       .finally(() => setStoresLoading(false));
   }, [user, isBuyer]);
 
-  // =========================
   // 2. Load daftar rooms
-  // =========================
   useEffect(() => {
     if (!user) return;
 
@@ -125,7 +118,6 @@ export function ChatPage() {
           }
         }
 
-        // 🔹 Tambah dateLabel untuk setiap room
         roomsData = roomsData.map((room) => ({
           ...room,
           dateLabel: formatRoomDateLabel(room.lastMessageAt),
@@ -156,14 +148,11 @@ export function ChatPage() {
       .finally(() => setRoomsLoading(false));
   }, [user, roleUpper, storeIdFromUrl, isBuyer]);
 
-  // =========================
   // 3. Socket: messages & send
-  // =========================
   const {
     connected,
     sendMessage: sendSocketMessage,
-    messages, // ✅ pesan dari socket (chat_state + message_new)
-    // setMessages,    // kalau mau dipakai nanti masih tersedia
+    messages,
   } = useChatSocket(
     activeRoom
       ? {
@@ -174,9 +163,7 @@ export function ChatPage() {
     user
   );
 
-  // =========================
-  // 4. Mark messages as read (tetap lewat HTTP)
-  // =========================
+  // 4. Mark messages as read
   useEffect(() => {
     if (!user || !activeRoom) return;
 
@@ -196,7 +183,6 @@ export function ChatPage() {
     setActiveRoomId(room.id);
   };
 
-  // FULL SOCKET: cukup emit ke server, server yang insert + broadcast.
   const handleSendMessage = async (text) => {
     if (!text.trim() || !activeRoom || !user) return;
     if (!connected) {
@@ -208,9 +194,7 @@ export function ChatPage() {
     sendSocketMessage(trimmed);
   };
 
-  // =========================
   // 5. Loading / no user
-  // =========================
   if (authLoading && !user) {
     return (
       <div className="chat-page">
@@ -231,9 +215,7 @@ export function ChatPage() {
     );
   }
 
-  // =========================
   // 6. Render utama
-  // =========================
   return (
     <div className="chat-page">
       {roomsError && (
@@ -257,7 +239,7 @@ export function ChatPage() {
 
       <ChatDetailLayout
         rooms={rooms}
-        messages={messages} // ✅ sekarang langsung dari socket
+        messages={messages}
         activeRoomId={activeRoomId}
         onSelectRoom={handleSelectRoom}
         onSendMessage={handleSendMessage}
@@ -271,7 +253,6 @@ export function ChatPage() {
             .then(() => fetchChatRooms({ role: roleUpper, user }))
             .then((data) => {
               let roomsData = data || [];
-              // 🔹 tambahkan dateLabel juga di sini
               roomsData = roomsData.map((room) => ({
                 ...room,
                 dateLabel: formatRoomDateLabel(room.lastMessageAt),

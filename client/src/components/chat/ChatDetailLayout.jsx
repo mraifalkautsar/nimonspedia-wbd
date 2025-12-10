@@ -151,7 +151,12 @@ export function ChatDetailLayout({
 function ChatListItem({ room, selected, onClick }) {
   const { name, roleLabel, dateLabel, lastMessage, unreadCount } = room;
 
-  // Batasi preview max 50 karakter
+  // Nama yang ditampilkan di LIST (sidebar) — dipotong pendek saja
+  const rawName = name || '';
+  const displayName =
+    rawName.length > 15 ? `${rawName.slice(0, 15)}…` : rawName;
+
+  // Batasi preview max 50 karakter (tetap seperti sebelumnya)
   const rawPreview = lastMessage || '';
   const previewText =
     rawPreview.length > 50 ? `${rawPreview.slice(0, 50)}…` : rawPreview;
@@ -176,7 +181,7 @@ function ChatListItem({ room, selected, onClick }) {
                 : 'chat-list-item__name chat-list-item__name--normal'
             }
           >
-            {name}
+            {displayName}
           </div>
           {roleLabel && (
             <div className="chat-list-item__badge">
@@ -204,13 +209,17 @@ function ChatListItem({ room, selected, onClick }) {
 
 // header kanan
 function ChatPanelHeader({ room }) {
+  const rawName = room?.name || '';
+  const headerName =
+    rawName.length > 50 ? `${rawName.slice(0, 50)}…` : rawName;
+
   return (
     <div className="chat-panel-header">
       {room ? (
         <div className="chat-panel-header__info">
           <div className="chat-panel-header__avatar" />
           <div className="chat-panel-header__text">
-            <div className="chat-panel-header__name">{room.name}</div>
+            <div className="chat-panel-header__name">{headerName}</div>
             {room.roleLabel && (
               <div className="chat-panel-header__badge">
                 <span className="chat-panel-header__badge-text">
