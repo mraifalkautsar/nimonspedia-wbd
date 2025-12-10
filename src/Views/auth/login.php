@@ -71,12 +71,12 @@ document.addEventListener('DOMContentLoaded', () => {
       api.post('/login', formData, { timeout: 15000 })
         .then(resp => {
           console.log('Login success response:', resp);
-          if (resp && resp.redirect) {
-            window.location.href = resp.redirect;
-            return;
+          const targetUrl = resp.redirect || (resp.data && resp.data.redirect);
+          if (targetUrl) {
+            window.location.href = targetUrl;
+          } else {
+            window.location.href = '/products';
           }
-          // Fallback redirect
-          window.location.href = '/products';
         })
         .catch(err => {
           console.log('Login error response:', err);
