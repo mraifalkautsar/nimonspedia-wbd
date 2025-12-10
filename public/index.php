@@ -146,7 +146,7 @@ $router->get('/api/auctions/{id}', ['modules\\Auction\\AuctionController', 'getA
 $router->get('/chat', ['modules\\Chat\\ChatController', 'showChatPage']);
 
 // Auth info (current logged-in user)
-$router->get('/api/auth/me', ['modules\\User\\UserController', 'getCurrentUser']);
+$router->get('/api/me', ['modules\\User\\UserController', 'getCurrentUser_new']);
 $router->post('/chat/start', ['Modules\\Chat\\ChatController', 'startChat']);
 
 // Review Routes

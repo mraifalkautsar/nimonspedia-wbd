@@ -434,4 +434,29 @@ class UserController
 
         echo json_encode($user);
     }
+
+    public function getCurrentUser_new()
+    {
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+
+        // Batasi hanya AJAX / fetch dari app
+        $xhrHeader = $_SERVER['HTTP_X_REQUESTED_WITH'] ?? '';
+        if ($xhrHeader !== 'XMLHttpRequest') {
+            http_response_code(404);
+            exit;
+        }
+
+        $user = $_SESSION['user'] ?? null;
+
+        if (!$user) {
+            http_response_code(401);
+            echo json_encode(['error' => 'Unauthenticated']);
+            return;
+        }
+
+        header('Content-Type: application/json');
+        echo json_encode($user);
+    }
 }
