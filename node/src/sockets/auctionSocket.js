@@ -73,11 +73,6 @@ function auctionSocket(io, socket, timerManager) {
         try {
             const { auction_id, bid_amount } = validatePlaceBid(data);
 
-            const remaining = timerManager.getTimeRemaining(auction_id);
-            if (remaining <= 0) {
-                return socket.emit('bid_error', { message: 'Auction has ended' });
-            }
-
             // Validate bid
             const validation = await auctionService.validateBid(auction_id, userId, bid_amount);
 
