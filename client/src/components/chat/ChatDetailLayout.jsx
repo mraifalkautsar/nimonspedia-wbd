@@ -7,6 +7,8 @@ export function ChatDetailLayout({
   activeRoomKey,
   onSelectRoom,
   onSendMessage,
+  onTyping,
+  typingUser,
   canCreateRoom = false,
   storeOptions = [],
   storesLoading = false,
@@ -147,12 +149,18 @@ export function ChatDetailLayout({
         <section className="chat-popup__panel">
           <ChatPanelHeader room={activeRoom} />
           <ChatThread messages={messages} />
+          {typingUser && (
+            <div className="chat-thread__typing">
+              Sedang mengetik...
+            </div>
+          )}
           <ChatInput
             disabled={!activeRoom}
             onSend={(text) => {
               if (!text.trim()) return;
               onSendMessage?.(text);
             }}
+            onTyping={onTyping}
           />
         </section>
       </div>
@@ -352,7 +360,7 @@ function ChatMessageBubble({ side, text, time }) {
 
 /* === bagian bawah (input) === */
 
-function ChatInput({ disabled, onSend }) {
+function ChatInput({ disabled, onSend, onTyping }) {
   const [value, setValue] = useState('');
   const [showAttachMenu, setShowAttachMenu] = useState(false);
 
@@ -394,7 +402,10 @@ function ChatInput({ disabled, onSend }) {
           className="chat-input__input"
           placeholder={disabled ? 'Pilih chat dulu...' : 'Tulis pesan ...'}
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={(e) => {
+            setValue(e.target.value);
+            onTyping?.();
+          }}          
           onKeyDown={handleKeyDown}
           disabled={disabled}
         />

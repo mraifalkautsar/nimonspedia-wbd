@@ -1,17 +1,18 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { io } from 'socket.io-client';
 
 export function useChatSocket(activeRoom, currentUser) {
   const [socket, setSocket] = useState(null);
   const [connected, setConnected] = useState(false);
   const [messages, setMessages] = useState([]);
+  const [typingUser, setTypingUser] = useState(null);
 
-  // ID user yang lagi login (handle beberapa kemungkinan field)
-  const myId =
-    currentUser?.user_id ?? null;
+  const typingTimerRef = useRef(null);
 
+  const myId = currentUser?.user_id ?? null;
+
+  // 1. INIT SOCKET
   useEffect(() => {
-    // connect ke origin sekarang, path /socket.io/ (nginx sudah proxy ke node)
     const s = io('/', {
       path: '/socket.io/',
       withCredentials: true,
@@ -34,7 +35,7 @@ export function useChatSocket(activeRoom, currentUser) {
       console.error('Chat socket error:', err);
     });
 
-    // dari chatSocket.js: chat_state { room, messages }
+    // state awal room
     s.on('chat_state', (payload) => {
       const { messages: serverMessages } = payload || {};
       if (!Array.isArray(serverMessages)) return;
@@ -46,6 +47,7 @@ export function useChatSocket(activeRoom, currentUser) {
       );
     });
 
+    // message realtime
     s.on('message_new', (serverMessage) => {
       const mapped = mapServerMessageToUi(serverMessage, myId);
       if (!mapped) return;
@@ -53,13 +55,37 @@ export function useChatSocket(activeRoom, currentUser) {
       setMessages((prev) => [...prev, mapped]);
     });
 
+    // typing indicator
+    s.on('typing', (payload) => {
+      const { user_id, is_typing } = payload || {};
+      if (!is_typing || user_id === myId) {
+        setTypingUser(null);
+        return;
+      }
+
+      setTypingUser('Sedang mengetik...');
+
+      if (typingTimerRef.current) {
+        clearTimeout(typingTimerRef.current);
+      }
+
+      typingTimerRef.current = setTimeout(() => {
+        setTypingUser(null);
+      }, 3000);
+    });
+
     return () => {
+      s.off('connect');
+      s.off('disconnect');
+      s.off('connect_error');
       s.off('chat_state');
       s.off('message_new');
+      s.off('typing');
       s.disconnect();
     };
   }, [myId]);
 
+  // 2. JOIN ROOM SAAT activeRoom BERUBAH
   useEffect(() => {
     if (!socket || !connected || !activeRoom) return;
 
@@ -70,7 +96,7 @@ export function useChatSocket(activeRoom, currentUser) {
     socket.emit('join_room', { store_id, buyer_id });
   }, [socket, connected, activeRoom]);
 
-  // --- kirim pesan ---
+  // 3. SEND MESSAGE
   const sendMessage = useCallback(
     (text) => {
       if (!socket || !connected || !activeRoom) return;
@@ -95,10 +121,11 @@ export function useChatSocket(activeRoom, currentUser) {
     messages,
     sendMessage,
     setMessages,
+    typingUser,
   };
 }
 
-// helper: mapping
+// 4. MAPPING MESSAGE
 function mapServerMessageToUi(m, myId) {
   if (!m) return null;
 
