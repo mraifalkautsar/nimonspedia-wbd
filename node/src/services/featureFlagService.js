@@ -1,345 +1,207 @@
-const { redis, redisSub } = require('../config/redis');
-const db = require('../config/database');
+const { redis } = require("../config/redis");
+const db = require("../config/database");
 
-/**
- * Cache configuration
- */
 const CACHE_CONFIG = {
-  TTL: {
-    USER_FLAGS: 300,      // 5 minutes for user-specific flags
-    GLOBAL_FLAGS: 600,    // 10 minutes for global flags
-    USER_ALL: 300,        // 5 minutes for all user flags
-  },
+  TTL: 300, // 5 minutes
   KEYS: {
-    USER_FLAG: (userId, flagName) => `flag:user:${userId}:${flagName}`,
-    USER_ALL: (userId) => `flag:user:${userId}:all`,
-    GLOBAL_FLAG: (flagName) => `flag:global:${flagName}`,
-    GLOBAL_ALL: 'flag:global:all',
-  },
-  CHANNELS: {
-    INVALIDATE: 'flag:invalidate',
+    USER: (userId, flagName) => `flag:user:${userId}:${flagName}`,
+    GLOBAL: (flagName) => `flag:global:${flagName}`,
   },
 };
 
+// Whitelist of features that can "fail open". Keep this list empty or minimal.
+const FAIL_OPEN_WHITELIST = [];
+
 /**
- * Check if a feature is enabled for a specific user
- * Simple AND logic: always check both user and global
- * 
- * @param {number} userId - User ID to check
- * @param {string} flagName - Feature flag name
- * @returns {Object} { enabled: boolean, reason: string|null, level: string }
+ * The primary public method to check if a feature is enabled for a user.
+ * @param {number} userId The ID of the user to check.
+ * @param {string} flagName The name of the feature flag.
+ * @returns {Promise<object>} An object with 'enabled', 'reason'.
  */
-const checkFeatureFlag = async (userId, flagName) => {
+async function checkFeatureFlag(userId, flagName) {
   try {
-    const userKey = CACHE_CONFIG.KEYS.USER_FLAG(userId, flagName);
-    const globalKey = CACHE_CONFIG.KEYS.GLOBAL_FLAG(flagName);
-    
-    const [userCache, globalCache] = await Promise.all([
-      redis.get(userKey),
-      redis.get(globalKey),
-    ]);
-
-    let userFlag = userCache ? JSON.parse(userCache) : null;
-    let globalFlag = globalCache ? JSON.parse(globalCache) : null;
-
-    if (!userFlag || !globalFlag) {
-      const [fetchedUserFlag, fetchedGlobalFlag] = await fetchFlagFromDB(
-        userId,
-        flagName,
-        userFlag,
-        globalFlag
-      );
-      userFlag = fetchedUserFlag;
-      globalFlag = fetchedGlobalFlag;
-    }
-    
-    // AND logic: both must be enabled
-    const finalEnabled = userFlag.enabled && globalFlag.enabled;
-    
-    return {
-      enabled: finalEnabled,
-      reason: finalEnabled ? null : (userFlag.reason || globalFlag.reason),
-      level: finalEnabled ? 'global' : (userFlag.enabled ? 'global' : 'user'),
-    };
+    return await getFromCacheThenDB(userId, flagName);
   } catch (error) {
-    console.error('Error checking feature flag:', error);
+    console.error(
+      `[FeatureFlags] FATAL ERROR checking ${flagName} for user ${userId}:`,
+      error,
+    );
     return {
-      enabled: true,
-      reason: null,
-      level: 'error',
+      enabled: FAIL_OPEN_WHITELIST.includes(flagName),
+      reason: "System Error: Could not check feature status.",
     };
   }
-};
+}
 
 /**
- * Fetch flag from database
- * Only cache flags that exist in DB, return default for non-existent flags
+ * Gets flag state from cache. If not found, falls back to DB and populates cache.
  */
-const fetchFlagFromDB = async (userId, flagName, cachedUser, cachedGlobal) => {
-  let userFlag = cachedUser;
-  let globalFlag = cachedGlobal;
+async function getFromCacheThenDB(userId, flagName) {
+  const userKey = CACHE_CONFIG.KEYS.USER(userId, flagName);
+  const globalKey = CACHE_CONFIG.KEYS.GLOBAL(flagName);
 
-  if (!userFlag) {
-    const userAccess = await db.query(
-      `SELECT is_enabled, disabled_reason 
-       FROM user_feature_access 
-       WHERE user_id = $1 AND flag_name = $2`,
-      [userId, flagName]
-    );
+  const [userResult, globalResult] = await redis.mget(userKey, globalKey);
 
-    if (userAccess.rows.length > 0) {
-      // Only cache if exists in DB
-      userFlag = {
-        enabled: userAccess.rows[0].is_enabled,
-        reason: userAccess.rows[0].disabled_reason,
-        level: 'user',
-      };
-      const userKey = CACHE_CONFIG.KEYS.USER_FLAG(userId, flagName);
-      await redis.setex(userKey, CACHE_CONFIG.TTL.USER_FLAGS, JSON.stringify(userFlag));
-    } else {
-      // Default enabled, don't cache
-      userFlag = {
-        enabled: true,
-        reason: null,
-        level: 'default',
-      };
-    }
-  }
+  const userFlag = userResult
+    ? JSON.parse(userResult)
+    : await fetchAndCacheDbFlag("user", userId, flagName);
+  const globalFlag = globalResult
+    ? JSON.parse(globalResult)
+    : await fetchAndCacheDbFlag("global", 0, flagName);
 
-  if (!globalFlag) {
-    const globalResult = await db.query(
-      `SELECT is_enabled, disabled_reason 
-       FROM feature_flags 
-       WHERE flag_name = $1`,
-      [flagName]
-    );
+  // Core Logic: User AND Global must be enabled.
+  const finalEnabled = userFlag.enabled && globalFlag.enabled;
 
-    if (globalResult.rows.length > 0) {
-      // Only cache if exists in DB
-      globalFlag = {
-        enabled: globalResult.rows[0].is_enabled,
-        reason: globalResult.rows[0].disabled_reason,
-        level: 'global',
-      };
-      const globalKey = CACHE_CONFIG.KEYS.GLOBAL_FLAG(flagName);
-      await redis.setex(globalKey, CACHE_CONFIG.TTL.GLOBAL_FLAGS, JSON.stringify(globalFlag));
-    } else {
-      // Default enabled, don't cache
-      globalFlag = {
-        enabled: true,
-        reason: null,
-        level: 'default',
-      };
-    }
-  }
-
-  return [userFlag, globalFlag];
-};
+  return {
+    enabled: finalEnabled,
+    reason: finalEnabled
+      ? null
+      : userFlag.enabled
+        ? globalFlag.reason
+        : userFlag.reason,
+  };
+}
 
 /**
- * Get all feature flags for a user
- * Simple AND logic
- * Only returns flags that exist in DB (not defaults)
+ * Fetches a single flag setting (user or global) from the database and caches it.
  */
-const getUserFeatureFlags = async (userId) => {
-  const cacheKey = CACHE_CONFIG.KEYS.USER_ALL(userId);
+async function fetchAndCacheDbFlag(type, userId, flagName) {
+  let flag = { enabled: true, reason: null }; // Default to enabled
+  let key = null;
 
   try {
-    const cached = await redis.get(cacheKey);
-    if (cached) {
-      return JSON.parse(cached);
+    if (type === "user") {
+      key = CACHE_CONFIG.KEYS.USER(userId, flagName);
+      const res = await db.query(
+        "SELECT is_enabled, disabled_reason FROM user_feature_access WHERE user_id = $1 AND flag_name = $2",
+        [userId, flagName],
+      );
+      if (res.rows.length > 0) {
+        flag = {
+          enabled: res.rows[0].is_enabled,
+          reason: res.rows[0].disabled_reason,
+        };
+      }
+    } else {
+      // global
+      key = CACHE_CONFIG.KEYS.GLOBAL(flagName);
+      const res = await db.query(
+        "SELECT is_enabled, disabled_reason FROM feature_flags WHERE flag_name = $1",
+        [flagName],
+      );
+      if (res.rows.length > 0) {
+        flag = {
+          enabled: res.rows[0].is_enabled,
+          reason: res.rows[0].disabled_reason,
+        };
+      }
     }
 
-    const result = await db.query(
-      `SELECT 
-        ff.flag_name,
-        COALESCE(ufa.is_enabled, true) as user_enabled,
-        ff.is_enabled as global_enabled,
-        COALESCE(ufa.disabled_reason, ff.disabled_reason) as disabled_reason
-      FROM feature_flags ff
-      LEFT JOIN user_feature_access ufa 
-        ON ff.flag_name = ufa.flag_name AND ufa.user_id = $1`,
-      [userId]
+    // Cache the result for next time.
+    await redis.setex(key, CACHE_CONFIG.TTL, JSON.stringify(flag));
+  } catch (dbError) {
+    console.error(
+      `[FeatureFlags] DB Read ERROR for ${type} flag ${flagName}:`,
+      dbError,
     );
+    // On DB error, return a fail-closed flag and do not cache.
+    return {
+      enabled: FAIL_OPEN_WHITELIST.includes(flagName),
+      reason: "System Error: DB read failed.",
+    };
+  }
 
-    const flags = {};
-    result.rows.forEach(row => {
-      const finalEnabled = row.user_enabled && row.global_enabled;
-      flags[row.flag_name] = {
-        enabled: finalEnabled,
-        reason: finalEnabled ? null : row.disabled_reason,
-        level: row.user_enabled ? 'global' : 'user',
-      };
-    });
+  return flag;
+}
 
-    // Only cache if there are flags in DB
-    if (Object.keys(flags).length > 0) {
-      await redis.setex(cacheKey, CACHE_CONFIG.TTL.USER_ALL, JSON.stringify(flags));
+/**
+ * Gets all feature flags for a user, for presentation/UI purposes.
+ * Note: This hits the database directly and is not meant for high-frequency checks.
+ * The `checkFeatureFlag` function is the performant way to check a flag.
+ */
+async function getAllUserFlagsForDisplay(userId) {
+  try {
+    const result = await db.query(
+      `SELECT
+            ff.flag_name,
+            ff.is_enabled as global_enabled,
+            ff.disabled_reason as global_reason,
+            ufa.is_enabled as user_override_enabled,
+            ufa.disabled_reason as user_override_reason,
+            CASE WHEN ufa.flag_name IS NOT NULL THEN true ELSE false END as has_override
+          FROM feature_flags ff
+          LEFT JOIN user_feature_access ufa ON ff.flag_name = ufa.flag_name AND ufa.user_id = $1
+          ORDER BY ff.flag_name`,
+      [userId],
+    );
+    return result.rows;
+  } catch (e) {
+    console.error(
+      `[FeatureFlags] Error fetching all flags for user ${userId}:`,
+      e,
+    );
+    return [];
+  }
+}
+
+/**
+ * Invalidates the Redis cache for a given flag.
+ * @param {object} options - { userId, flagName }
+ */
+async function invalidateCache({ userId, flagName }) {
+  if (!flagName) return;
+
+  try {
+    const keysToDelete = [];
+    // When a flag is changed for a user, we delete their specific user flag cache.
+    if (userId) {
+      keysToDelete.push(CACHE_CONFIG.KEYS.USER(userId, flagName));
+    } else {
+      // When a global flag is changed, we must delete the global key.
+      // This will cause a miss on next check, which then fetches and re-caches the new value.
+      keysToDelete.push(CACHE_CONFIG.KEYS.GLOBAL(flagName));
     }
+
+    if (keysToDelete.length > 0) {
+      await redis.del(keysToDelete);
+      console.log(
+        `[FeatureFlags] Invalidated cache for keys: ${keysToDelete.join(", ")}`,
+      );
+    }
+  } catch (error) {
+    console.error("[FeatureFlags] Cache invalidation error:", error);
+  }
+}
+
+/**
+ * Gets all feature flags for a user by checking each one individually.
+ * @param {number} userId The user ID to check.
+ * @returns {Promise<object>} A dictionary of all flags and their status.
+ */
+async function getUserFeatureFlags(userId) {
+  const flags = {};
+  // Get all possible flag names from the database
+  const flagNamesResult = await db.query("SELECT flag_name FROM feature_flags");
+  if (flagNamesResult.rows.length === 0) {
     return flags;
-  } catch (error) {
-    console.error('Error getting user feature flags:', error);
-    return {};
   }
-};
+  const flagNames = flagNamesResult.rows.map((r) => r.flag_name);
 
-const invalidateCache = async (options = {}) => {
-  const { userId, flagName, global = false } = options;
-
-  try {
-    const keys = [];
-
-    if (userId && flagName) {
-      keys.push(CACHE_CONFIG.KEYS.USER_FLAG(userId, flagName));
-      keys.push(CACHE_CONFIG.KEYS.USER_ALL(userId));
-    } else if (userId) {
-      keys.push(CACHE_CONFIG.KEYS.USER_ALL(userId));
-      
-      const pattern = `${redis.options.keyPrefix}flag:user:${userId}:*`;
-      const stream = redis.scanStream({ match: pattern, count: 100 });
-
-      stream.on('data', (resultKeys) => {
-        if (resultKeys.length) {
-          keys.push(...resultKeys.map(key => key.replace(redis.options.keyPrefix, '')));
-        }
-      });
-
-      await new Promise((resolve) => stream.on('end', resolve));
-    } else if (global || flagName) {
-      if (flagName) {
-        keys.push(CACHE_CONFIG.KEYS.GLOBAL_FLAG(flagName));
-      } else {
-        keys.push(CACHE_CONFIG.KEYS.GLOBAL_ALL);
-      }
-    }
-
-    if (keys.length > 0) {
-      const chunkSize = 1000;
-      for (let i = 0; i < keys.length; i += chunkSize) {
-        const chunk = keys.slice(i, i + chunkSize);
-        await redis.del(...chunk);
-      }
-      
-      await redis.publish(
-        CACHE_CONFIG.CHANNELS.INVALIDATE,
-        JSON.stringify(options)
-      );
-      
-      console.log(`🗑️  Invalidated ${keys.length} cache keys`);
-    }
-  } catch (error) {
-    console.error('Cache invalidation error:', error);
-  }
-};
-
-/**
- * Warm cache by pre-loading all global flags
- * Call this on server startup
- */
-const warmCache = async () => {
-  try {
-    console.log('🔥 Warming feature flags cache...');
-
-    // Fetch all global flags
-    const result = await db.query(
-      'SELECT flag_name, is_enabled, disabled_reason FROM feature_flags'
-    );
-
-    if (result.rows.length === 0) {
-      console.log('⚠️  No feature flags found in database');
-      return;
-    }
-
-    // Cache each global flag
-    const promises = result.rows.map(flag => {
-      const flagData = {
-        enabled: flag.is_enabled,
-        reason: flag.disabled_reason,
-        level: 'global',
-      };
-      
-      return redis.setex(
-        CACHE_CONFIG.KEYS.GLOBAL_FLAG(flag.flag_name),
-        CACHE_CONFIG.TTL.GLOBAL_FLAGS,
-        JSON.stringify(flagData)
-      );
-    });
-
-    await Promise.all(promises);
-
-    // Cache the list of all global flags
-    const allFlags = {};
-    result.rows.forEach(row => {
-      allFlags[row.flag_name] = {
-        enabled: row.is_enabled,
-        reason: row.disabled_reason,
-        level: 'global',
-      };
-    });
-
-    await redis.setex(
-      CACHE_CONFIG.KEYS.GLOBAL_ALL,
-      CACHE_CONFIG.TTL.GLOBAL_FLAGS,
-      JSON.stringify(allFlags)
-    );
-
-    console.log(`✅ Cache warmed with ${result.rows.length} global flags`);
-  } catch (error) {
-    console.error('❌ Cache warming failed:', error);
-  }
-};
-
-/**
- * Subscribe to cache invalidation events
- * For multi-server setups to keep caches in sync
- */
-const subscribeToInvalidations = () => {
-  redisSub.subscribe(CACHE_CONFIG.CHANNELS.INVALIDATE, (err, count) => {
-    if (err) {
-      console.error('Failed to subscribe to invalidations:', err);
-    } else {
-      console.log(`📡 Subscribed to ${count} invalidation channel(s)`);
-    }
+  // Check each flag individually and assemble the results
+  const promises = flagNames.map(async (flagName) => {
+    const flagStatus = await checkFeatureFlag(userId, flagName);
+    return { [flagName]: flagStatus };
   });
 
-  redisSub.on('message', async (channel, message) => {
-    if (channel === `${redis.options.keyPrefix}${CACHE_CONFIG.CHANNELS.INVALIDATE}`) {
-      try {
-        const options = JSON.parse(message);
-        console.log('🔄 Received cache invalidation event:', options);
-        
-        const keys = [];
-        
-        if (options.userId && options.flagName) {
-          keys.push(CACHE_CONFIG.KEYS.USER_FLAG(options.userId, options.flagName));
-          keys.push(CACHE_CONFIG.KEYS.USER_ALL(options.userId));
-        } else if (options.userId) {
-          keys.push(CACHE_CONFIG.KEYS.USER_ALL(options.userId));
-        } else if (options.global || options.flagName) {
-          if (options.flagName) {
-            keys.push(CACHE_CONFIG.KEYS.GLOBAL_FLAG(options.flagName));
-          } else {
-            keys.push(CACHE_CONFIG.KEYS.GLOBAL_ALL);
-          }
-        }
+  const results = await Promise.all(promises);
 
-        if (keys.length > 0) {
-          await redis.del(...keys);
-          console.log(`🗑️  Invalidated ${keys.length} cache keys on subscriber`);
-        }
-      } catch (error) {
-        console.error('Error processing invalidation event:', error);
-      }
-    }
-  });
-};
-
-subscribeToInvalidations();
+  // Combine the results into a single object
+  return results.reduce((acc, curr) => ({ ...acc, ...curr }), {});
+}
 
 module.exports = {
   checkFeatureFlag,
-  getUserFeatureFlags,
+  getAllUserFlagsForDisplay,
   invalidateCache,
-  warmCache,
-  CACHE_CONFIG,
+  getUserFeatureFlags,
 };

@@ -43,8 +43,8 @@ export default function ProtectedRoute({ children }) {
     return () => { mounted = false }
   }, [])
 
-  if (status === 'verifying' || status === 'idle') return null // block while verifying
-  if (status === 'unauthorized') return <Navigate to="/login" replace state={{ from: location }} />
+  if (status === 'verifying' || status === 'idle') return null
+  if (status === 'unauthorized') return <Navigate to="/login" replace/>
 
   return children
 }
