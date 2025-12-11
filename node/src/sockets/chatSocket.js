@@ -125,6 +125,45 @@ function chatSocket(io, socket) {
         }
     });
 
+    // LOAD OLDER MESSAGES (infinite scroll)
+    socket.on('load_older_messages', async (data) => {
+        try {
+            const { store_id, buyer_id, before } = data || {};
+            if (!store_id || !buyer_id || !before) return;
+
+            // keamanan: cek boleh akses room
+            const canJoin = await chatService.canUserJoinRoom(
+                userId,
+                role,
+                store_id,
+                buyer_id
+            );
+
+            if (!canJoin) {
+                return socket.emit('chat_error', {
+                    message: 'Not allowed to load messages in this room',
+                });
+            }
+
+            // before = message_id paling tua di UI
+            const older = await chatService.getOlderMessages(
+                store_id,
+                buyer_id,
+                before,
+                50
+            );
+
+            // kirim balik ke client
+            socket.emit('older_messages', {
+                store_id,
+                buyer_id,
+                messages: older,
+            });
+        } catch (err) {
+            console.error('load_older_messages error:', err);
+        }
+    });
+
     // TYPING
     socket.on('typing', (data) => {
         try {
@@ -141,25 +180,6 @@ function chatSocket(io, socket) {
             });
         } catch (error) {
             console.error('typing event error:', error);
-        }
-    });
-
-    // LOAD OLDER MESSAGES (INFINITE SCROLL)
-    socket.on("load_older_messages", async (data) => {
-        try {
-            const { store_id, buyer_id, before_message_id } = data || {};
-            if (!store_id || !buyer_id || !before_message_id) return;
-
-            const olderMessages = await chatService.getOlderMessages(
-            store_id,
-            buyer_id,
-            before_message_id,
-            50
-            );
-
-            socket.emit("older_messages", olderMessages || []);
-        } catch (err) {
-            console.error("load_older_messages error:", err);
         }
     });
 }

@@ -96,14 +96,20 @@ export function useChatSocket(activeRoom, currentUser) {
         }, 3000);
     });
 
-    s.on("older_messages", (list) => {
-    if (!Array.isArray(list) || list.length === 0) return;
+    s.on('older_messages', (payload) => {
+        const list = Array.isArray(payload)
+            ? payload
+            : Array.isArray(payload?.messages)
+                ? payload.messages
+                : null;
 
-    const mapped = list
-        .map((m) => mapServerMessageToUi(m, myId))
-        .filter(Boolean);
+        if (!list || list.length === 0) return;
 
-    setMessages((prev) => [...mapped, ...prev]);
+        const mapped = list
+            .map((m) => mapServerMessageToUi(m, myId))
+            .filter(Boolean);
+
+        setMessages((prev) => [...mapped, ...prev]); // prepend di depan
     });
 
     return () => {
@@ -115,6 +121,7 @@ export function useChatSocket(activeRoom, currentUser) {
         s.off('message_delivered');
         s.off('message_read');
         s.off('typing');
+        s.off('older_messages');
         s.disconnect();
 
         if (window.socket === s) {
@@ -196,5 +203,6 @@ function mapServerMessageToUi(m, myId) {
         dateKey,
         dateLabel,
         status: m.status || 'sent',
+        createdAt: m.created_at || created.toISOString(),
     };
 }

@@ -307,7 +307,7 @@ function ChatThread({ messages, activeRoom, socket }) {
 			socket.emit('load_older_messages', {
 				store_id: activeRoom.store_id,
 				buyer_id: activeRoom.buyer_id,
-				before: oldest.createdAt,
+				before: oldest.id,
 			});
 		}
 	};
