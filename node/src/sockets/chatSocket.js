@@ -143,6 +143,25 @@ function chatSocket(io, socket) {
             console.error('typing event error:', error);
         }
     });
+
+    // LOAD OLDER MESSAGES (INFINITE SCROLL)
+    socket.on("load_older_messages", async (data) => {
+        try {
+            const { store_id, buyer_id, before_message_id } = data || {};
+            if (!store_id || !buyer_id || !before_message_id) return;
+
+            const olderMessages = await chatService.getOlderMessages(
+            store_id,
+            buyer_id,
+            before_message_id,
+            50
+            );
+
+            socket.emit("older_messages", olderMessages || []);
+        } catch (err) {
+            console.error("load_older_messages error:", err);
+        }
+    });
 }
 
 module.exports = chatSocket;

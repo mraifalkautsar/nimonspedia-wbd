@@ -9,6 +9,7 @@ export function ChatDetailLayout({
     onSendMessage,
     onTyping,
     typingUser,
+    socket,
     canCreateRoom = false,
     storeOptions = [],
     storesLoading = false,
@@ -148,20 +149,20 @@ export function ChatDetailLayout({
                 {/* PANEL KANAN */}
                 <section className="chat-popup__panel">
                     <ChatPanelHeader room={activeRoom} />
-                    <ChatThread messages={messages} />
-                    {typingUser && (
-                        <div className="chat-thread__typing">
-                            Sedang mengetik...
-                        </div>
-                    )}
+                    <ChatThread messages={messages} activeRoom={activeRoom} socket={socket}/>
                     <ChatInput
                         disabled={!activeRoom}
+                        onTyping={onTyping}
                         onSend={(text) => {
                             if (!text.trim()) return;
                             onSendMessage?.(text);
                         }}
-                        onTyping={onTyping}
                     />
+                    {typingUser && (
+                        <div className="chat-typing-indicator">
+                            {typingUser}
+                        </div>
+                    )}
                 </section>
             </div>
         </div>
@@ -292,17 +293,46 @@ function ChatPanelHeader({ room }) {
     );
 }
 
-function ChatThread({ messages }) {
-    const containerRef = useRef(null);
+function ChatThread({ messages, activeRoom, socket }) {
+	const containerRef = useRef(null);
+    const prevHeightRef = useRef(0);
 
+	const handleScroll = () => {
+		const el = containerRef.current;
+		if (!el || !socket || !activeRoom) return;
+
+		if (el.scrollTop <= 0 && messages.length > 0) {
+            prevHeightRef.current = el.scrollHeight;
+			const oldest = messages[0];
+			socket.emit('load_older_messages', {
+				store_id: activeRoom.store_id,
+				buyer_id: activeRoom.buyer_id,
+				before: oldest.createdAt,
+			});
+		}
+	};
+
+	useEffect(() => {
+		if (!containerRef.current) return;
+		const el = containerRef.current;
+		el.scrollTop = el.scrollHeight;
+	}, [messages]);
+
+    // Setelah prepend pesan lama → pertahankan posisi scroll
     useEffect(() => {
-        if (!containerRef.current) return;
         const el = containerRef.current;
-        el.scrollTop = el.scrollHeight;
+        if (!el) return;
+
+        const oldHeight = prevHeightRef.current;
+        if (oldHeight > 0) {
+            const newHeight = el.scrollHeight;
+            el.scrollTop = newHeight - oldHeight;
+            prevHeightRef.current = 0;
+      }
     }, [messages]);
 
     return (
-        <div className="chat-thread" ref={containerRef}>
+        <div className="chat-thread" ref={containerRef} onScroll={handleScroll}>
             <div className="chat-thread__inner">
                 <div className="chat-thread__messages">
                     {messages.map((msg, index) => {

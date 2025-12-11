@@ -20,6 +20,7 @@ export function useChatSocket(activeRoom, currentUser) {
     });
 
     setSocket(s);
+    window.socket = s
 
     s.on('connect', () => {
         console.log('Chat socket connected', s.id);
@@ -95,6 +96,16 @@ export function useChatSocket(activeRoom, currentUser) {
         }, 3000);
     });
 
+    s.on("older_messages", (list) => {
+    if (!Array.isArray(list) || list.length === 0) return;
+
+    const mapped = list
+        .map((m) => mapServerMessageToUi(m, myId))
+        .filter(Boolean);
+
+    setMessages((prev) => [...mapped, ...prev]);
+    });
+
     return () => {
         s.off('connect');
         s.off('disconnect');
@@ -105,6 +116,10 @@ export function useChatSocket(activeRoom, currentUser) {
         s.off('message_read');
         s.off('typing');
         s.disconnect();
+
+        if (window.socket === s) {
+            delete window.socket;
+        }
     };
     }, [myId]);
 

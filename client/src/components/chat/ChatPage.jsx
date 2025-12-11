@@ -171,9 +171,11 @@ export function ChatPage() {
 
     // 3. Socket: messages & send
     const {
+        socket,
         connected,
         sendMessage: sendSocketMessage,
         messages,
+        typingUser,
     } = useChatSocket(
         activeRoom
             ? {
@@ -185,49 +187,46 @@ export function ChatPage() {
     );
 
     useEffect(() => {
-        if (!window.socket) return;
+	if (!socket) return;
 
-        function handleSidebarRealtime(payload) {
-            const { store_id, buyer_id, content, created_at } = payload;
+	function handleSidebarRealtime(payload) {
+		const { store_id, buyer_id, content, created_at } = payload || {};
 
-            setRooms((prev) => {
-                const updated = [...prev];
+		setRooms((prev) => {
+			const updated = [...prev];
+			const index = updated.findIndex(
+				(r) =>
+					Number(r.store_id) === Number(store_id) &&
+					Number(r.buyer_id) === Number(buyer_id)
+			);
+			if (index === -1) return prev;
 
-                const index = updated.findIndex(
-                    (r) =>
-                        Number(r.store_id) === Number(store_id) &&
-                        Number(r.buyer_id) === Number(buyer_id)
-                );
+			const room = { ...updated[index] };
+			room.lastMessage = content;
+			room.lastMessageAt = created_at;
+			room.dateLabel = formatRoomDateLabel(created_at);
 
-                if (index === -1) return prev;
+			const isCurrentRoom =
+				activeRoom &&
+				Number(activeRoom.store_id) === Number(store_id) &&
+				Number(activeRoom.buyer_id) === Number(buyer_id);
 
-                const room = updated[index];
-                room.lastMessage = content;
-                room.lastMessageAt = created_at;
-                room.dateLabel = formatRoomDateLabel(created_at);
+			if (!isCurrentRoom) {
+				room.unreadCount = (room.unreadCount || 0) + 1;
+			} else {
+				room.unreadCount = 0;
+			}
 
-                const isCurrentRoom =
-                    activeRoom &&
-                    Number(activeRoom.store_id) === Number(store_id) &&
-                    Number(activeRoom.buyer_id) === Number(buyer_id);
+			updated.splice(index, 1);
+			return [room, ...updated];
+		});
+	}
 
-                if (!isCurrentRoom) {
-                    room.unread_count = (room.unread_count || 0) + 1;
-                } else {
-                    room.unread_count = 0;
-                }
-
-                updated.splice(index, 1);
-                return [room, ...updated];
-            });
-        }
-
-        window.socket.on('message_new', handleSidebarRealtime);
-
-        return () => {
-            window.socket.off('message_new', handleSidebarRealtime);
-        };
-    }, [activeRoom]);
+	socket.on('message_new', handleSidebarRealtime);
+	return () => {
+		socket.off('message_new', handleSidebarRealtime);
+	};
+    }, [socket, activeRoom]);
 
     // 4. Mark messages as read
     useEffect(() => {
@@ -256,7 +255,7 @@ export function ChatPage() {
             prev.map((r) =>
                 Number(r.store_id) === Number(room.store_id) &&
                 Number(r.buyer_id) === Number(room.buyer_id)
-                    ? { ...r, unread_count: 0 }
+                    ? { ...r, unreadCount: 0 }
                     : r
             )
         );
@@ -320,8 +319,19 @@ export function ChatPage() {
                 rooms={rooms}
                 messages={messages}
                 activeRoomKey={activeRoomKey}
+                socket={socket}
                 onSelectRoom={handleSelectRoom}
                 onSendMessage={handleSendMessage}
+                onTyping={() => {
+                    if (!socket || !activeRoom) return;
+                    const { store_id, buyer_id } = activeRoom;
+                    socket.emit('typing', {
+                        store_id,
+                        buyer_id,
+                        is_typing: true,
+                    });
+                }}
+                typingUser={typingUser}
                 canCreateRoom={isBuyer}
                 storeOptions={storeOptions}
                 storesLoading={storesLoading}
