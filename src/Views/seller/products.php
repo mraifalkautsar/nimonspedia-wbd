@@ -207,6 +207,7 @@ $pdo = \Core\Database::getInstance();
                             
                             let badgeHtml = '';
                             let actionButtons = '';
+                            let auctionBtn = '';
                             const auctionStatus = p.auction_status; 
                             const isAuctionMode = (auctionStatus === 'active' || auctionStatus === 'scheduled');
 
@@ -218,28 +219,24 @@ $pdo = \Core\Database::getInstance();
                                 }
                                 
                                 actionButtons = `
-                                    ${auctionBtn}
                                     <a href="/seller/product/${p.product_id}" class="btn-sm btn-view" style="background-color: #17a2b8; color: white; text-decoration: none;">Detail & Review</a>
                                     
-                                    <a href="/seller/product/edit/${p.product_id}" class="btn-sm btn-edit">Edit</a>
-                                    <button class="btn-sm btn-delete" data-id="${p.product_id}">Hapus</button>
+                                    <button class="btn-sm btn-disabled" disabled title="Tidak bisa edit saat lelang aktif" style="background:#ccc; cursor:not-allowed;">Edit</button>
+                                    <button class="btn-sm btn-disabled" disabled title="Tidak bisa hapus saat lelang aktif" style="background:#ccc; cursor:not-allowed;">Hapus</button>
                                 `;
                             } else {
-                                let auctionBtn = '';
-
                                 if (sellerHasActiveAuction) {
-                                    auctionBtn =`<button class="btn-sm btn-disabled" disabled title="Selesaikan lelang aktif Anda terlebih dahulu">Jadikan Lelang</button>`;
+                                    auctionBtn = `<button class="btn-sm btn-disabled" disabled title="Selesaikan lelang aktif Anda terlebih dahulu">Jadikan Lelang</button>`;
                                 } else {
                                     auctionBtn = `<a href="/seller/auction/add?product_id=${p.product_id}" class="btn-sm btn-auction">Jadikan Lelang</a>`;
                                 }
+
                                 actionButtons = `
                                     ${auctionBtn}
                                     <a href="/seller/product/${p.product_id}" class="btn-sm btn-view" style="background-color: #17a2b8; color: white; text-decoration: none;">Detail & Review</a>
-                                    
                                     <a href="/seller/product/edit/${p.product_id}" class="btn-sm btn-edit">Edit</a>
                                     <button class="btn-sm btn-delete" data-id="${p.product_id}">Hapus</button>
                                 `;
-                                
                             }
 
                             const card = document.createElement('div');
