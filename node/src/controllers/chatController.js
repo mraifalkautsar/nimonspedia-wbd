@@ -258,6 +258,28 @@ async function ensureRoom(req, res, next) {
 	}
 }
 
+const path = require('path');
+
+async function uploadImage(req, res, next) {
+	try {
+		if (!req.file) {
+			return res.status(400).json({ message: 'No file uploaded' });
+		}
+
+		// misal kamu serve folder /uploads secara statis
+		// sehingga URL-nya bisa: /uploads/chat/<filename>
+		const fileUrl = `/uploads/chat/${req.file.filename}`;
+
+		return res.json({
+			success: true,
+			url: fileUrl,
+		});
+	} catch (err) {
+		console.error('uploadImage error:', err);
+		return res.status(500).json({ message: 'Failed to upload image' });
+	}
+};
+
 module.exports = {
 	listStoresForChat,
 	getRooms,
@@ -265,4 +287,5 @@ module.exports = {
 	sendMessage,
 	markAsRead,
 	ensureRoom,
+	uploadImage,
 };

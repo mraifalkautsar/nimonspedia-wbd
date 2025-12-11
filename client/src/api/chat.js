@@ -1,4 +1,21 @@
 const API_BASE = '/node/api/chat';
+import axios from 'axios';
+
+export async function uploadChatImage({ file, storeId, buyerId, user }) {
+	const formData = new FormData();
+	formData.append('image', file);
+	formData.append('store_id', storeId);
+	formData.append('buyer_id', buyerId);
+
+	const response = await axios.post(`${API_BASE}/upload-image`, formData, {
+		headers: {
+			'Content-Type': 'multipart/form-data',
+		},
+		withCredentials: true,
+	});
+
+	return response.data;
+}
 
 // Build header dengan info user untuk Node chat API.
 function buildAuthHeaders(user, extra = {}) {

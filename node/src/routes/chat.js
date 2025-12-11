@@ -1,6 +1,13 @@
 const express = require('express');
 const router = express.Router();
 const chatController = require('../controllers/chatController');
+const multer = require('multer');
+const path = require('path');
+const uploadDir = path.join(__dirname, '../../uploads/chat');
+const fs = require('fs');
+fs.mkdirSync(uploadDir, { recursive: true });
+
+const upload = multer({ dest: uploadDir });
 
 // GET /api/chat/rooms
 router.get('/rooms', chatController.getRooms);
@@ -18,5 +25,7 @@ router.post('/messages/read', chatController.markAsRead);
 router.get('/stores', chatController.listStoresForChat);
 
 router.post('/rooms/ensure', chatController.ensureRoom);
+
+router.post('/upload-image', upload.single('image'), chatController.uploadImage);
 
 module.exports = router;

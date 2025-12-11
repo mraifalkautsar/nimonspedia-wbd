@@ -4,9 +4,10 @@ import { ChatDetailLayout } from './ChatDetailLayout';
 import { useAuthUser } from '../../hooks/useAuthUser';
 import {
     fetchChatRooms,
-  markMessagesAsRead,
-  ensureRoom,
-  fetchStoresForChat,
+    markMessagesAsRead,
+    ensureRoom,
+    fetchStoresForChat,
+    uploadChatImage,
 } from '../../api/chat';
 import { useChatSocket } from '../../hooks/useChatSocket';
 
@@ -272,6 +273,45 @@ export function ChatPage() {
         sendSocketMessage(trimmed);
     };
 
+    const handleSendImage = async (file) => {
+        if (!file || !activeRoom || !user) return;
+        if (!connected) {
+            alert('Koneksi chat sedang terputus, coba beberapa saat lagi.');
+            return;
+        }
+
+        try {
+            const { store_id, buyer_id } = activeRoom;
+
+            // 1) upload dulu gambar ke server
+            const res = await uploadChatImage({
+                file,
+                storeId: store_id,
+                buyerId: buyer_id,
+                user,
+            });
+
+            const imageUrl = res.url;
+            if (!imageUrl) {
+                throw new Error('URL gambar tidak ditemukan dari server');
+            }
+
+            // 2) kirim message_type = 'image' via socket
+            // gunakan socket langsung supaya pakai skema yang sama dengan text
+            if (socket) {
+                socket.emit('send_message', {
+                    store_id,
+                    buyer_id,
+                    message_type: 'image',
+                    content: imageUrl,
+                });
+            }
+        } catch (err) {
+            console.error('Failed to send image:', err);
+            alert(err.message || 'Gagal mengirim gambar');
+        }
+    };
+
     // 5. Loading / no user
     if (authLoading && !user) {
         return (
@@ -363,6 +403,7 @@ export function ChatPage() {
                             alert(err.message || 'Gagal membuat room');
                         });
                 }}
+                onSendImage={handleSendImage}
             />
         </div>
     );

@@ -78,7 +78,7 @@ export function useChatSocket(activeRoom, currentUser) {
 
     // typing indicator
     s.on('typing', (payload) => {
-        const { user_id, is_typing } = payload || {};
+        const { user_id, is_typing, store_id, buyer_id } = payload || {};
 
         // jangan tampilkan typing dari diri sendiri
         if (!is_typing || (myId != null && user_id === myId)) {
@@ -93,7 +93,7 @@ export function useChatSocket(activeRoom, currentUser) {
         }
         typingTimerRef.current = setTimeout(() => {
             setTypingUser(null);
-        }, 3000);
+        }, 5000);
     });
 
     s.on('older_messages', (payload) => {
@@ -139,6 +139,13 @@ export function useChatSocket(activeRoom, currentUser) {
 
     console.log('Join room', { store_id, buyer_id });
     socket.emit('join_room', { store_id, buyer_id });
+    
+    // Clear typing indicator when switching rooms
+    setTypingUser(null);
+    if (typingTimerRef.current) {
+        clearTimeout(typingTimerRef.current);
+        typingTimerRef.current = null;
+    }
     }, [socket, connected, activeRoom]);
 
     // 3. KIRIM PESAN
@@ -204,5 +211,7 @@ function mapServerMessageToUi(m, myId) {
         dateLabel,
         status: m.status || 'sent',
         createdAt: m.created_at || created.toISOString(),
+        messageType: m.message_type || 'text',
+        imageUrl: m.message_type === 'image' ? m.content : null,
     };
 }

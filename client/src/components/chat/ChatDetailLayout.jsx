@@ -14,6 +14,7 @@ export function ChatDetailLayout({
     storeOptions = [],
     storesLoading = false,
     onCreateRoom,
+    onSendImage,
 }) {
     const activeRoom =
         rooms.find(
@@ -157,10 +158,13 @@ export function ChatDetailLayout({
                             if (!text.trim()) return;
                             onSendMessage?.(text);
                         }}
+                        onSendImage={onSendImage}
                     />
                     {typingUser && (
                         <div className="chat-typing-indicator">
-                            {typingUser}
+                            <span style={{ fontStyle: 'italic', color: '#666', fontSize: '14px' }}>
+                                {activeRoom?.name || 'Pengguna'} sedang mengetik...
+                            </span>
                         </div>
                     )}
                 </section>
@@ -296,6 +300,7 @@ function ChatPanelHeader({ room }) {
 function ChatThread({ messages, activeRoom, socket }) {
 	const containerRef = useRef(null);
     const prevHeightRef = useRef(0);
+    const wasAtBottomRef = useRef(true);
 
 	const handleScroll = () => {
 		const el = containerRef.current;
@@ -310,12 +315,22 @@ function ChatThread({ messages, activeRoom, socket }) {
 				before: oldest.id,
 			});
 		}
+
+        // Track if user is at bottom (within 100px threshold)
+        const threshold = 100;
+        const isAtBottom = el.scrollHeight - el.scrollTop - el.clientHeight < threshold;
+        wasAtBottomRef.current = isAtBottom;
 	};
 
+	// Auto-scroll to bottom ONLY when at bottom or on initial load
 	useEffect(() => {
 		if (!containerRef.current) return;
 		const el = containerRef.current;
-		el.scrollTop = el.scrollHeight;
+        
+        // Only auto-scroll if user was at bottom or this is initial load
+        if (wasAtBottomRef.current || messages.length <= 1) {
+		    el.scrollTop = el.scrollHeight;
+        }
 	}, [messages]);
 
     // Setelah prepend pesan lama → pertahankan posisi scroll
@@ -357,6 +372,8 @@ function ChatThread({ messages, activeRoom, socket }) {
                                         text={msg.text}
                                         time={msg.time}
                                         status={msg.status}
+                                        messageType={msg.messageType}
+                                        imageUrl={msg.imageUrl}
                                     />
                                 </div>
                             </React.Fragment>
@@ -371,7 +388,7 @@ function ChatThread({ messages, activeRoom, socket }) {
 
 /* bubble */
 
-function ChatMessageBubble({ side, text, time, status }) {
+function ChatMessageBubble({ side, text, time, status, messageType, imageUrl }) {
     const classes = [
         'chat-bubble',
         side === 'sender' ? 'chat-bubble--sender' : 'chat-bubble--receiver',
@@ -388,7 +405,24 @@ function ChatMessageBubble({ side, text, time, status }) {
         <div className={classes}>
             <div className="chat-bubble__inner">
                 <div className="chat-bubble__text-wrap">
-                    <p className="chat-bubble__text">{text}</p>
+                    {messageType === 'image' && imageUrl ? (
+                        <img
+                            src={imageUrl}
+                            alt="Chat image"
+                            style={{
+                                maxWidth: '250px',
+                                maxHeight: '250px',
+                                borderRadius: '8px',
+                                display: 'block',
+                            }}
+                            onError={(e) => {
+                                e.target.style.display = 'none';
+                                e.target.parentElement.innerHTML = '<p style="color: #999;">Gambar tidak dapat dimuat</p>';
+                            }}
+                        />
+                    ) : (
+                        <p className="chat-bubble__text">{text}</p>
+                    )}
                 </div>
                     <div className="chat-bubble__meta">
                     <span className="chat-bubble__time">{time}</span>
@@ -412,9 +446,10 @@ function ChatMessageBubble({ side, text, time, status }) {
 
 /* === bagian bawah (input) === */
 
-function ChatInput({ disabled, onSend, onTyping }) {
+function ChatInput({ disabled, onSend, onTyping, onSendImage }) {
     const [value, setValue] = useState('');
     const [showAttachMenu, setShowAttachMenu] = useState(false);
+    const typingTimeoutRef = useRef(null);
 
     const submit = () => {
         if (!value.trim() || disabled) return;
@@ -441,8 +476,29 @@ function ChatInput({ disabled, onSend, onTyping }) {
     };
 
     const handleAttachClick = (type) => {
+        if (disabled) return;
+
+        if (type === 'image') {
+            setShowAttachMenu(false);
+            if (fileInputRef.current) {
+                fileInputRef.current.click();
+            }
+            return;
+        }
+
+        // nanti kalau mau tambahin product / invoice bisa di-handle di sini
         console.log('Attach type:', type);
         setShowAttachMenu(false);
+    };
+
+    const fileInputRef = useRef(null);
+
+    const handleFileChange = (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (disabled || !onSendImage) return;
+        onSendImage(file);
+        e.target.value = '';
     };
 
     return (
@@ -455,10 +511,28 @@ function ChatInput({ disabled, onSend, onTyping }) {
                     value={value}
                     onChange={(e) => {
                         setValue(e.target.value);
-                        onTyping?.();
+                        
+                        // Debounce typing event - only emit once per 500ms
+                        if (onTyping && !disabled) {
+                            if (typingTimeoutRef.current) {
+                                clearTimeout(typingTimeoutRef.current);
+                            }
+                            onTyping();
+                            typingTimeoutRef.current = setTimeout(() => {
+                                typingTimeoutRef.current = null;
+                            }, 500);
+                        }
                     }}                    
                     onKeyDown={handleKeyDown}
                     disabled={disabled}
+                />
+
+                <input
+                    type="file"
+                    accept="image/*"
+                    ref={fileInputRef}
+                    style={{ display: 'none' }}
+                    onChange={handleFileChange}
                 />
 
                 <div className="chat-input__attach-wrap">
@@ -491,9 +565,10 @@ function ChatInput({ disabled, onSend, onTyping }) {
                                     className="chat-attach-menu__item"
                                     onClick={() => handleAttachClick('image')}
                                 >
-                                    <span className="chat-attach-menu__icon chat-attach-menu__icon--orange" />
+                                    <span className="chat-attach-menu__icon chat-attach-menu__icon--orange">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-image-icon lucide-image"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>                         
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-image-icon lucide-image"><rect width="18" height="14" x="3" y="5" rx="2" ry="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                                    </span>
+                                    <span className="chat-attach-menu__label">Image</span>
                                 </button>
 
                                 <button
@@ -501,8 +576,9 @@ function ChatInput({ disabled, onSend, onTyping }) {
                                     className="chat-attach-menu__item"
                                     onClick={() => handleAttachClick('invoice')}
                                 >
-                                    <span className="chat-attach-menu__icon chat-attach-menu__icon--purple" />
+                                    <span className="chat-attach-menu__icon chat-attach-menu__icon--purple">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-receipt-text-icon lucide-receipt-text"><path d="M13 16H8"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"/></svg>
+                                    </span>
                                     <span className="chat-attach-menu__label">Invoice</span>
                                 </button>
                             </div>
