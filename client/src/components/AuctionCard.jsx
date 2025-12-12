@@ -12,8 +12,8 @@ export function AuctionCard({ auction, timeOffset }) {
     const isActive = auction.status === 'active'
 
     const now = Date.now() + (timeOffset || 0)
-    const endTime = new Date(auction.end_time).getTime()
-    const isExpired = now >= endTime
+    const endTime = auction.end_time ? new Date(auction.end_time).getTime() : null
+    const isExpired = endTime !== null && now >= endTime
 
     return (
         <div className="auction-card" onClick={handleClick}>

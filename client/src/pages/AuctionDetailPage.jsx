@@ -21,11 +21,36 @@ export default function AuctionDetailPage() {
     const [currentUser, setCurrentUser] = useState(null)
 
     const { timeOffset, updateOffset } = useServerTime()
-    const { connected, socket, onNewBid, onAuctionEnded, onTimerUpdate } = useAuctionSocket()
+    const { connected, socket, userData, onNewBid, onAuctionEnded, onTimerUpdate } = useAuctionSocket()
 
     useEffect(() => {
         loadAuctionDetail()
     }, [auctionId])
+
+    useEffect(() => {
+        if (!userData?.userId) return
+
+        const loadUserBalance = async () => {
+            try {
+                const balanceRes = await fetch('/api/balance', { credentials: 'include' })
+                const balanceData = balanceRes.ok ? await balanceRes.json() : { balance: 0 }
+
+                setCurrentUser({
+                    user_id: userData.userId,
+                    role: userData.role,
+                    balance: balanceData.balance || 0
+                })
+            } catch {
+                setCurrentUser({
+                    user_id: userData.userId,
+                    role: userData.role,
+                    balance: 0
+                })
+            }
+        }
+
+        loadUserBalance()
+    }, [userData?.userId])
 
     useEffect(() => {
         if (!socket?.connected || !auctionId) return
@@ -86,16 +111,13 @@ export default function AuctionDetailPage() {
             setLoading(true)
             setError(null)
 
-            const [auctionRes, userRes] = await Promise.all([
-                fetch(`/api/auctions/${auctionId}`, { credentials: 'include' })
-            ])
+            const auctionRes = await fetch(`/api/auctions/${auctionId}`, { credentials: 'include' })
 
             if (!auctionRes.ok) {
                 throw new Error('Auction not found')
             }
 
             const auctionData = await auctionRes.json()
-            const userData = userRes.ok ? await userRes.json() : null
 
             if (auctionData.serverTime) {
                 updateOffset(auctionData.serverTime)
@@ -103,7 +125,6 @@ export default function AuctionDetailPage() {
 
             setAuction(auctionData.auction)
             setBids(auctionData.bids || [])
-            setCurrentUser(userData || null)
         } catch (err) {
             setError(err.message)
         } finally {

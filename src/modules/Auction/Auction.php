@@ -142,7 +142,7 @@ class Auction
             'min_increment' => (int)$row['min_increment'],
             'quantity' => (int)$row['quantity'],
             'start_time' => gmdate('Y-m-d\TH:i:s\Z', strtotime($row['start_time'])),
-            'end_time' => gmdate('Y-m-d\TH:i:s\Z', strtotime($row['end_time'])),
+            'end_time' => !empty($row['end_time']) ? gmdate('Y-m-d\TH:i:s\Z', strtotime($row['end_time'])) : null,
             'status' => $row['status'],
             'winner_id' => $row['winner_id'] ? (int)$row['winner_id'] : null,
             'total_bidders' => (int)$row['total_bidders']

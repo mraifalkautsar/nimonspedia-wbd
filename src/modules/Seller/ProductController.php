@@ -614,7 +614,7 @@ class ProductController {
 
             $pdo->commit();
 
-            $nodeUrl = $_ENV['SOCKET_URL'] ?? 'http://nimonspedia-node:3000';
+            $nodeUrl = $_ENV['NODE_ENV'] ?? 'http://nimonspedia-node:3000';
             $triggerUrl = $nodeUrl . '/internal/trigger-scheduler';
 
             try {
@@ -625,7 +625,7 @@ class ProductController {
                 curl_exec($ch);
                 curl_close($ch);
             } catch (\Exception $e) {
-                error_log("Failed to trigger scheduler: " . $e->getMessage());
+                error_log("[Scheduler Trigger] Failed: " . $e->getMessage());
             }
 
             header('Location: /seller/products?status=auction_created');
