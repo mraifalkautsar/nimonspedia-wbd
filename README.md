@@ -150,6 +150,7 @@ Untuk menjalankan aplikasi:
    Admin Dashboard: `http://localhost:8000/admin`
 
 ## Screenshot Aplikasi
+<img width="1919" height="917" alt="image" src="https://github.com/user-attachments/assets/fb43fcd9-8b6e-498a-9094-fe1b5f163f44" />
 
 
 
