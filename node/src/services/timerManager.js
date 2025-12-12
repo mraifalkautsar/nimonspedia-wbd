@@ -21,7 +21,7 @@ class TimerManager {
 
         console.log(`Timer started for auction ${auctionId}: ${duration}s`);
         
-        const timerData = { endTime, interval: null }; // Removed endingSoonNotified flag
+        const timerData = { endTime, interval: null, endingSoonNotified: false };
         this.timers.set(auctionId, timerData);
 
         const interval = setInterval(async () => {
@@ -35,7 +35,8 @@ class TimerManager {
             const remainingSeconds = this.getTimeRemaining(auctionId);
 
             // Ending soon notification
-            if (remainingSeconds > 0 && remainingSeconds <= 10) { // Removed endingSoonNotified check
+            if (remainingSeconds > 0 && remainingSeconds <= 10 && !currentTimer.endingSoonNotified) {
+                currentTimer.endingSoonNotified = true; // prevent re-sending
                 try {
                     const auction = await auctionService.getAuctionById(auctionId);
                     if(auction) {
@@ -52,9 +53,10 @@ class TimerManager {
                         // Send notification to all bidders except the current highest bidder
                         const biddersToNotify = bidders.filter(bidderId => bidderId !== highestBidder);
                         
-                        biddersToNotify.forEach(bidderId => {
-                            sendNotification(bidderId, notificationPayload, 'auction'); // Corrected function call and added type
+                        const notificationPromises = biddersToNotify.map(bidderId => {
+                            return sendNotification(bidderId, notificationPayload, 'auction');
                         });
+                        await Promise.all(notificationPromises);
                     }
                 } catch (e) {
                     console.error("Error sending ending soon notification:", e);
