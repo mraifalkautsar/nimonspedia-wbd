@@ -1,0 +1,163 @@
+# Nimonspedia Web Application
+## Tugas Besar Milestone 2 IF3110 Web Based Development 2025/2026
+
+## Deskripsi Aplikasi Web
+Nimonspedia adalah aplikasi web e-commerce berbasis marketplace yang dikembangkan secara bertahap.  
+Pada **Milestone 2**, Nimonspedia diperluas dengan fitur **real-time**, **React Single Page Application (SPA)**, serta **sistem administrasi**, sambil tetap mempertahankan seluruh fungsionalitas dari Milestone 1.
+
+Aplikasi menggabungkan **PHP (legacy backend)**, **Node.js (real-time & admin backend)**, dan **React (modern UI)**, dengan **Nginx** sebagai reverse proxy. Sistem mendukung fitur lelang (auction), chat real-time, push notification, feature flags, serta dashboard admin.
+
+---
+
+## Fitur Utama Milestone 2
+
+### 1. Fitur Buyer
+- Auction:
+  - Melihat daftar lelang aktif dan terjadwal
+  - Countdown timer real-time
+  - Bid real-time tanpa refresh
+  - Riwayat bid dan status pemenang
+- Chat:
+  - Chat real-time dengan seller
+  - Text, image, dan item preview
+  - Typing indicator dan read receipt
+- Push Notification:
+  - Chat notification
+  - Auction notification (outbid, win, ending soon)
+  - Order status notification
+- Pengaturan preferensi notifikasi
+- Integrasi penuh dengan fitur Milestone 1 (produk, order, saldo, dll)
+
+### 2. Fitur Seller
+- Auction Management:
+  - Membuat auction dari produk
+  - Melihat status auction secara real-time
+  - Menghentikan atau membatalkan auction
+  - Order otomatis terbentuk saat auction selesai
+- Chat real-time dengan buyer
+- Penanda produk yang sedang dilelang
+- Push notification untuk chat, auction, dan order
+
+### 3. Fitur Admin
+- Admin Login berbasis JWT
+- Admin Dashboard (React):
+  - Manajemen user (buyer & seller)
+  - Search dan filter user
+  - Feature Flags per user
+  - Global Feature Flags (maintenance mode)
+- Proteksi endpoint admin menggunakan JWT
+
+### 4. Fitur Sistem
+- WebSocket (Socket.io) untuk chat dan auction
+- Push Notification menggunakan Service Worker
+- Feature Flags (auction, chat, checkout)
+- Pagination (termasuk cursor-based pagination)
+- Load testing untuk endpoint produk
+- Dockerized environment
+
+---
+
+## Bonus (Dikerjakan Seluruhnya)
+
+- ✅ All Responsive Web Design  
+- ✅ UI/UX menyerupai Tokopedia  
+- ✅ Review & Rating System:
+  - Rating & review setelah order diterima
+  - Moderasi review oleh admin
+  - Balasan review oleh seller
+- ✅ Payment Webhook Integration:
+  - Integrasi payment gateway (sandbox / mock)
+  - Webhook dengan idempotency
+  - Update saldo & status order otomatis
+- ✅ Google Lighthouse:
+  - Performance ≥ 80
+  - Accessibility & Best Practices ≥ 90
+  - Bukti screenshot dilampirkan
+
+---
+
+## Arsitektur Sistem
+
+Aplikasi menggunakan arsitektur **multi-backend**:
+
+### Komponen Utama
+- **Nginx**
+  - Reverse proxy
+  - Static file server React
+  - WebSocket proxy
+- **PHP Backend**
+  - Menangani seluruh fitur Milestone 1
+  - REST API untuk React
+  - Session-based authentication
+- **Node.js Backend**
+  - WebSocket server (chat & auction)
+  - Admin authentication (JWT)
+  - Push notification
+  - Auction logic
+  - Admin REST API
+- **React SPA**
+  - Auction Page
+  - Chat Page
+  - Admin Dashboard
+- **Database**
+  - PostgreSQL (shared oleh PHP & Node.js)
+
+---
+
+## Teknologi yang Digunakan
+
+- **Frontend**
+  - React (Vite)
+  - React Router
+  - Socket.io Client
+  - Fetch API / Axios
+  - Tailwind CSS (tanpa UI library)
+
+- **Backend**
+  - PHP (native)
+  - Node.js (Express + Socket.io)
+  - JWT
+  - Web Push API
+
+- **Database**
+  - PostgreSQL
+
+- **DevOps**
+  - Docker
+  - Docker Compose
+  - Nginx
+
+---
+
+## Requirements
+
+Untuk menjalankan aplikasi:
+- Docker
+- Docker Compose
+- Browser modern (Chrome / Firefox)
+
+---
+
+## Cara Instalasi
+
+1. **Clone Repository**
+   ```bash
+   git clone <URL_REPOSITORI>
+   cd nimonspedia
+2. **Cara Menjalankan Aplikasi**
+   Setelah container berjalan, aplikasi dapat diakses melalui:
+   Buyer / Seller App: `http://localhost:8000` (gunakan browser yang berbeda)
+   Admin Dashboard: `http://localhost:8000/admin`
+
+## Screenshot Aplikasi
+
+
+
+
+## Pembagian Tugas
+Server-side
+PHP Backend: 13522xxx
+Node.js Backend: 13522xxx
+Client-side
+React Auction & Chat: 13522xxx
+Admin Dashboard: 13522xxx
