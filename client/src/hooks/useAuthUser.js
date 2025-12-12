@@ -5,42 +5,33 @@ export function useAuthUser() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    let cancelled = false;
-
-    async function fetchUser() {
+    const fetchUser = async () => {
       try {
-        const res = await fetch('/api/auth/me', {
-          credentials: 'include', // bawa cookie PHP session
+        const res = await fetch('/api/me', {
+          credentials: 'include',
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',   // <-- kunci
+          },
         });
 
-        if (!res.ok) {
-          // 401 / error lain → anggap belum login
-          if (!cancelled) {
-            setUser(null);
-            setLoading(false);
-          }
-          return;
-        }
-
-        const data = await res.json();
-        if (!cancelled) {
-          setUser(data);
-          setLoading(false);
-        }
-      } catch (err) {
-        console.error('Failed to fetch /api/auth/me', err);
-        if (!cancelled) {
+        if (res.status === 401) {
           setUser(null);
-          setLoading(false);
+        } else if (res.ok) {
+          const data = await res.json();
+          setUser(data);
+        } else {
+          console.error('Failed to load /api/me', res.status);
+          setUser(null);
         }
+      } catch (e) {
+        console.error('Error fetching /api/me', e);
+        setUser(null);
+      } finally {
+        setLoading(false);
       }
-    }
+    };
 
     fetchUser();
-
-    return () => {
-      cancelled = true;
-    };
   }, []);
 
   return { user, loading };

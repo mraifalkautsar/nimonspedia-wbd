@@ -1,116 +1,274 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { io } from 'socket.io-client';
 
-export function useChatSocket(activeRoom) {
-  const [socket, setSocket] = useState(null);
-  const [connected, setConnected] = useState(false);
-  const [messages, setMessages] = useState([]);
+export function useChatSocket(activeRoom, currentUser) {
+    const [socket, setSocket] = useState(null);
+    const [connected, setConnected] = useState(false);
+    const [messages, setMessages] = useState([]);
+    const [typingUser, setTypingUser] = useState(null);
+    const [messagesLoading, setMessagesLoading] = useState(false);
+    const typingTimerRef = useRef(null);
+    const myId = currentUser?.user_id ?? null;
 
-  useEffect(() => {
-    // connect ke origin sekarang, path /socket.io/ (nginx sudah proxy ke node)
+    const activeTyping = typingUser && activeRoom &&
+        Number(typingUser.store_id) === Number(activeRoom.store_id) &&
+        Number(typingUser.buyer_id) === Number(activeRoom.buyer_id)
+        ? typingUser.name
+        : null;
+
+    // 1. INIT SOCKET
+    useEffect(() => {
     const s = io('/', {
-      path: '/socket.io/',
-      withCredentials: true,
-      transports: ['websocket', 'polling'],
+        path: '/socket.io/',
+        withCredentials: true,
+        transports: ['websocket', 'polling'],
     });
 
     setSocket(s);
+    window.socket = s
 
     s.on('connect', () => {
-      console.log('Chat socket connected', s.id);
-      setConnected(true);
+        console.log('Chat socket connected', s.id);
+        setConnected(true);
     });
 
     s.on('disconnect', (reason) => {
-      console.log('Chat socket disconnected:', reason);
-      setConnected(false);
+        console.log('Chat socket disconnected:', reason);
+        setConnected(false);
     });
 
     s.on('connect_error', (err) => {
-      console.error('Chat socket error:', err);
+        console.error('Chat socket error:', err);
     });
 
-    // dari chatSocket.js: chat_state { room, messages }
+    // state awal room
     s.on('chat_state', (payload) => {
-      const { messages: serverMessages } = payload || {};
-      if (!Array.isArray(serverMessages)) return;
+        const { messages: serverMessages } = payload || {};
+        if (!Array.isArray(serverMessages)) return;
 
-      setMessages(serverMessages.map(mapServerMessageToUi));
+        setMessages(
+            serverMessages
+              .map((m) => mapServerMessageToUi(m, myId))
+              .filter(Boolean)
+        );
+        setMessagesLoading(false);
     });
 
     // pesan baru
     s.on('message_new', (serverMessage) => {
-      setMessages((prev) => [...prev, mapServerMessageToUi(serverMessage)]);
+        const mapped = mapServerMessageToUi(serverMessage, myId);
+        if (!mapped) return;
+
+        setMessages((prev) => [...prev, mapped]);
+    });
+
+    // status: delivered
+    s.on('message_delivered', ({ message_id }) => {
+        setMessages((prev) =>
+            prev.map((m) =>
+              m.id === message_id ? { ...m, status: 'delivered' } : m
+            )
+        );
+    });
+
+    // status: read
+    s.on('message_read', (payload) => {
+        console.log('MESSAGE_READ payload:', payload);
+        const { store_id, buyer_id } = payload || {};
+        
+        setMessages((prev) =>
+            prev.map((m) => {
+                if (m.side === 'receiver') {
+                    return { ...m, status: 'read' };
+                }
+                return m;
+            })
+        );
+    });
+
+    // typing indicator
+    s.on('typing', (payload) => {
+        const { user_id, is_typing, store_id, buyer_id, user_name } = payload || {};
+        if (!is_typing || (myId != null && user_id === myId)) {
+            setTypingUser(null);
+            return;
+        }
+        setTypingUser({
+            name: user_name || 'Pengguna',
+            store_id,
+            buyer_id,
+        });
+
+        if (typingTimerRef.current) {
+            clearTimeout(typingTimerRef.current);
+        }
+        typingTimerRef.current = setTimeout(() => {
+            setTypingUser(null);
+        }, 3000);
+    });
+
+    s.on('older_messages', (payload) => {
+        const list = Array.isArray(payload)
+            ? payload
+            : Array.isArray(payload?.messages)
+                ? payload.messages
+                : null;
+
+        if (!list || list.length === 0) return;
+
+        const mapped = list
+            .map((m) => mapServerMessageToUi(m, myId))
+            .filter(Boolean);
+
+        setMessages((prev) => [...mapped, ...prev]); // prepend di depan
+    });
+
+    // Real-time read receipt update
+    s.on('messages_read_update', (payload) => {
+        const { store_id, buyer_id, reader_id } = payload || {};
+        
+        setMessages((prev) =>
+            prev.map((msg) => {
+                if (msg.side === 'receiver' && msg.status !== 'read') {
+                    return { ...msg, status: 'read' };
+                }
+                return msg;
+            })
+        );
     });
 
     return () => {
-      s.off('chat_state');
-      s.off('message_new');
-      s.disconnect();
+        s.off('connect');
+        s.off('disconnect');
+        s.off('connect_error');
+        s.off('chat_state');
+        s.off('message_new');
+        s.off('message_delivered');
+        s.off('message_read');
+        s.off('messages_read_update');
+        s.off('typing');
+        s.off('older_messages');
+        s.disconnect();
+
+        if (window.socket === s) {
+            delete window.socket;
+        }
     };
-  }, []);
+    }, [myId]);
 
-  // --- join room ketika activeRoom berubah ---
-  useEffect(() => {
-    if (!socket || !connected || !activeRoom) return;
+    // 2. JOIN ROOM SAAT GANTI
+    const roomStoreId = activeRoom?.store_id;
+    const roomBuyerId = activeRoom?.buyer_id;
 
-    const { store_id, buyer_id } = activeRoom;
-    if (!store_id || !buyer_id) return;
+    useEffect(() => {
+    if (!socket || !connected) return;
+    if (!roomStoreId || !roomBuyerId) return;
 
-    console.log('Join room', { store_id, buyer_id });
-    socket.emit('join_room', { store_id, buyer_id });
-  }, [socket, connected, activeRoom]);
+    console.log('Join room', { store_id: roomStoreId, buyer_id: roomBuyerId });
+    setMessagesLoading(true);
+    socket.emit('join_room', { store_id: roomStoreId, buyer_id: roomBuyerId });
+    
+    setTypingUser(null);
+    if (typingTimerRef.current) {
+        clearTimeout(typingTimerRef.current);
+        typingTimerRef.current = null;
+    }
+    }, [socket, connected, roomStoreId, roomBuyerId]);
 
-  // --- kirim pesan ---
-  const sendMessage = useCallback(
-    (text) => {
-      if (!socket || !connected || !activeRoom) return;
-      const trimmed = text.trim();
-      if (!trimmed) return;
+    // 3. KIRIM PESAN
+    const sendMessage = useCallback(
+        (text) => {
+            if (!socket || !connected || !activeRoom) return;
+            const trimmed = text.trim();
+            if (!trimmed) return;
 
-      const { store_id, buyer_id } = activeRoom;
+            const { store_id, buyer_id } = activeRoom;
 
-      socket.emit('send_message', {
-        store_id,
-        buyer_id,
-        message_type: 'text',
-        content: trimmed,
-      });
-    },
-    [socket, connected, activeRoom]
-  );
+            socket.emit('send_message', {
+                  store_id,
+                  buyer_id,
+                  message_type: 'text',
+                  content: trimmed,
+            });
+        },
+        [socket, connected, activeRoom]
+    );
 
-  return {
-    socket,
-    connected,
-    messages,
-    sendMessage,
-    setMessages, // expose kalau mau combine dengan dummy local
-  };
+    const sendProduct = useCallback(
+        (product) => {
+            if (!socket || !connected || !activeRoom || !product) return;
+
+            const { store_id, buyer_id } = activeRoom;
+
+            socket.emit('send_message', {
+                store_id,
+                buyer_id,
+                message_type: 'item_preview',
+                product_id: product.id,
+                content: JSON.stringify({
+                    kind: 'product',
+                    product: {
+                        id: product.id,
+                        store_id: product.store_id,
+                        name: product.name,
+                        price: product.price,
+                        priceFormatted: product.priceFormatted,
+                        imageUrl: product.imageUrl,
+                        productUrl: product.productUrl,
+                    },
+                }),
+            });
+        },
+        [socket, connected, activeRoom]
+    );
+    return {
+        socket,
+        connected,
+        messages,
+        sendMessage,
+        setMessages,
+        typingUser: activeTyping,
+        sendProduct,
+        messagesLoading,
+    };
 }
 
-// helper: mapping dari DB → bentuk yang dimengerti ChatDetailLayout
-function mapServerMessageToUi(m) {
-  if (!m) return null;
+// 4. MAPPING PESAN SERVER
+function mapServerMessageToUi(m, myId) {
+    if (!m) return null;
 
-  // m: { message_id, sender_id, message_type, content, created_at, ... }
-  const created = m.created_at ? new Date(m.created_at) : new Date();
+    const created = m.created_at ? new Date(m.created_at) : new Date();
 
-  return {
-    id: m.message_id ?? String(created.getTime()),
-    // asumsi: sender (toko) di kiri, buyer di kanan. 
-    // Nanti bisa diubah kalau kamu tau user_id sekarang.
-    side: 'sender',
-    text: m.content ?? '',
-    time: created.toLocaleTimeString('id-ID', {
-      hour: '2-digit',
-      minute: '2-digit',
-    }),
-    // optional date label
-    dateLabel: created.toLocaleDateString('id-ID', {
+    const side =
+      myId != null && m.sender_id === myId ? 'receiver' : 'sender';
+
+    const dateKey = [
+      created.getFullYear(),
+      String(created.getMonth() + 1).padStart(2, '0'),
+      String(created.getDate()).padStart(2, '0'),
+    ].join('-');
+
+    const dateLabel = created.toLocaleDateString('id-ID', {
       day: '2-digit',
       month: 'short',
       year: 'numeric',
-    }),
-  };
+    });
+
+    return {
+        id: m.message_id ?? String(created.getTime()),
+        side,
+        text: m.content ?? '',
+        time: created.toLocaleTimeString('id-ID', {
+                hour: '2-digit',
+                minute: '2-digit',
+        }),
+        dateKey,
+        dateLabel,
+        status: m.status || 'sent',
+        createdAt: m.created_at || created.toISOString(),
+        messageType: m.message_type || 'text',
+        imageUrl: m.message_type === 'image' ? m.content : null,
+        productId: m.product_id,
+        product: m.message_type === 'item_preview' && m.content ? JSON.parse(m.content).product : null,
+    };
 }

@@ -143,6 +143,28 @@ services:
       resources:
         limits:
           memory: 512M
+    environment:
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_NAME=nimonspedia_db
+      - DB_USER=nimons_user
+      - DB_PASSWORD=pass
+      - PHP_SOAP_WSDL=http://nginx/soap/payment?wsdl
+      - JWT_SECRET=a7f3d8e9b2c4f1a6e8d9c7b5a3f2e1d4c6b8a9f7e5d3c1b9a7f5e3d1c9b7a5f3e1
+      - SERVER_KEY=Mid-server-dnY94SMwblnd7KaO7FDJ4kOd
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - NODE_ENV=development
+      - PORT=3000
+      - JWT_ACCESS_SECRET=your-secret-access-key-change-in-production
+      - JWT_REFRESH_SECRET=your-secret-refresh-key-change-in-production
+      - JWT_ACCESS_EXPIRY=15m
+      - JWT_REFRESH_EXPIRY=7d
+      - CORS_ORIGIN=http://localhost:8000
+      - ADMIN_LOGIN_RATE_LIMIT=5
+      - RATE_LIMIT_WINDOW_MS=900000
+      - RATE_LIMIT_MAX_REQUESTS=100
+      - SKIP_AUTH=false
     depends_on:
       db:
         condition: service_healthy

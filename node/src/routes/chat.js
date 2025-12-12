@@ -1,17 +1,24 @@
 const express = require('express');
 const router = express.Router();
 const chatController = require('../controllers/chatController');
+const orderController = require('../controllers/orderController');
+const multer = require('multer');
+const path = require('path');
+const uploadDir = path.join(__dirname, '../../uploads/chat');
+const fs = require('fs');
+fs.mkdirSync(uploadDir, { recursive: true });
 
-// GET /api/chat/rooms
+const upload = multer({ dest: uploadDir });
+
 router.get('/rooms', chatController.getRooms);
-
-// GET /api/chat/messages
 router.get('/messages', chatController.getMessages);
+router.get('/stores', chatController.listStoresForChat);
+router.get('/invoices', chatController.listInvoicesForChat);
+router.get('/orders/:order_id', orderController.getOrderDetail);
 
-// POST /api/chat/messages
 router.post('/messages', chatController.sendMessage);
-
-// POST /api/chat/messages/read
 router.post('/messages/read', chatController.markAsRead);
+router.post('/rooms/ensure', chatController.ensureRoom);
+router.post('/upload-image', upload.single('image'), chatController.uploadImage);
 
 module.exports = router;

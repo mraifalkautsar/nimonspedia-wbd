@@ -1,7 +1,10 @@
-const express = require("express");
-const helmet = require("helmet");
-const cors = require("cors");
-const morgan = require("morgan");
+const express = require('express');
+const helmet = require('helmet');
+const cors = require('cors');
+const morgan = require('morgan');
+const path = require('path');
+const productsRoutes = require('./routes/product');
+require('dotenv').config();
 
 const app = express();
 
@@ -38,15 +41,17 @@ const paymentRoutes = require("./routes/paymentRoutes");
 const chatRoutes = require("./routes/chat");
 
 // Mount routes (MOUNT DI SINI SETELAH ITU)
-app.use("/health", healthRoutes);
-app.use("/admin/auth", adminAuthRoutes);
-app.use("/admin/users", adminUsersRoutes);
-app.use("/admin/flags", adminFlagsRoutes);
-app.use("/admin/cache", adminCacheRoutes);
-app.use("/feature-flags", featureFlagsRoutes);
-app.use("/api/chat", chatRoutes);
-app.use("/api/payment", paymentRoutes);
-app.use("/session", sessionCheckRoutes);
+app.use('/health', healthRoutes);
+app.use('/admin/auth', adminAuthRoutes);
+app.use('/admin/users', adminUsersRoutes);
+app.use('/admin/flags', adminFlagsRoutes);
+app.use('/admin/cache', adminCacheRoutes);
+app.use('/feature-flags', featureFlagsRoutes);
+app.use('/api/chat', chatRoutes);
+app.use('/api/payment', paymentRoutes);
+app.use('/session', sessionCheckRoutes);
+app.use('/uploads/chat', express.static(path.join(__dirname, '../uploads/chat')));
+app.use('/api/products', productsRoutes);
 
 // Root endpoint (buat dapetin metadata)
 app.get("/api", (req, res) => {
