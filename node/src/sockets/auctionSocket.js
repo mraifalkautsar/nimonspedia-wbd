@@ -82,7 +82,13 @@ function auctionSocket(io, socket, timerManager) {
 
             // Place bid (atomic transaction)
             const bid = await auctionService.placeBid(auction_id, userId, bid_amount);
-            timerManager.resetTimer(auction_id);
+
+            const bids = await auctionService.getCurrentBids(auction_id, 1);
+            if (bids.length === 1) {
+                timerManager.startTimer(auction_id, 15);
+            } else {
+                timerManager.resetTimer(auction_id);
+            }
 
             // Emit success to bidder
             socket.emit('bid_placed', {
@@ -154,20 +160,6 @@ function auctionSocket(io, socket, timerManager) {
 
             if (role !== 'SELLER') {
                 return socket.emit('error', { message: 'Only sellers can stop auctions' });
-            }
-
-            const bids = await auctionService.getCurrentBids(auction_id, 1);
-
-            if (bids.length > 0) {
-                const lastBidTime = new Date(bids[0].bid_time).getTime();
-                const secondsSinceLastBid = (Date.now() - lastBidTime) / 1000;
-
-                if (secondsSinceLastBid < 15) {
-                    const remaining = Math.ceil(15 - secondsSinceLastBid);
-                    return socket.emit('error', {
-                        message: `Auction can stop after 15 second from the last bid. Try again after ${remaining} second.`
-                    });
-                }
             }
 
             const result = await auctionService.stopAuction(auction_id, userId);
