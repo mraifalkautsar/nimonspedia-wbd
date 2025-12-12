@@ -167,7 +167,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_store'])) {
                         
                         <div class="form-group">
                             <label class="form-label">Logo Toko Saat Ini</label>
-                            <img src="<?php echo str_replace('public/', '/', htmlspecialchars($storeInfo['store_logo_path'] ?? '/path/to/default-logo.png')); ?>" alt="Logo Toko" class="logo-preview" id="logo-preview-img">
+                            <img src="<?php echo str_replace('public/', '/', htmlspecialchars($storeInfo['store_logo_path'])); ?>" alt="Logo Toko" class="logo-preview" id="logo-preview-img">
                         </div>
 
                         <div class="form-group">
