@@ -37,11 +37,13 @@ const adminFlagsRoutes = require("./routes/adminFlags");
 const adminCacheRoutes = require("./routes/adminCache");
 const featureFlagsRoutes = require("./routes/featureFlags");
 const sessionCheckRoutes = require("./routes/sessionCheck");
+const { router: internalRouter } = require('./routes/internal');
 const paymentRoutes = require("./routes/paymentRoutes");
 const chatRoutes = require("./routes/chat");
 
 // Mount routes (MOUNT DI SINI SETELAH ITU)
 app.use('/health', healthRoutes);
+app.use('/internal', internalRouter);
 app.use('/admin/auth', adminAuthRoutes);
 app.use('/admin/users', adminUsersRoutes);
 app.use('/admin/flags', adminFlagsRoutes);
