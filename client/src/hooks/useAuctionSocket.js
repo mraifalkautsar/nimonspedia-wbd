@@ -4,6 +4,7 @@ import { io } from 'socket.io-client'
 export function useAuctionSocket() {
     const socketRef = useRef(null)
     const [connected, setConnected] = useState(false)
+    const [userData, setUserData] = useState(null)
 
     useEffect(() => {
         const socketUrl = window.location.origin;
@@ -19,9 +20,15 @@ export function useAuctionSocket() {
             setConnected(true)
         })
 
+        socket.on('authenticated', (data) => {
+            console.log('User authenticated:', data)
+            setUserData(data)
+        })
+
         socket.on('disconnect', () => {
             console.log('WebSocket disconnected')
             setConnected(false)
+            setUserData(null)
         })
 
         socket.on('connect_error', (error) => {
@@ -92,6 +99,7 @@ export function useAuctionSocket() {
     return {
         connected,
         socket: socketRef.current,
+        userData,
         onAuctionStarted,
         onAuctionEnded,
         onNewBid,

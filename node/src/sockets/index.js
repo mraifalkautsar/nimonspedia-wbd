@@ -46,6 +46,8 @@ function initializeSocketHandlers(io) {
         const { userId, role } = socket.data;
         console.log(`User connected: ${userId} (${role}) - Socket: ${socket.id}`);
 
+        socket.emit('authenticated', { userId, role });
+
         // Register auction event handlers
         auctionSocket(io, socket, timerManager);
         chatSocket(io, socket);
