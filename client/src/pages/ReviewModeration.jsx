@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import toast from "react-hot-toast";
-import adminApiClient from "../utils/adminApiClient";
+import axios from "axios";
 import useErrorHandler from "../hooks/useErrorHandler";
 import "../styles/reviewModeration.css";
 
@@ -12,16 +12,26 @@ const ReviewModeration = () => {
   const [replyMode, setReplyMode] = useState(null);
   const [replyText, setReplyText] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
-  const [isToggling, setIsToggling] = useState(null);
-  const [isReplying, setIsReplying] = useState(null);
+  const [isToggling, setIsToggling] = useState(null); // For individual hide/unhide loading
+  const [isReplying, setIsReplying] = useState(null); // For individual reply loading
 
   const { handleError } = useErrorHandler();
+
+  // Function to get headers with auth token
+  const getAuthHeaders = () => {
+    const accessToken = localStorage.getItem("adminAccessToken");
+    return {
+      "Content-Type": "application/json",
+      Authorization: accessToken ? `Bearer ${accessToken}` : "",
+    };
+  };
 
   const fetchReviews = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await adminApiClient.get(
-        `/admin/reviews?page=${page}&status=${filterStatus}`,
+      const response = await axios.get(
+        `/api/admin/reviews?page=${page}&status=${filterStatus}`,
+        { headers: getAuthHeaders() },
       );
       const result = response.data;
       if (result.success) {
@@ -53,9 +63,11 @@ const ReviewModeration = () => {
     setIsToggling(reviewId);
 
     try {
-      await adminApiClient.post("/admin/review/toggle-hide", {
-        review_id: reviewId,
-      });
+      await axios.post(
+        "/api/admin/review/toggle-hide",
+        { review_id: reviewId },
+        { headers: getAuthHeaders() },
+      );
       toast.success(`Review status updated successfully!`);
     } catch (error) {
       // Rollback on error
@@ -70,10 +82,11 @@ const ReviewModeration = () => {
     if (!replyText.trim()) return;
     setIsReplying(reviewId);
     try {
-      await adminApiClient.post("/admin/review/reply", {
-        review_id: reviewId,
-        reply_text: replyText,
-      });
+      await axios.post(
+        "/api/admin/review/reply",
+        { review_id: reviewId, reply_text: replyText },
+        { headers: getAuthHeaders() },
+      );
       toast.success("Reply submitted successfully!");
       setReplyMode(null);
       setReplyText("");
