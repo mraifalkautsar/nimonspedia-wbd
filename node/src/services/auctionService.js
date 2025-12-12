@@ -218,28 +218,13 @@ class AuctionService {
             const { rows: bidRows } = await trx.query(SQL.GET_WINNER, [auctionId]);
             const winner = bidRows[0];
 
-            await trx.query(SQL.END_AUCTION, [winner?.bidder_id || null, auctionId]);
-
-            let orderId = null;
             if (winner) {
-                const { rows: orderRows } = await trx.query(SQL.CREATE_ORDER, [
-                    winner.bidder_id,
-                    auction.store_id,
-                    winner.bid_amount
-                ]);
-
-                orderId = orderRows[0].order_id;
-
-                await trx.query(SQL.CREATE_ORDER_ITEM, [
-                    orderId,
-                    auction.product_id,
-                    auction.quantity,
-                    winner.bid_amount,
-                    winner.bid_amount
-                ]);
+                throw new Error('Cannot manually stop auction with bids. It will auto-end after 15 seconds.');
             }
 
-            return { winner, orderId, stopped_by: 'seller' };
+            await trx.query(SQL.END_AUCTION, [null, auctionId]);
+
+            return { winner: null, orderId: null, stopped_by: 'seller' };
         });
     }
 
