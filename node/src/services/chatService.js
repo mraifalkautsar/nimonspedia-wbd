@@ -334,12 +334,15 @@ class ChatService {
 		// format minimal sesuai kebutuhan UI
 		return (rows.rows || []).map((r) => ({
 			order_id: r.order_id,
+			receipt_number: `#${r.order_id}`,
 			store_id: r.store_id,
 			buyer_id: r.buyer_id,
 			total_price: Number(r.total_price || 0),
 			status: r.status,
 			created_at: r.created_at,
 			items: Array.isArray(r.items) ? r.items : [],
+			title: `Order #${r.order_id}`,
+			thumb_url: r.items?.[0]?.image || null,
 		}));
 	}
 

@@ -1,12 +1,12 @@
+const { query } = require('../config/database');
+
 async function getStoreIdBySellerUserId(userId) {
-	const db = Database.getInstance();
 	const sql = `SELECT store_id FROM stores WHERE user_id = $1 LIMIT 1`;
-	const r = await db.query(sql, [userId]);
+	const r = await query(sql, [userId]);
 	return r.rows?.[0]?.store_id || null;
 }
 
 async function getOrderDetailById(orderId) {
-	const db = Database.getInstance();
 
 	const sql = `
 		SELECT
@@ -48,12 +48,13 @@ async function getOrderDetailById(orderId) {
 		LIMIT 1;
 	`;
 
-	const r = await db.query(sql, [orderId]);
+	const r = await query(sql, [orderId]);
 	const row = r.rows?.[0];
 	if (!row) return null;
 
 	return {
 		order_id: row.order_id,
+		receipt_number: `#${row.order_id}`,
 		buyer_id: row.buyer_id,
 		buyer_name: row.buyer_name,
 		store_id: row.store_id,
@@ -68,22 +69,6 @@ async function getOrderDetailById(orderId) {
 		created_at: row.created_at,
 		items: Array.isArray(row.items) ? row.items : [],
 	};
-}
-
-export async function fetchOrderDetail({ orderId, user }) {
-	const res = await fetch(`/node/api/orders/${encodeURIComponent(orderId)}`, {
-		headers: {
-			'x-user-id': String(user.user_id ?? user.id),
-			'x-user-role': String(user.role || '').toUpperCase(),
-		},
-	});
-
-	const json = await res.json();
-	if (!res.ok || !json?.success) {
-		throw new Error(json?.error || 'Failed to fetch order detail');
-	}
-
-	return json.data;
 }
 
 module.exports = {

@@ -1,3 +1,19 @@
+const orderService = require('../services/orderService');
+
+/**
+ * Helper to extract user from headers (x-user-id, x-user-role)
+ */
+function getUserFromRequest(req) {
+	const userIdHeader = req.headers['x-user-id'];
+	const roleHeader = req.headers['x-user-role'];
+
+	const userId = userIdHeader ? parseInt(userIdHeader, 10) : null;
+	const role = roleHeader ? String(roleHeader).toUpperCase() : null;
+
+	if (!userId || !role) return null;
+	return { user_id: userId, id: userId, role };
+}
+
 async function getOrderDetail(req, res, next) {
 	try {
 		const user = getUserFromRequest(req);

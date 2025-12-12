@@ -90,7 +90,7 @@ export function Navbar({ userData }) {
                         onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
                     >
                         <img src="https://placehold.co/26x26" alt="Foto Profil" />
-                        <span className="user-name">User</span>
+                        <span className="user-name">{userData?.name || 'User'}</span>
                         <svg className="profile-arrow" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <polyline points="6 9 12 15 18 9"></polyline>
                         </svg>
@@ -145,7 +145,7 @@ export function Navbar({ userData }) {
                                         <div className="mobile-nav-user-info">
                                             <img src="https://placehold.co/40x40" alt="Foto Profil" className="mobile-nav-avatar" />
                                             <div className="mobile-nav-user-details">
-                                                <span className="mobile-nav-user-name">User</span>
+                                                <span className="mobile-nav-user-name">{userData?.name || 'User'}</span>
                                                 <span className="mobile-nav-user-balance">Rp {formatBalance(balance)}</span>
                                             </div>
                                         </div>
@@ -195,7 +195,7 @@ export function Navbar({ userData }) {
                         onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
                     >
                         <img src="https://placehold.co/26x26" alt="Foto Profil" />
-                        <span className="user-name">User</span>
+                        <span className="user-name">{userData?.name || 'User'}</span>
                         <svg className="profile-arrow" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <polyline points="6 9 12 15 18 9"></polyline>
                         </svg>
@@ -253,7 +253,7 @@ export function Navbar({ userData }) {
                                         <div className="mobile-nav-user-info">
                                             <img src="https://placehold.co/40x40" alt="Foto Profil" className="mobile-nav-avatar" />
                                             <div className="mobile-nav-user-details">
-                                                <span className="mobile-nav-user-name">User</span>
+                                                <span className="mobile-nav-user-name">{userData?.name || 'User'}</span>
                                                 <span className="mobile-nav-user-balance">Rp {formatBalance(balance)}</span>
                                             </div>
                                         </div>
