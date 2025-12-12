@@ -179,7 +179,7 @@ export async function fetchInvoicesForRoom({ storeId, buyerId, user }) {
 }
 
 export async function fetchOrderDetail({ orderId, user }) {
-    const res = await fetch(`/node/api/orders/${orderId}`, {
+    const res = await fetch(`${API_BASE}/orders/${orderId}`, {
         method: 'GET',
         credentials: 'include',
         headers: buildAuthHeaders(user),

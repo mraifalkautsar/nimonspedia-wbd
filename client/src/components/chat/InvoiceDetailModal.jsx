@@ -37,7 +37,7 @@ export function InvoiceDetailModal({ isOpen, onClose, loading = false, data = nu
 				<div className="invdetail__header">
 					<div className="invdetail__title">Invoice</div>
 					<div className="invdetail__subtitle">
-						{loading ? 'Memuat...' : data ? `Receipt #${data.order_id}` : 'Tidak ada data'}
+						{loading ? 'Memuat...' : data ? (data.receipt_number || `#${data.order_id}`) : 'Tidak ada data'}
 					</div>
 				</div>
 
