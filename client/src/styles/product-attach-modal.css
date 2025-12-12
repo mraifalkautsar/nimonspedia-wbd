@@ -71,7 +71,7 @@
 
 .product-modal__title {
 	margin: 24px 0 4px;
-	font-family: "Nunito Sans";
+    font-family: 'Nunito Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 	font-weight: 700;
 	font-size: 28px;
 	color: #111827;
@@ -79,7 +79,7 @@
 
 .product-modal__store-name {
 	margin: 0;
-	font-family: "Nunito Sans";
+    font-family: 'Nunito Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 	font-weight: 600;
 	font-size: 18px;
 	color: #6b7280;
@@ -127,7 +127,7 @@
 	width: 100%;
 	border: none;
 	outline: none;
-	font-family: "Nunito Sans";
+    font-family: 'Nunito Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 	font-size: 18px;
 	font-weight: 600;
 	color: #111827;
@@ -208,7 +208,7 @@
 }
 
 .product-item__name {
-	font-family: "Nunito Sans";
+    font-family: 'Nunito Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 	font-size: 16px;
 	font-weight: 700;
 	color: #111827;
@@ -219,7 +219,7 @@
 }
 
 .product-item__price {
-	font-family: "Nunito Sans";
+    font-family: 'Nunito Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 	font-size: 18px;
 	font-weight: 700;
 	color: #fca734;
@@ -236,7 +236,7 @@
 	min-width: 140px;
 	height: 40px;
 	border-radius: 12px;
-	font-family: "Nunito Sans";
+    font-family: 'Nunito Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 	font-size: 16px;
 	font-weight: 700;
 	line-height: 20px;
@@ -319,7 +319,7 @@
 }
 
 .chat-product-card__name {
-	font-family: "Nunito Sans";
+    font-family: 'Nunito Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 	font-size: 16px;
 	font-weight: 700;
 	color: #111827;
@@ -329,7 +329,7 @@
 }
 
 .chat-product-card__price {
-	font-family: "Nunito Sans";
+    font-family: 'Nunito Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 	font-size: 18px;
 	font-weight: 700;
 	color: #fca734;
@@ -382,7 +382,7 @@
 
 .pam-title {
 	text-align: center;
-	font-family: "Nunito Sans", sans-serif;
+    font-family: 'Nunito Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 	font-weight: 700;
 	font-size: 32px;
 	margin-top: 12px;
@@ -390,7 +390,7 @@
 
 .pam-subtitle {
 	text-align: center;
-	font-family: "Nunito Sans", sans-serif;
+    font-family: 'Nunito Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 	font-weight: 600;
 	font-size: 20px;
 	color: #6b7280;
@@ -416,7 +416,7 @@
 	border: 0;
 	outline: none;
 	width: 100%;
-	font-family: "Nunito Sans", sans-serif;
+    font-family: 'Nunito Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 	font-weight: 600;
 	font-size: 18px;
 	color: #111827;
@@ -436,7 +436,7 @@
 	padding: 18px 12px;
 	text-align: center;
 	color: #6b7280;
-	font-family: "Nunito Sans", sans-serif;
+    font-family: 'Nunito Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 	font-weight: 600;
 	font-size: 16px;
 }
@@ -482,7 +482,7 @@
 }
 
 .pam-item__name {
-	font-family: "Nunito Sans", sans-serif;
+    font-family: 'Nunito Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 	font-weight: 700;
 	font-size: 16px;
 	color: #111827;
@@ -492,7 +492,7 @@
 }
 
 .pam-item__price {
-	font-family: "Nunito Sans", sans-serif;
+    font-family: 'Nunito Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 	font-weight: 700;
 	font-size: 20px;
 	color: #fca734;
@@ -513,7 +513,7 @@
 	border: 1px solid #cbd5e1;
 	background: #fff;
 	color: #f97316;
-	font-family: "Nunito Sans", sans-serif;
+    font-family: 'Nunito Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 	font-weight: 700;
 	cursor: not-allowed;
 }

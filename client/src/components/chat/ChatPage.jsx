@@ -85,6 +85,7 @@ export function ChatPage() {
     const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
     const [invoices, setInvoices] = useState([]);
     const [invoicesLoading, setInvoicesLoading] = useState(false);
+    const [invoicesError, setInvoicesError] = useState(null);
 
     const [invoiceDetailOpen, setInvoiceDetailOpen] = useState(false);
     const [invoiceDetailLoading, setInvoiceDetailLoading] = useState(false);
@@ -331,15 +332,20 @@ export function ChatPage() {
         if (!activeRoom || !user) return;
 
         setInvoicesLoading(true);
+        setInvoicesError(null);
         fetchInvoicesForRoom({
             storeId: activeRoom.store_id,
             buyerId: activeRoom.buyer_id,
             user,
         })
-            .then((data) => setInvoices(data || []))
+            .then((data) => {
+                setInvoices(data || []);
+                setInvoicesError(null);
+            })
             .catch((err) => {
-                console.error(err);
+                console.error('Failed to fetch invoices:', err);
                 setInvoices([]);
+                setInvoicesError(err.message || 'Gagal memuat transaksi');
             })
             .finally(() => setInvoicesLoading(false));
     }, [invoiceModalOpen, activeRoom, user]);
@@ -567,6 +573,7 @@ export function ChatPage() {
             />
 
             <InvoiceAttachModal
+                error={invoicesError}
                 isOpen={invoiceModalOpen}
                 onClose={() => setInvoiceModalOpen(false)}
                 storeName={activeRoom?.name || 'Nama Toko'}

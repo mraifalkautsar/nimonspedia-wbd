@@ -24,6 +24,7 @@ export function InvoiceAttachModal({
 	storeName = 'Nama Toko',
 	invoices = [],
 	loading = false,
+	error = null,
 	onAttach,
 }) {
 	const [selectedId, setSelectedId] = useState(null);
@@ -42,6 +43,14 @@ export function InvoiceAttachModal({
 	const renderEmptyState = () => {
 		if (loading) {
 			return <div className="invoice-modal__empty">Memuat transaksi...</div>;
+		}
+
+		if (error) {
+			return (
+				<div className="invoice-modal__empty" style={{ color: '#DC2626' }}>
+					{error}
+				</div>
+			);
 		}
 
 		if (!safeInvoices.length) {
