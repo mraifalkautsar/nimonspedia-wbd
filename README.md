@@ -155,6 +155,7 @@ Untuk menjalankan aplikasi:
 <img width="1911" height="938" alt="image" src="https://github.com/user-attachments/assets/f9131f7c-2b25-482d-8a46-5a712b39c982" />
 <img width="1919" height="908" alt="image" src="https://github.com/user-attachments/assets/9503e2a2-5f58-464a-ac4d-3359a396aaf1" />
 <img width="1919" height="911" alt="image" src="https://github.com/user-attachments/assets/f188f83b-3f23-46ca-ba0c-19bc8392afdf" />
+<img width="1918" height="913" alt="image" src="https://github.com/user-attachments/assets/8b406bce-8a5a-4e1a-a71b-df6ea27ffe03" />
 <img width="1919" height="917" alt="image" src="https://github.com/user-attachments/assets/a0f70b42-cf8d-4226-8c93-4c41cd4dd568" />
 <img width="1919" height="921" alt="image" src="https://github.com/user-attachments/assets/3727c21b-08a1-442d-a0a7-d733e3a0903b" />
 
