@@ -78,11 +78,6 @@ function chatSocket(io, socket) {
                 });
             }
 
-            if (message_type === 'item_preview' && !product_id) {
-                socket.emit('error_message', { error: 'product_id is required for item_preview' });
-                return;
-            }            
-
             const allowedTypes = ['text', 'image', 'item_preview'];
             if (!allowedTypes.includes(message_type)) {
                 return socket.emit('chat_error', {

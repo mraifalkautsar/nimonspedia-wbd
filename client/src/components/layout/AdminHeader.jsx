@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom' // Added Link
 import toast from 'react-hot-toast'
 
 export default function AdminHeader() {
@@ -32,6 +32,10 @@ export default function AdminHeader() {
   return (
     <header className="admin-header">
       <div className="brand">Admin Dashboard</div>
+      <nav className="admin-nav"> {/* Added nav for links */}
+        <Link to="/app/admin" className="admin-nav-item">User & Flag Management</Link>
+        <Link to="/app/admin/reviews" className="admin-nav-item">Review Management</Link>
+      </nav>
       <div className="admin-info">
         {user ? (
           <>
@@ -54,4 +58,5 @@ export default function AdminHeader() {
     </header>
   )
 }
+
 

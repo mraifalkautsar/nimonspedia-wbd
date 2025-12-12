@@ -42,6 +42,9 @@ CREATE TABLE products (
     deleted_at TIMESTAMP NULL
 );
 
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_products_name_trgm ON products USING gin (product_name gin_trgm_ops);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_products_price ON products (price);
+
 CREATE TABLE cart_items (
     cart_item_id SERIAL PRIMARY KEY,
     buyer_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
@@ -162,19 +165,6 @@ CREATE INDEX idx_auctions_status ON auctions(status);
 CREATE INDEX idx_chat_messages_room ON chat_messages(store_id, buyer_id);
 CREATE INDEX idx_products_name ON products(product_name);
 
--- Milestone 2: Admin refresh tokens
-CREATE TABLE refresh_tokens (
-    token_id SERIAL PRIMARY KEY,
-    user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
-    token_hash VARCHAR(255) NOT NULL UNIQUE,
-    expires_at TIMESTAMP NOT NULL,
-    created_at TIMESTAMP DEFAULT NOW(),
-    revoked_at TIMESTAMP DEFAULT NULL
-);
-
-CREATE INDEX idx_refresh_tokens_user_id ON refresh_tokens(user_id);
-CREATE INDEX idx_refresh_tokens_expires_at ON refresh_tokens(expires_at);
-
 -- Milestone 2: Feature flags (global level)
 CREATE TABLE feature_flags (
     flag_name VARCHAR(50) PRIMARY KEY,
@@ -248,10 +238,94 @@ ON CONFLICT (flag_name) DO NOTHING;
 INSERT INTO users (email, password, role, name, address, balance)
 VALUES (
     'admin@nimonspedia.com',
-    '$2a$12$7xHCyP4lvNbH3GMnroPI2uSMYs9gDrontnyq1EZIRg3uBZ4et8qUW', -- admin123
+    '$2a$10$1DQ9sksxteKnO3sTDryozeQ3XqOEbo8FgFV/7rb0KVgDOBJxxeifO', -- admin123
     'ADMIN',
     'Admin Nimonspedia',
     'Admin Office',
     0
 )
 ON CONFLICT (email) DO NOTHING;
+
+ALTER TABLE products ADD COLUMN IF NOT EXISTS average_rating DECIMAL(3, 2) DEFAULT 0.00;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS review_count INT DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS product_reviews (
+    review_id SERIAL PRIMARY KEY,
+    product_id INT NOT NULL,
+    user_id INT NOT NULL,
+    order_id INT NOT NULL,
+    rating INT NOT NULL CHECK (rating >= 1 AND rating <= 5),
+    comment TEXT,
+    is_hidden BOOLEAN DEFAULT FALSE, -- Untuk fitur Moderasi Admin
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    -- Constraint: Satu user hanya boleh review 1x per item di order yang sama
+    UNIQUE(order_id, product_id),
+
+    FOREIGN KEY (product_id) REFERENCES products(product_id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    FOREIGN KEY (order_id) REFERENCES orders(order_id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS review_images ( image_id SERIAL PRIMARY KEY, review_id INT NOT NULL, image_path VARCHAR(255) NOT NULL, FOREIGN KEY (review_id) REFERENCES product_reviews(review_id) ON DELETE CASCADE);
+
+CREATE TABLE IF NOT EXISTS review_replies (
+    reply_id SERIAL PRIMARY KEY,
+    review_id INT NOT NULL,
+    user_id INT NOT NULL, -- ID User yang membalas (Bisa Seller atau Admin)
+    reply_text TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (review_id) REFERENCES product_reviews(review_id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS topups (
+    order_id VARCHAR(255) PRIMARY KEY,
+    user_id INT NOT NULL,
+    amount NUMERIC(15, 2) NOT NULL,
+    status VARCHAR(50) DEFAULT 'pending',
+    payment_type VARCHAR(50),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT topups_user_id_fkey
+    FOREIGN KEY (user_id)
+    REFERENCES users(user_id)
+    ON DELETE CASCADE
+);
+
+CREATE OR REPLACE FUNCTION update_updated_at_column()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.updated_at = NOW();
+    RETURN NEW;
+END;
+$$ language 'plpgsql';
+
+CREATE TRIGGER update_topups_updated_at
+BEFORE UPDATE ON topups
+FOR EACH ROW
+EXECUTE FUNCTION update_updated_at_column();
+
+-- Fungsi Penghitung
+CREATE OR REPLACE FUNCTION update_product_rating_stats() RETURNS TRIGGER AS $$
+BEGIN
+    UPDATE products
+    SET
+        -- Hitung rata-rata hanya dari review yang TIDAK disembunyikan (is_hidden = FALSE)
+        average_rating = COALESCE((SELECT AVG(rating) FROM product_reviews WHERE product_id = NEW.product_id AND is_hidden = FALSE), 0),
+        review_count = COALESCE((SELECT COUNT(*) FROM product_reviews WHERE product_id = NEW.product_id AND is_hidden = FALSE), 0)
+    WHERE product_id = NEW.product_id;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Trigger ke Tabel Review
+DROP TRIGGER IF EXISTS trg_update_rating ON product_reviews;
+
+CREATE TRIGGER trg_update_rating
+AFTER INSERT OR UPDATE OR DELETE ON product_reviews
+FOR EACH ROW
+EXECUTE FUNCTION update_product_rating_stats();

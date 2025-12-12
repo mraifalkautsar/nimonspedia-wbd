@@ -3,6 +3,8 @@ import toast from "react-hot-toast";
 import axios from "axios";
 import useErrorHandler from "../hooks/useErrorHandler";
 import "../styles/reviewModeration.css";
+import AdminLayout from '../components/layout/AdminLayout'
+
 
 const ReviewModeration = () => {
   const [reviews, setReviews] = useState([]);
@@ -99,6 +101,7 @@ const ReviewModeration = () => {
   };
 
   return (
+    <AdminLayout>
     <div className="rm-root rm-container">
       {/* HEADER */}
       <header className="rm-header">
@@ -384,6 +387,7 @@ const ReviewModeration = () => {
         </div>
       </div>
     </div>
+    </AdminLayout>
   );
 };
 

@@ -433,7 +433,8 @@ function ChatThread({ messages, messagesLoading = false, activeRoom, socket, onO
                                         status={msg.status}
                                         messageType={msg.messageType}
                                         imageUrl={msg.imageUrl}
-                                        content={msg.content}
+                                        product={msg.product}
+                                        invoice={msg.invoice}
                                         onOpenInvoice={onOpenInvoice}
                                     />
                                 </div>
@@ -456,7 +457,7 @@ function ChatThread({ messages, messagesLoading = false, activeRoom, socket, onO
 
 
 /* bubble */
-function ChatMessageBubble({ side, text, time, status, messageType, imageUrl, content, onOpenInvoice }) {
+function ChatMessageBubble({ side, text, time, status, messageType, imageUrl, product, invoice, onOpenInvoice }) {
 	const classes = [
 		'chat-bubble',
 		side === 'sender' ? 'chat-bubble--sender' : 'chat-bubble--receiver',
@@ -468,26 +469,6 @@ function ChatMessageBubble({ side, text, time, status, messageType, imageUrl, co
 	if (status === 'sent') statusText = '✓';
 	if (status === 'delivered') statusText = '✓✓';
 	if (status === 'read') statusText = '✓✓';
-
-	let preview = null;
-    let product = null;
-    let invoice = null;
-	if (messageType === 'item_preview' && content) {
-		try {
-			preview = JSON.parse(content);
-			if (preview?.kind === 'product') {
-				product = preview.product;
-			}
-		} catch (e) {}
-	}
-
-	const kind = preview?.kind;
-    if ((messageType === 'invoice_preview' || messageType === 'invoice') && content) {
-		try {
-			const parsed = JSON.parse(content);
-			invoice = parsed?.invoice || parsed || null;
-		} catch (e) {}
-	}
 
 	return (
 		<div className={classes}>
@@ -511,7 +492,7 @@ function ChatMessageBubble({ side, text, time, status, messageType, imageUrl, co
 						/>
 					) : messageType === 'item_preview' && product ? (
 						<ProductMessageCard product={product} />
-					) : (messageType === 'invoice_preview' || messageType === 'invoice') && invoice ? (
+					) : messageType === 'item_preview' && invoice ? (
 						<InvoiceMessageCard invoice={invoice} onOpenInvoice={onOpenInvoice} />
 					) : (
 						<p className="chat-bubble__text">{text}</p>

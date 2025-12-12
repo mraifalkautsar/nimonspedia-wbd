@@ -237,4 +237,43 @@
   .page-container { padding: 32px }
   .flag-grid { grid-template-columns: repeat(3, 1fr) }
 }
+/* Styling for Admin Navigation */
+.admin-nav {
+    display: flex;
+    gap: 20px;
+    margin-left: 30px; /* Adjust as needed for spacing */
+}
 
+.admin-nav-item {
+    color: var(--text-secondary); /* A muted text color */
+    text-decoration: none;
+    font-weight: var(--font-weight-medium);
+    padding: 8px 0;
+    position: relative;
+    transition: color 0.2s ease-in-out;
+}
+
+.admin-nav-item:hover {
+    color: var(--color-primary); /* Highlight on hover */
+}
+
+.admin-nav-item.active { /* Optional: for active link styling */
+    color: var(--color-primary);
+    font-weight: var(--font-weight-semibold);
+}
+
+.admin-nav-item::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 0;
+    height: 2px;
+    background-color: var(--color-primary);
+    transition: width 0.2s ease-in-out;
+}
+
+.admin-nav-item:hover::after,
+.admin-nav-item.active::after {
+    width: 100%;
+}

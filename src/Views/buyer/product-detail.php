@@ -137,15 +137,24 @@
                       : "Toko Tidak Diketahui",
               ); ?>
             </a>
-            <form action="/chat/start" method="POST" style="margin-top: 10px;">
-                <input type="hidden" name="store_id" value="<?php echo htmlspecialchars(
-                    $store->store_id,
-                ); ?>">
-                <button type="submit" style="display: inline-flex; align-items: center; gap: 6px; background-color: #3b82f6; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.9em; width: 100%; justify-content: center;">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-                    Chat Penjual
-                </button>
-            </form>
+            <?php if (!($chatEnabled ?? true)): ?>
+              <div class="feature-disabled-alert" style="margin-top: 10px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                <small><?php echo htmlspecialchars(
+                    $chatDisabledReason ??
+                        "Chat saat ini tidak tersedia",
+                ); ?></small>
+              </div>
+              <button type="button" style="display: inline-flex; align-items: center; gap: 6px; background-color: #9ca3af; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: not-allowed; font-size: 0.9em; width: 100%; justify-content: center; margin-top: 10px;" disabled>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                  Chat Penjual (Tidak Tersedia)
+              </button>
+            <?php else: ?>
+            <a href="/app/chat?store_id=<?php echo htmlspecialchars($store->store_id); ?>" style="display: inline-flex; align-items: center; gap: 6px; background-color: #3b82f6; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.9em; width: 100%; justify-content: center; text-decoration: none; margin-top: 10px;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                Chat Penjual
+            </a>
+            <?php endif; ?>
           </div>
         <?php endif; ?>
       </div>

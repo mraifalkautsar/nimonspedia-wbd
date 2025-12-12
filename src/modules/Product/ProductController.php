@@ -129,6 +129,14 @@ class ProductController
         $checkoutEnabled = $flagResult["enabled"];
         $checkoutDisabledReason = $flagResult["reason"];
 
+        // Check chat feature flag
+        $chatFlagResult = \Core\FeatureFlags::checkFeature(
+            $userId,
+            "chat_enabled",
+        );
+        $chatEnabled = $chatFlagResult["enabled"];
+        $chatDisabledReason = $chatFlagResult["reason"];
+
         $db = Database::getInstance();
 
         $sqlReviews = "
@@ -208,6 +216,8 @@ class ProductController
             "store" => $store,
             "checkoutEnabled" => $checkoutEnabled,
             "checkoutDisabledReason" => $checkoutDisabledReason,
+            "chatEnabled" => $chatEnabled,
+            "chatDisabledReason" => $chatDisabledReason,
             "reviews" => $reviews,
             "canReview" => $canReview,
             "validOrderId" => $validOrderId,

@@ -298,8 +298,6 @@ class ChatService {
 	}
 
 	async getInvoicesForRoom({ storeId, buyerId }) {
-		const db = Database.getInstance();
-
 		const sql = `
 			SELECT
 				o.order_id,
@@ -331,7 +329,7 @@ class ChatService {
 			ORDER BY o.created_at DESC;
 		`;
 
-		const rows = await db.query(sql, [storeId, buyerId]);
+		const rows = await query(sql, [storeId, buyerId]);
 
 		// format minimal sesuai kebutuhan UI
 		return (rows.rows || []).map((r) => ({
@@ -352,25 +350,6 @@ class ChatService {
 			[storeId]
 		);
 		return result.rows[0]?.store_name || null;
-	}
-
-	async fetchInvoicesForRoom({ storeId, buyerId, user }) {
-		const res = await fetch(
-			`/node/api/chat/invoices?store_id=${encodeURIComponent(storeId)}&buyer_id=${encodeURIComponent(buyerId)}`,
-			{
-				headers: {
-					'x-user-id': String(user.user_id ?? user.id),
-					'x-user-role': String(user.role || '').toUpperCase(),
-				},
-			}
-		);
-
-		const json = await res.json();
-		if (!res.ok || !json?.success) {
-			throw new Error(json?.error || 'Failed to fetch invoices');
-		}
-
-		return json.data || [];
 	}
 
 }

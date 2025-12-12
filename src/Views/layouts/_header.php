@@ -69,6 +69,8 @@ try {
                     <a href="/seller/dashboard">Dashboard</a>
                     <a href="/seller/products">Produk</a>
                     <a href="/seller/orders">Orders</a>
+                    <a href="/app/auctions">Lelang</a>
+                    <a href="/app/chat">Chat</a>
                 </nav>
                 <div class="balance-display-seller">
                     <span>Balance:</span>
@@ -141,6 +143,14 @@ try {
                                         </svg>
                                         Orders
                                     </a>
+                                    <a href="/app/auctions" class="mobile-nav-link">
+                                        <svg class="mobile-nav-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
+                                        Lelang
+                                    </a>
+                                    <a href="/app/chat" class="mobile-nav-link">
+                                        <svg class="mobile-nav-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                                        Chat
+                                    </a>
                                 </div>
 
                                 <div class="mobile-nav-section">
@@ -200,6 +210,9 @@ try {
                         </svg>
                     </button>
                 </div>
+
+                <a href="/app/auctions" class="nav-link">Lelang</a>
+                <a href="/app/chat" class="nav-link">Chat</a>
 
                 <button type="button" class="balance-display-buyer" id="open-topup-modal">
                     <span>Balance:</span>
@@ -268,6 +281,14 @@ try {
                             <nav class="mobile-nav-menu">
                                 <div class="mobile-nav-section">
                                     <h3 class="mobile-nav-section-title">Shopping</h3>
+                                    <a href="/app/auctions" class="mobile-nav-link">
+                                        <svg class="mobile-nav-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
+                                        Lelang
+                                    </a>
+                                    <a href="/app/chat" class="mobile-nav-link">
+                                        <svg class="mobile-nav-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                                        Chat
+                                    </a>
                                     <a href="/cart" class="mobile-nav-link">
                                         <svg class="mobile-nav-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                             <circle cx="9" cy="21" r="1"></circle>

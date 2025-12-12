@@ -254,10 +254,30 @@ function mapServerMessageToUi(m, myId) {
       year: 'numeric',
     });
 
+    let product = null;
+    let invoice = null;
+    let messageText = m.content ?? '';
+
+    if (m.message_type === 'item_preview' && m.content) {
+        try {
+            const preview = JSON.parse(m.content);
+            if (preview?.kind === 'product') {
+                product = preview.product;
+                messageText = '';
+            } else if (preview?.kind === 'invoice') {
+                invoice = preview.invoice;
+                messageText = '';
+            }
+        } catch (e) {
+            // If parsing fails, messageText remains the raw JSON, which will be displayed.
+        }
+    }
+
+
     return {
         id: m.message_id ?? String(created.getTime()),
         side,
-        text: m.content ?? '',
+        text: messageText,
         time: created.toLocaleTimeString('id-ID', {
                 hour: '2-digit',
                 minute: '2-digit',
@@ -269,6 +289,7 @@ function mapServerMessageToUi(m, myId) {
         messageType: m.message_type || 'text',
         imageUrl: m.message_type === 'image' ? m.content : null,
         productId: m.product_id,
-        product: m.message_type === 'item_preview' && m.content ? JSON.parse(m.content).product : null,
+        product: product,
+        invoice: invoice,
     };
 }
