@@ -12,20 +12,14 @@ async function sessionAuth(socket, next) {
         const cookies = socket.handshake.headers.cookie;
 
         if (!cookies) {
-            socket.data.userId = null;
-            socket.data.role = 'GUEST';
-            socket.data.sessionId = null;
-            return next();
+            return next(new Error('No session cookie provided'));
         }
 
         // Parse PHP session cookie (format: PHPSESSID=xxx)
         const sessionMatch = cookies.match(/PHPSESSID=([^;]+)/);
 
         if (!sessionMatch) {
-            socket.data.userId = null;
-            socket.data.role = 'GUEST';
-            socket.data.sessionId = null;
-            return next();
+            return next(new Error('Invalid session cookie'));
         }
 
         const sessionId = sessionMatch[1];
@@ -37,26 +31,17 @@ async function sessionAuth(socket, next) {
             sessionData = await getSessionById(sessionId);
         } catch (error) {
             console.error('Redis session read error:', error);
-            socket.data.userId = null;
-            socket.data.role = 'GUEST';
-            socket.data.sessionId = null;
-            return next();
+            return next(new Error('Session read failed'));
         }
 
         if (!sessionData) {
-            socket.data.userId = null;
-            socket.data.role = 'GUEST';
-            socket.data.sessionId = null;
-            return next();
+            return next(new Error('Session not found or expired'));
         }
 
         // Parse PHP session data using shared helper
         const parsed = parsePHPSession(sessionData);
         if (!parsed || !parsed.user || !parsed.user.user_id || !parsed.user.role) {
-            socket.data.userId = null;
-            socket.data.role = 'GUEST';
-            socket.data.sessionId = null;
-            return next();
+            return next(new Error('User not logged in'));
         }
 
         // Attach user data to socket
@@ -70,10 +55,7 @@ async function sessionAuth(socket, next) {
         next();
     } catch (error) {
         console.error('Session authentication error:', error);
-        socket.data.userId = null;
-        socket.data.role = 'GUEST';
-        socket.data.sessionId = null;
-        next();
+        next(new Error('Authentication failed'));
     }
 }
 
