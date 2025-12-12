@@ -42,6 +42,9 @@ CREATE TABLE products (
     deleted_at TIMESTAMP NULL
 );
 
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_products_name_trgm ON products USING gin (product_name gin_trgm_ops);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_products_price ON products (price);
+
 CREATE TABLE cart_items (
     cart_item_id SERIAL PRIMARY KEY,
     buyer_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
