@@ -218,11 +218,18 @@ $pdo = \Core\Database::getInstance();
                                     badgeHtml = `<div class="badge-scheduled">Lelang Terjadwal</div>`;
                                 }
                                 
+                                let btnDetail = `<a href="/seller/product/${p.product_id}" class="btn-sm btn-view" style="background-color: #17a2b8; color: white; text-decoration: none;">Detail & Review</a>`;
+                                
+                                let btnCancel = '';
+                                if (p.auction_can_cancel) {
+                                    btnCancel = `<button class="btn-sm btn-delete" onclick="cancelAuction(${p.product_id})" style="background-color: #dc3545;">Batal Lelang</button>`;
+                                } else {
+                                    btnCancel = `<button class="btn-sm btn-disabled" disabled title="Sudah ada bidder, tidak bisa cancel" style="background:#ccc; cursor:not-allowed;">Batal Lelang</button>`;
+                                }
+
                                 actionButtons = `
-                                    <a href="/seller/product/${p.product_id}" class="btn-sm btn-view" style="background-color: #17a2b8; color: white; text-decoration: none;">Detail & Review</a>
-                                    
-                                    <button class="btn-sm btn-disabled" disabled title="Tidak bisa edit saat lelang aktif" style="background:#ccc; cursor:not-allowed;">Edit</button>
-                                    <button class="btn-sm btn-disabled" disabled title="Tidak bisa hapus saat lelang aktif" style="background:#ccc; cursor:not-allowed;">Hapus</button>
+                                    ${btnDetail}
+                                    ${btnCancel}
                                 `;
                             } else {
                                 if (sellerHasActiveAuction) {
@@ -275,6 +282,33 @@ $pdo = \Core\Database::getInstance();
             };
             
             xhr.send();
+        }
+
+        function cancelAuction(productId) {
+            if (!confirm("Apakah Anda yakin ingin membatalkan lelang ini?")) return;
+
+            const formData = new FormData();
+            formData.append('product_id', productId);
+
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', '/api/seller/auction/cancel', true);
+            
+            xhr.onload = function() {
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    try {
+                        const res = JSON.parse(xhr.responseText);
+                        if (res.status === 'success') {
+                            showAlert('Lelang berhasil dibatalkan', 'success');
+                            loadProducts(); // Reload grid
+                        } else {
+                            showAlert(res.message);
+                        }
+                    } catch (e) { showAlert("Error parsing response"); }
+                } else {
+                    showAlert("Gagal membatalkan lelang. Server error.");
+                }
+            };
+            xhr.send(formData);
         }
 
         function attachDeleteListeners() {
