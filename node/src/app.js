@@ -9,34 +9,36 @@ require('dotenv').config();
 const app = express();
 
 // Trust proxy - required when behind nginx/reverse proxy
-app.set('trust proxy', 1);
+app.set("trust proxy", 1);
 
 // Security middleware
 app.use(helmet());
 
 // CORS configuration
-app.use(cors({
-  origin: [process.env.CORS_ORIGIN, 'http://localhost:5173'] || '*',
-  credentials: true,
-}));
+app.use(
+  cors({
+    origin: [process.env.CORS_ORIGIN, "http://localhost:5173"] || "*",
+    credentials: true,
+  }),
+);
 
 // Request logging
-app.use(morgan('dev'));
+app.use(morgan("dev"));
 
 // Body parsing middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Import routes (IMPORT DULU ROUTE KALIAN DI SINI)
-const healthRoutes = require('./routes/health');
-const adminAuthRoutes = require('./routes/adminAuth');
-const adminUsersRoutes = require('./routes/adminUsers');
-const adminFlagsRoutes = require('./routes/adminFlags');
-const adminCacheRoutes = require('./routes/adminCache');
-const featureFlagsRoutes = require('./routes/featureFlags');
-const sessionCheckRoutes = require('./routes/sessionCheck');
-const paymentRoutes = require('./routes/paymentRoutes');
-const chatRoutes = require('./routes/chat');
+const healthRoutes = require("./routes/health");
+const adminAuthRoutes = require("./routes/adminAuth");
+const adminUsersRoutes = require("./routes/adminUsers");
+const adminFlagsRoutes = require("./routes/adminFlags");
+const adminCacheRoutes = require("./routes/adminCache");
+const featureFlagsRoutes = require("./routes/featureFlags");
+const sessionCheckRoutes = require("./routes/sessionCheck");
+const paymentRoutes = require("./routes/paymentRoutes");
+const chatRoutes = require("./routes/chat");
 
 // Mount routes (MOUNT DI SINI SETELAH ITU)
 app.use('/health', healthRoutes);
@@ -52,19 +54,19 @@ app.use('/uploads/chat', express.static(path.join(__dirname, '../uploads/chat'))
 app.use('/api/products', productsRoutes);
 
 // Root endpoint (buat dapetin metadata)
-app.get('/api', (req, res) => {
+app.get("/api", (req, res) => {
   res.json({
-    message: 'Nimonspedia Node.js API',
-    version: process.env.API_VERSION || 'v1',
+    message: "Nimonspedia Node.js API",
+    version: process.env.API_VERSION,
     endpoints: {
-      health: '/health',
+      health: "/health",
       admin: {
-        auth: '/admin/auth',
-        users: '/admin/users',
-        flags: '/admin/flags',
-        cache: '/admin/cache',
-        chat: '/api/chat',
-        payment: '/api/payment',
+        auth: "/admin/auth",
+        users: "/admin/users",
+        flags: "/admin/flags",
+        cache: "/admin/cache",
+        chat: "/api/chat",
+        payment: "/api/payment",
       },
     },
   });
@@ -74,19 +76,19 @@ app.get('/api', (req, res) => {
 app.use((req, res) => {
   res.status(404).json({
     success: false,
-    error: 'Endpoint not found',
+    error: "Endpoint not found",
     path: req.path,
   });
 });
 
 // Error handling middleware
 app.use((err, req, res, next) => {
-  console.error('Error:', err);
-  
+  console.error("Error:", err);
+
   res.status(err.status || 500).json({
     success: false,
-    error: err.message || 'Internal server error',
-    ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
+    error: err.message || "Internal server error",
+    ...(process.env.NODE_ENV === "development" && { stack: err.stack }),
   });
 });
 

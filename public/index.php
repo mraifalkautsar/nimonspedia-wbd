@@ -87,6 +87,7 @@ $router->get('/seller/dashboard', ['modules\\Seller\\DashboardController', 'show
 $router->get('/seller/dashboard/export', ['modules\\Seller\\DashboardController', 'exportPerformanceData']);
 $router->get('/seller/auction/add', ['modules\\Seller\\ProductController', 'showAddAuctionPage']);
 $router->post('/api/seller/auction/add', ['modules\\Seller\\ProductController', 'handleCreateAuction']);
+$router->post('/api/seller/auction/cancel', ['modules\\Seller\\ProductController', 'handleCancelAuction']);
 
 $router->get(path: '/seller/chat', callback: ['modules\\Chat\\ChatController', 'showSellerChatPage']);
 
