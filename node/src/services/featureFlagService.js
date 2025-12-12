@@ -199,9 +199,65 @@ async function getUserFeatureFlags(userId) {
   return results.reduce((acc, curr) => ({ ...acc, ...curr }), {});
 }
 
+/**
+ * Pre-populates the Redis cache with all feature flags from the database.
+ * This is intended to be called on application startup to "warm" the cache.
+ */
+async function warmCache() {
+  console.log("[FeatureFlags] Starting cache warming process...");
+  let globalFlagsCached = 0;
+  let userFlagsCached = 0;
+
+  try {
+    // 1. Fetch all global flags
+    const globalFlagsRes = await db.query(
+      "SELECT flag_name, is_enabled, disabled_reason FROM feature_flags",
+    );
+
+    // 2. Fetch all user-specific flags
+    const userFlagsRes = await db.query(
+      "SELECT user_id, flag_name, is_enabled, disabled_reason FROM user_feature_access",
+    );
+
+    const pipeline = redis.pipeline();
+
+    // 3. Cache global flags
+    for (const row of globalFlagsRes.rows) {
+      const key = CACHE_CONFIG.KEYS.GLOBAL(row.flag_name);
+      const flag = { enabled: row.is_enabled, reason: row.disabled_reason };
+      pipeline.setex(key, CACHE_CONFIG.TTL, JSON.stringify(flag));
+      globalFlagsCached++;
+    }
+
+    // 4. Cache user-specific flags
+    for (const row of userFlagsRes.rows) {
+      const key = CACHE_CONFIG.KEYS.USER(row.user_id, row.flag_name);
+      const flag = { enabled: row.is_enabled, reason: row.disabled_reason };
+      pipeline.setex(key, CACHE_CONFIG.TTL, JSON.stringify(flag));
+      userFlagsCached++;
+    }
+
+    if (globalFlagsCached > 0 || userFlagsCached > 0) {
+      await pipeline.exec();
+    }
+
+    console.log(
+      `[FeatureFlags] Cache warming complete. Cached ${globalFlagsCached} global and ${userFlagsCached} user-specific flags.`,
+    );
+  } catch (error) {
+    console.error(
+      "[FeatureFlags] CRITICAL: Failed to warm cache on startup:",
+      error,
+    );
+    // Depending on the desired behavior, we might want to throw the error
+    // to prevent the application from starting in a potentially bad state.
+  }
+}
+
 module.exports = {
   checkFeatureFlag,
   getAllUserFlagsForDisplay,
   invalidateCache,
   getUserFeatureFlags,
+  warmCache,
 };
