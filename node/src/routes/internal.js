@@ -1,7 +1,10 @@
 const express = require('express');
 const router = express.Router();
+const internalController = require('../controllers/internalController');
 
 let schedulerCallback = null;
+
+router.post('/push/notify', internalController.sendPushNotification);
 
 router.post('/trigger-scheduler', (req, res) => {
     if (!schedulerCallback) {

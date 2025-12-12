@@ -100,34 +100,67 @@ class OrderModel {
         return $details;
     }
 
-    public function approveOrder(int $order_id, int $store_id) {
+    public function approveOrder(int $order_id, int $store_id): ?int {
         $pdo = \Core\Database::getInstance();
         try {
+            $pdo->beginTransaction();
+            $stmt = $pdo->prepare("SELECT buyer_id FROM orders WHERE order_id = ? AND store_id = ? AND status = 'waiting_approval' FOR UPDATE");
+            $stmt->execute([$order_id, $store_id]);
+            $buyer_id = $stmt->fetchColumn();
+
+            if (!$buyer_id) {
+                $pdo->rollBack();
+                return null; // Order not found or not in correct state
+            }
+
             $sql = "UPDATE orders 
                     SET status = 'approved', confirmed_at = CURRENT_TIMESTAMP 
-                    WHERE order_id = ? AND store_id = ? AND status = 'waiting_approval'";
+                    WHERE order_id = ?";
             $stmt = $pdo->prepare($sql);
-            $stmt->execute([$order_id, $store_id]);
-            return $stmt->rowCount() > 0; // true jika update berhasil
+            $stmt->execute([$order_id]);
+
+            $pdo->commit();
+            
+            return (int)$buyer_id;
         } catch (\Exception $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             throw $e;
         }
     }
-    public function setOrderDelivery(int $order_id, int $store_id, string $delivery_time) {
+    public function setOrderDelivery(int $order_id, int $store_id, string $delivery_time): ?int {
         $pdo = \Core\Database::getInstance();
         try {
+            $pdo->beginTransaction();
+
+            $stmt = $pdo->prepare("SELECT buyer_id FROM orders WHERE order_id = ? AND store_id = ? AND status = 'approved' FOR UPDATE");
+            $stmt->execute([$order_id, $store_id]);
+            $buyer_id = $stmt->fetchColumn();
+
+            if (!$buyer_id) {
+                $pdo->rollBack();
+                return null;
+            }
+
             $sql = "UPDATE orders 
                     SET status = 'on_delivery', delivery_time = ? 
-                    WHERE order_id = ? AND store_id = ? AND status = 'approved'";
+                    WHERE order_id = ?";
             $stmt = $pdo->prepare($sql);
-            $stmt->execute([$delivery_time, $order_id, $store_id]);
-            return $stmt->rowCount() > 0;
+            $stmt->execute([$delivery_time, $order_id]);
+            
+            $pdo->commit();
+
+            return (int)$buyer_id;
         } catch (\Exception $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             throw $e;
         }
     }
 
-    public function rejectOrder(int $order_id, int $store_id, string $reason) {
+    public function rejectOrder(int $order_id, int $store_id, string $reason): ?int {
         $pdo = \Core\Database::getInstance();
         $order_sql = "SELECT buyer_id, total_price, status FROM orders WHERE order_id = ? AND store_id = ?";
         $order_stmt = $pdo->prepare($order_sql);
@@ -167,7 +200,7 @@ class OrderModel {
             }
 
             $pdo->commit();
-            return true;
+            return (int)$buyer_id;
 
         } catch (\Exception $e) {
             if ($pdo->inTransaction()) {

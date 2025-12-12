@@ -1,4 +1,6 @@
 const chatService = require('../services/chatService');
+const { sendNotification } = require('../services/pushService');
+const db = require('../config/database');
 
 function chatSocket(io, socket) {
     const { userId, role, userName } = socket.data;
@@ -116,6 +118,61 @@ function chatSocket(io, socket) {
             socket.emit('message_delivered', {
                 message_id: savedMessage.message_id,
             });
+
+            // Send push notification to the recipient
+            try {
+                const storeResult = await db.query('SELECT user_id, store_name FROM stores WHERE store_id = $1', [store_id]);
+                const sellerId = storeResult.rows[0]?.user_id;
+                const storeName = storeResult.rows[0]?.store_name;
+
+                const buyerResult = await db.query('SELECT name FROM users WHERE user_id = $1', [buyer_id]);
+                const buyerName = buyerResult.rows[0]?.name;
+
+                let recipientId;
+                let notificationPayload;
+
+                if (userId === buyer_id) { // Sender is buyer, recipient is seller
+                    recipientId = sellerId;
+                    notificationPayload = {
+                        title: `New message from ${buyerName || 'a buyer'}`,
+                        body: savedMessage.content.length > 100 ? savedMessage.content.substring(0, 97) + '...' : savedMessage.content,
+                        url: `/app/chat` // Seller goes to the general chat page
+                    };
+                } else { // Sender is seller, recipient is buyer
+                    recipientId = buyer_id;
+                    notificationPayload = {
+                        title: `New message from ${storeName || 'a seller'}`,
+                        body: savedMessage.content.length > 100 ? savedMessage.content.substring(0, 97) + '...' : savedMessage.content,
+                        url: `/app/chat?store_id=${store_id}`
+                    };
+                }
+                
+                if (recipientId) {
+                    // Check if recipient has chat notifications enabled
+                    const prefs = await db.query('SELECT chat_enabled FROM push_preferences WHERE user_id = $1', [recipientId]);
+                    const chatEnabled = prefs.rows[0]?.chat_enabled;
+
+                    if (chatEnabled) {
+                        // Check if recipient is currently online in the room
+                        const socketsInRoom = io.sockets.adapter.rooms.get(roomName);
+                        let isRecipientOnline = false;
+                        if (socketsInRoom) {
+                            for (const socketId of socketsInRoom) {
+                                const socketUser = io.sockets.sockets.get(socketId)?.data;
+                                if (socketUser?.userId === recipientId) {
+                                    isRecipientOnline = true;
+                                    break;
+                                }
+                            }
+                        }
+                        
+                                            if (!isRecipientOnline) {
+                                                 sendNotification(recipientId, notificationPayload, 'chat');
+                                            }                    }
+                }
+            } catch (pushError) {
+                console.error('Failed to send push notification:', pushError);
+            }
 
             console.log(
                 `Socket message saved & broadcasted: ${roomName}`,

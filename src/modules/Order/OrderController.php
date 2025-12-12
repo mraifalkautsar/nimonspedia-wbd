@@ -3,6 +3,7 @@ namespace Modules\Order;
 
 use Core\FeatureFlags;
 use Core\Database;
+use Core\NotificationService;
 class OrderController
 {
     private const VIEWS_PATH = __DIR__ . "/../../Views/";
@@ -363,7 +364,9 @@ class OrderController
 
         try {
             $buyerId = $_SESSION["user"]["user_id"];
+            $buyerName = $_SESSION['user']['name'];
             $orderId = $_POST["order_id"] ?? null;
+
             if (!$orderId) {
                 echo json_encode([
                     "success" => false,
@@ -372,12 +375,26 @@ class OrderController
                 return;
             }
 
-            $result = \Modules\Order\Order::confirmOrderReceived(
+            $store_id = \Modules\Order\Order::confirmOrderReceived(
                 $orderId,
                 $buyerId,
             );
 
-            if ($result) {
+            if ($store_id) {
+                // Find seller ID from store ID to send notification
+                $pdo = \Core\Database::getInstance();
+                $stmt = $pdo->prepare("SELECT user_id FROM stores WHERE store_id = ?");
+                $stmt->execute([$store_id]);
+                $sellerId = $stmt->fetchColumn();
+
+                if ($sellerId) {
+                    NotificationService::send($sellerId, [
+                        'title' => 'Pesanan Telah Diterima',
+                        'body' => "Pembeli {$buyerName} telah mengkonfirmasi penerimaan pesanan #${orderId}.",
+                        'url' => "/seller/orders/{$orderId}"
+                    ]);
+                }
+
                 echo json_encode([
                     "success" => true,
                     "message" => "Order confirmed as received",

@@ -2,6 +2,7 @@
 namespace Modules\Seller;
 use PDO;
 use Modules\Seller\OrderModel;
+use Core\NotificationService;
 
 class OrderController {
     private function checkSellerSession(PDO $pdo): ?int {
@@ -125,9 +126,15 @@ class OrderController {
 
             // Panggil model
             $model = new OrderModel();
-            $success = $model->approveOrder($order_id, $store_id);
+            $buyer_id = $model->approveOrder($order_id, $store_id);
 
-            if ($success) {
+            if ($buyer_id) {
+                NotificationService::send($buyer_id, [
+                    'title' => 'Pesanan Diterima',
+                    'body' => "Kabar baik! Pesanan Anda #${order_id} telah diterima oleh penjual.",
+                    'url' => '/app/orders'
+                ]);
+
                 http_response_code(200);
                 echo json_encode([
                     'status' => 'success',
@@ -179,9 +186,15 @@ class OrderController {
 
             // Panggil model
             $model = new OrderModel();
-            $success = $model->rejectOrder($order_id, $store_id, $reason);
+            $buyer_id = $model->rejectOrder($order_id, $store_id, $reason);
 
-            if ($success) {
+            if ($buyer_id) {
+                NotificationService::send($buyer_id, [
+                    'title' => 'Pesanan Ditolak',
+                    'body' => "Maaf, pesanan Anda #${order_id} ditolak. Alasan: " . $reason,
+                    'url' => '/app/orders'
+                ]);
+
                 http_response_code(200);
                 echo json_encode([
                     'status' => 'success',
@@ -243,9 +256,15 @@ class OrderController {
             }
 
             $model = new OrderModel();
-            $success = $model->setOrderDelivery($order_id, $store_id, $delivery_time);
+            $buyer_id = $model->setOrderDelivery($order_id, $store_id, $delivery_time);
 
-            if ($success) {
+            if ($buyer_id) {
+                NotificationService::send($buyer_id, [
+                    'title' => 'Pesanan Dikirim',
+                    'body' => "Pesanan Anda #${order_id} sedang dalam perjalanan!",
+                    'url' => '/app/orders'
+                ]);
+
                 http_response_code(200);
                 echo json_encode([
                     'status' => 'success',

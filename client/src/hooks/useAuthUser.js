@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { subscribeUserToPush } from '../utils/push';
 
 export function useAuthUser() {
   const [user, setUser] = useState(null);
@@ -33,6 +34,12 @@ export function useAuthUser() {
 
     fetchUser();
   }, []);
+
+  useEffect(() => {
+    if (user && !loading) {
+      subscribeUserToPush();
+    }
+  }, [user, loading]);
 
   return { user, loading };
 }

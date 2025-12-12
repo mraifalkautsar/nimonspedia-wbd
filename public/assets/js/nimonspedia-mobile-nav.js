@@ -525,7 +525,7 @@
                 this.updateCartBadges();
 
                 
-                this.loadNotifications();
+                // this.loadNotifications(); // This function does not exist, causing an error.
 
                 
                 this.setupSearch();

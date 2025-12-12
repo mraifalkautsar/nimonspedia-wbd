@@ -1,4 +1,5 @@
 const auctionService = require('./auctionService');
+const { sendNotification } = require('./pushService'); // Import sendNotification
 
 class TimerManager {
     constructor(io) {
@@ -20,7 +21,7 @@ class TimerManager {
 
         console.log(`Timer started for auction ${auctionId}: ${duration}s`);
         
-        const timerData = { endTime, interval: null };
+        const timerData = { endTime, interval: null }; // Removed endingSoonNotified flag
         this.timers.set(auctionId, timerData);
 
         const interval = setInterval(async () => {
@@ -31,7 +32,36 @@ class TimerManager {
                 return;
             }
 
-            if (Date.now() >= currentTimer.endTime) {
+            const remainingSeconds = this.getTimeRemaining(auctionId);
+
+            // Ending soon notification
+            if (remainingSeconds > 0 && remainingSeconds <= 10) { // Removed endingSoonNotified check
+                try {
+                    const auction = await auctionService.getAuctionById(auctionId);
+                    if(auction) {
+                        const bidders = await auctionService.getBidders(auctionId);
+                        const currentBids = await auctionService.getCurrentBids(auctionId, 1);
+                        const highestBidder = currentBids[0]?.bidder_id;
+
+                        const notificationPayload = {
+                            title: `Auction for "${auction.product_name}" is ending soon!`,
+                            body: 'Place your bid now before it is too late!',
+                            url: `/app/auctions/${auctionId}`
+                        };
+
+                        // Send notification to all bidders except the current highest bidder
+                        const biddersToNotify = bidders.filter(bidderId => bidderId !== highestBidder);
+                        
+                        biddersToNotify.forEach(bidderId => {
+                            sendNotification(bidderId, notificationPayload, 'auction'); // Corrected function call and added type
+                        });
+                    }
+                } catch (e) {
+                    console.error("Error sending ending soon notification:", e);
+                }
+            }
+
+            if (remainingSeconds <= 0) {
                 await this.handleTimerEnd(auctionId);
             }
         }, 1000);

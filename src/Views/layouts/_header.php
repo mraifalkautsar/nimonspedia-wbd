@@ -45,6 +45,7 @@ try {
     <?php if (isset($_ENV['APP_ENV']) && $_ENV['APP_ENV'] === 'development'): ?>
     <script src="/assets/js/cart-badge-debug.js"></script>
     <?php endif; ?>
+    <script src="/assets/js/push-notifications.js" defer></script>
 </head>
 <body>
 
@@ -944,5 +945,11 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 
     setupMobileNavigation();
+
+    <?php if (isset($_SESSION['user'])): ?>
+    if (typeof window.initializePushNotifications === 'function') {
+        window.initializePushNotifications();
+    }
+    <?php endif; ?>
 });
 </script>

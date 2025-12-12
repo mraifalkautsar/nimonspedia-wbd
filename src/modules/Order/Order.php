@@ -201,17 +201,24 @@ class Order
     public static function confirmOrderReceived(
         int $orderId,
         int $buyerId,
-    ): bool {
+    ): ?int {
         $order = self::findById($orderId);
         if (!$order || $order->buyer_id !== $buyerId) {
-            return false;
+            return null;
         }
 
         if ($order->status !== "on_delivery") {
-            return false;
+            return null;
         }
 
-        return self::updateOrderStatus($orderId, "received");
+        $success = self::updateOrderStatus($orderId, "received");
+
+        if ($success) {
+            // On success, return the store_id for notification purposes
+            return $order->store_id;
+        }
+
+        return null;
     }
 
     public static function checkAutoConfirmEligibility(int $orderId): bool

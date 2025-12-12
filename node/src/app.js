@@ -1,4 +1,5 @@
 const express = require("express");
+const webPush = require('web-push');
 const helmet = require("helmet");
 const cors = require("cors");
 const morgan = require("morgan");
@@ -38,6 +39,7 @@ const sessionCheckRoutes = require("./routes/sessionCheck");
 const { router: internalRouter } = require('./routes/internal');
 const paymentRoutes = require("./routes/paymentRoutes");
 const chatRoutes = require("./routes/chat");
+const pushRoutes = require("./routes/push");
 
 // Mount routes (MOUNT DI SINI SETELAH ITU)
 app.use('/health', healthRoutes);
@@ -48,6 +50,7 @@ app.use('/admin/flags', adminFlagsRoutes);
 app.use('/admin/cache', adminCacheRoutes);
 app.use('/feature-flags', featureFlagsRoutes);
 app.use('/api/chat', chatRoutes);
+app.use('/api/push', pushRoutes);
 app.use('/api/payment', paymentRoutes);
 app.use('/session', sessionCheckRoutes);
 app.use('/uploads/chat', express.static(path.join(__dirname, '../uploads/chat')));

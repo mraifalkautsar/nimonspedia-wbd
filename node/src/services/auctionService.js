@@ -1,4 +1,5 @@
 const { query, transaction } = require('../config/database');
+const { sendNotification } = require('./pushService');
 
 const SQL = {
     GET_AUCTION: `
@@ -99,8 +100,14 @@ class AuctionService {
         return rows;
     }
 
+    async getBidders(auctionId) {
+        const { rows } = await query('SELECT DISTINCT bidder_id FROM auction_bids WHERE auction_id = $1', [auctionId]);
+        return rows.map(r => r.bidder_id);
+    }
+
     async placeBid(auctionId, bidderId, bidAmount) {
-        return await transaction(async (client) => {
+        let prevBidderToNotify = null;
+        const newBid = await transaction(async (client) => {
             const { rows: [prevBid] } = await client.query(SQL.GET_PREVIOUS_BID, [auctionId]);
             const { rows: [user] } = await client.query(SQL.GET_USER_BALANCE_LOCK, [bidderId]);
             const balance = user?.balance || 0;
@@ -120,10 +127,36 @@ class AuctionService {
 
             if (prevBid && prevBid.bidder_id !== bidderId) {
                 await client.query(SQL.REFUND_BALANCE, [prevBid.bid_amount, prevBid.bidder_id]);
+                prevBidderToNotify = prevBid.bidder_id;
             }
 
             return bidResult.rows[0];
         });
+
+        if (prevBidderToNotify) {
+            this.notifyOutbid(auctionId, prevBidderToNotify).catch(err => console.error("Notify outbid error:", err));
+        }
+        
+        return newBid;
+    }
+
+    async notifyOutbid(auctionId, outbidUserId) {
+        if (!outbidUserId) return;
+    
+        try {
+            const auction = await this.getAuctionById(auctionId);
+            if (!auction) return;
+    
+            const payload = {
+                title: 'You have been outbid!',
+                body: `Someone placed a higher bid on "${auction.product_name}".`,
+                url: `/app/auctions/${auctionId}`
+            };
+            
+            sendNotification(outbidUserId, payload, 'auction');
+        } catch (error) {
+            console.error(`Failed to send outbid notification for auction ${auctionId}`, error);
+        }
     }
 
     async validateBid(auctionId, bidderId, bidAmount) {
@@ -167,7 +200,7 @@ class AuctionService {
 
     // Atomic transaction
     async endAuction(auctionId) {
-        return await transaction(async (trx) => {
+        const result = await transaction(async (trx) => {
             const { rows: auctionRows } = await trx.query(SQL.GET_AUCTION_FOR_END, [auctionId]);
             const auction = auctionRows[0];
 
@@ -197,8 +230,20 @@ class AuctionService {
                 ]);
             }
 
-            return { winner, orderId };
+            return { winner, orderId, auction }; // Pass auction info out of transaction
         });
+
+        // Send notification after transaction
+        if (result.winner) {
+            const payload = {
+                title: 'You won an auction!',
+                body: `Congratulations! You won the auction for "${result.auction.product_name}" for Rp ${result.winner.bid_amount}.`,
+                url: `/app/orders/${result.orderId}` // Assuming an order detail page exists
+            };
+            sendNotification(result.winner.bidder_id, payload, 'auction').catch(err => console.error("Notify winner error:", err));
+        }
+
+        return { winner: result.winner, orderId: result.orderId };
     }
 
     async getActiveAuctions() {
