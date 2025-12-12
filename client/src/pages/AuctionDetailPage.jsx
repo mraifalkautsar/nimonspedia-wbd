@@ -4,6 +4,8 @@ import { CountdownTimer } from '../components/CountdownTimer'
 import { BidHistory } from '../components/BidHistory'
 import { BidForm } from '../components/BidForm'
 import { StopAuctionButton } from '../components/StopAuctionButton'
+import { Navbar } from '../components/Navbar'
+import { Footer } from '../components/Footer'
 import { useServerTime } from '../hooks/useServerTime'
 import { useAuctionSocket } from '../hooks/useAuctionSocket'
 import '../styles/AuctionDetail.css'
@@ -190,119 +192,123 @@ export default function AuctionDetailPage() {
     const canStop = isSeller && isOwner && isActive
 
     return (
-        <div className="auction-detail-page">
-            <div className="auction-header">
-                <button onClick={() => navigate('/auctions')} className="back-button">
-                    ← Kembali
-                </button>
-                {connected && <span className="connection-status connected">Live</span>}
-            </div>
+        <>
+            <Navbar userData={userData} />
+            <div className="auction-detail-page">
+                <div className="auction-header">
+                    <button onClick={() => navigate('/auctions')} className="back-button">
+                        ← Kembali
+                    </button>
+                    {connected && <span className="connection-status connected">Live</span>}
+                </div>
 
-            <div className="auction-content">
-                <div className="auction-info">
-                    <div className="product-image">
-                        <img
-                            src={auction.product_image || '/placeholder.jpg'}
-                            alt={auction.product_name}
-                        />
-                    </div>
-
-                    <h1>{auction.product_name}</h1>
-                    <p className="product-description">{auction.product_description}</p>
-
-                    <div className="auction-details">
-                        <div className="detail-row">
-                            <span>Penjual:</span>
-                            <strong>{auction.store_name}</strong>
-                        </div>
-                        <div className="detail-row">
-                            <span>Harga Awal:</span>
-                            <strong>Rp {auction.starting_price?.toLocaleString('id-ID') || 0}</strong>
-                        </div>
-                        <div className="detail-row">
-                            <span>Harga Saat Ini:</span>
-                            <strong className="current-price">
-                                Rp {auction.current_price?.toLocaleString('id-ID') || 0}
-                            </strong>
-                        </div>
-                        <div className="detail-row">
-                            <span>Increment:</span>
-                            <strong>Rp {auction.min_increment?.toLocaleString('id-ID') || 0}</strong>
-                        </div>
-                        <div className="detail-row">
-                            <span>Total Bidders:</span>
-                            <strong>{auction.total_bidders || 0}</strong>
-                        </div>
-                        <div className="detail-row">
-                            <span>Waktu Tersisa:</span>
-                            <CountdownTimer
-                                endTime={auction.end_time}
-                                timeOffset={timeOffset}
+                <div className="auction-content">
+                    <div className="auction-info">
+                        <div className="product-image">
+                            <img
+                                src={auction.product_image || '/placeholder.jpg'}
+                                alt={auction.product_name}
                             />
                         </div>
-                        <div className="detail-row">
-                            <span>Status:</span>
-                            <span className={`status ${auction.status}`}>
-                                {auction.status === 'active' ? 'Aktif' :
-                                    auction.status === 'ended' ? 'Berakhir' :
-                                        auction.status}
-                            </span>
+
+                        <h1>{auction.product_name}</h1>
+                        <p className="product-description">{auction.product_description}</p>
+
+                        <div className="auction-details">
+                            <div className="detail-row">
+                                <span>Penjual:</span>
+                                <strong>{auction.store_name}</strong>
+                            </div>
+                            <div className="detail-row">
+                                <span>Harga Awal:</span>
+                                <strong>Rp {auction.starting_price?.toLocaleString('id-ID') || 0}</strong>
+                            </div>
+                            <div className="detail-row">
+                                <span>Harga Saat Ini:</span>
+                                <strong className="current-price">
+                                    Rp {auction.current_price?.toLocaleString('id-ID') || 0}
+                                </strong>
+                            </div>
+                            <div className="detail-row">
+                                <span>Increment:</span>
+                                <strong>Rp {auction.min_increment?.toLocaleString('id-ID') || 0}</strong>
+                            </div>
+                            <div className="detail-row">
+                                <span>Total Bidders:</span>
+                                <strong>{auction.total_bidders || 0}</strong>
+                            </div>
+                            <div className="detail-row">
+                                <span>Waktu Tersisa:</span>
+                                <CountdownTimer
+                                    endTime={auction.end_time}
+                                    timeOffset={timeOffset}
+                                />
+                            </div>
+                            <div className="detail-row">
+                                <span>Status:</span>
+                                <span className={`status ${auction.status}`}>
+                                    {auction.status === 'active' ? 'Aktif' :
+                                        auction.status === 'ended' ? 'Berakhir' :
+                                            auction.status}
+                                </span>
+                            </div>
                         </div>
+
+                        {auction.status === 'ended' && auction.winner_id && (
+                            <div className="winner-announcement">
+                                <h3>🎉 Lelang Berakhir</h3>
+                                <p>
+                                    {auction.winner_id === currentUser?.user_id
+                                        ? 'Selamat! Anda memenangkan lelang ini!'
+                                        : 'Lelang telah dimenangkan oleh bidder lain'}
+                                </p>
+                                <p className="final-price">
+                                    Harga Final: Rp {auction.current_price?.toLocaleString('id-ID') || 0}
+                                </p>
+                            </div>
+                        )}
+                        {auction.status === 'ended' && !auction.winner_id && (
+                            <div className="winner-announcement">
+                                <h3>Lelang Dibatalkan</h3>
+                                <p>Lelang ini telah dibatalkan tanpa pemenang.</p>
+                            </div>
+                        )}
                     </div>
 
-                    {auction.status === 'ended' && auction.winner_id && (
-                        <div className="winner-announcement">
-                            <h3>🎉 Lelang Berakhir</h3>
-                            <p>
-                                {auction.winner_id === currentUser?.user_id
-                                    ? 'Selamat! Anda memenangkan lelang ini!'
-                                    : 'Lelang telah dimenangkan oleh bidder lain'}
-                            </p>
-                            <p className="final-price">
-                                Harga Final: Rp {auction.current_price?.toLocaleString('id-ID') || 0}
-                            </p>
-                        </div>
-                    )}
-                    {auction.status === 'ended' && !auction.winner_id && (
-                        <div className="winner-announcement">
-                            <h3>Lelang Dibatalkan</h3>
-                            <p>Lelang ini telah dibatalkan tanpa pemenang.</p>
-                        </div>
-                    )}
-                </div>
+                    <div className="auction-sidebar">
+                        {canStop ? (
+                            <StopAuctionButton
+                                auctionId={parseInt(auctionId)}
+                                hasBids={bids.length > 0}
+                                onStop={handleStopAuction}
+                                disabled={!connected}
+                            />
+                        ) : canBid ? (
+                            <BidForm
+                                currentPrice={auction.current_price}
+                                minIncrement={auction.min_increment}
+                                userBalance={currentUser?.balance || 0}
+                                onPlaceBid={handlePlaceBid}
+                                isLoading={bidLoading}
+                            />
+                        ) : (
+                            <div className="bid-form-disabled">
+                                {!isBuyer && !isSeller && <p>Hanya buyer yang dapat melakukan bid</p>}
+                                {isSeller && !isOwner && <p>Ini bukan lelang Anda</p>}
+                                {!isActive && <p>Lelang sudah berakhir</p>}
+                                {!connected && <p>Koneksi terputus</p>}
+                            </div>
+                        )}
 
-                <div className="auction-sidebar">
-                    {canStop ? (
-                        <StopAuctionButton
-                            auctionId={parseInt(auctionId)}
-                            hasBids={bids.length > 0}
-                            onStop={handleStopAuction}
-                            disabled={!connected}
+                        <BidHistory
+                            bids={bids}
+                            currentUserId={currentUser?.user_id}
+                            totalBidders={auction?.total_bidders}
                         />
-                    ) : canBid ? (
-                        <BidForm
-                            currentPrice={auction.current_price}
-                            minIncrement={auction.min_increment}
-                            userBalance={currentUser?.balance || 0}
-                            onPlaceBid={handlePlaceBid}
-                            isLoading={bidLoading}
-                        />
-                    ) : (
-                        <div className="bid-form-disabled">
-                            {!isBuyer && !isSeller && <p>Hanya buyer yang dapat melakukan bid</p>}
-                            {isSeller && !isOwner && <p>Ini bukan lelang Anda</p>}
-                            {!isActive && <p>Lelang sudah berakhir</p>}
-                            {!connected && <p>Koneksi terputus</p>}
-                        </div>
-                    )}
-
-                    <BidHistory
-                        bids={bids}
-                        currentUserId={currentUser?.user_id}
-                        totalBidders={auction?.total_bidders}
-                    />
+                    </div>
                 </div>
             </div>
-        </div>
+            <Footer />
+        </>
     )
 }

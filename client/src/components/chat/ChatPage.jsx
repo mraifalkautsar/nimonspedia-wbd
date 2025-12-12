@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ChatDetailLayout } from './ChatDetailLayout';
+import { Navbar } from '../Navbar';
+import { Footer } from '../Footer';
 import { useAuthUser } from '../../hooks/useAuthUser';
 import {
     fetchChatRooms,
@@ -212,53 +214,53 @@ export function ChatPage() {
     );
 
     useEffect(() => {
-	if (!socket) return;
+        if (!socket) return;
 
-	function handleSidebarRealtime(payload) {
-		const { store_id, buyer_id, content, created_at } = payload || {};
+        function handleSidebarRealtime(payload) {
+            const { store_id, buyer_id, content, created_at } = payload || {};
 
-		setRooms((prev) => {
-			const updated = [...prev];
-			const index = updated.findIndex(
-				(r) =>
-					Number(r.store_id) === Number(store_id) &&
-					Number(r.buyer_id) === Number(buyer_id)
-			);
-			if (index === -1) return prev;
+            setRooms((prev) => {
+                const updated = [...prev];
+                const index = updated.findIndex(
+                    (r) =>
+                        Number(r.store_id) === Number(store_id) &&
+                        Number(r.buyer_id) === Number(buyer_id)
+                );
+                if (index === -1) return prev;
 
-			const room = { ...updated[index] };
-			room.lastMessage = content;
-			room.lastMessageAt = created_at;
-			room.dateLabel = formatRoomDateLabel(created_at);
+                const room = { ...updated[index] };
+                room.lastMessage = content;
+                room.lastMessageAt = created_at;
+                room.dateLabel = formatRoomDateLabel(created_at);
 
-			const isCurrentRoom =
-				activeRoom &&
-				Number(activeRoom.store_id) === Number(store_id) &&
-				Number(activeRoom.buyer_id) === Number(buyer_id);
+                const isCurrentRoom =
+                    activeRoom &&
+                    Number(activeRoom.store_id) === Number(store_id) &&
+                    Number(activeRoom.buyer_id) === Number(buyer_id);
 
-			if (!isCurrentRoom) {
-				room.unreadCount = (room.unreadCount || 0) + 1;
-			} else {
-				room.unreadCount = 0;
-			}
+                if (!isCurrentRoom) {
+                    room.unreadCount = (room.unreadCount || 0) + 1;
+                } else {
+                    room.unreadCount = 0;
+                }
 
-			updated.splice(index, 1);
-			updated.unshift(room);
-			
-			updated.sort((a, b) => {
-				const aTime = a.lastMessageAt ? new Date(a.lastMessageAt).getTime() : 0;
-				const bTime = b.lastMessageAt ? new Date(b.lastMessageAt).getTime() : 0;
-				return bTime - aTime; // DESC order
-			});
-			
-			return updated;
-		});
-	}
+                updated.splice(index, 1);
+                updated.unshift(room);
 
-	socket.on('message_new', handleSidebarRealtime);
-	return () => {
-		socket.off('message_new', handleSidebarRealtime);
-	};
+                updated.sort((a, b) => {
+                    const aTime = a.lastMessageAt ? new Date(a.lastMessageAt).getTime() : 0;
+                    const bTime = b.lastMessageAt ? new Date(b.lastMessageAt).getTime() : 0;
+                    return bTime - aTime; // DESC order
+                });
+
+                return updated;
+            });
+        }
+
+        socket.on('message_new', handleSidebarRealtime);
+        return () => {
+            socket.off('message_new', handleSidebarRealtime);
+        };
     }, [socket, activeRoom]);
 
     // 4. Mark messages as read
@@ -286,7 +288,7 @@ export function ChatPage() {
         setRooms((prev) =>
             prev.map((r) =>
                 Number(r.store_id) === Number(room.store_id) &&
-                Number(r.buyer_id) === Number(room.buyer_id)
+                    Number(r.buyer_id) === Number(room.buyer_id)
                     ? { ...r, unreadCount: 0 }
                     : r
             )
@@ -483,114 +485,120 @@ export function ChatPage() {
     }
 
     // 6. Render utama
+    const userData = user ? { userId: user.user_id, role: user.role, name: user.name } : null;
+
     return (
-        <div className="chat-page">
-            {roomsError && (
-                <div
-                    style={{
-                        position: 'absolute',
-                        top: 8,
-                        left: 8,
-                        right: 8,
-                        zIndex: 10,
-                        padding: '8px 12px',
-                        background: '#fee2e2',
-                        color: '#b91c1c',
-                        fontSize: 12,
-                        borderRadius: 4,
-                    }}
-                >
-                    {roomsError}
-                </div>
-            )}
+        <>
+            <Navbar userData={userData} />
+            <div className="chat-page">
+                {roomsError && (
+                    <div
+                        style={{
+                            position: 'absolute',
+                            top: 8,
+                            left: 8,
+                            right: 8,
+                            zIndex: 10,
+                            padding: '8px 12px',
+                            background: '#fee2e2',
+                            color: '#b91c1c',
+                            fontSize: 12,
+                            borderRadius: 4,
+                        }}
+                    >
+                        {roomsError}
+                    </div>
+                )}
 
-            <ChatDetailLayout
-                rooms={rooms}
-                messages={messages}
-                messagesLoading={messagesLoading}
-                activeRoomKey={activeRoomKey}
-                socket={socket}
-                onSelectRoom={handleSelectRoom}
-                onSendMessage={handleSendMessage}
-                onTyping={() => {
-                    if (!socket || !activeRoom) return;
-                    const { store_id, buyer_id } = activeRoom;
-                    socket.emit('typing', {
-                        store_id,
-                        buyer_id,
-                        is_typing: true,
-                    });
-                }}
-                typingUser={typingUser}
-                canCreateRoom={isBuyer}
-                storeOptions={storeOptions}
-                storesLoading={storesLoading}
-                onOpenInvoice={handleOpenInvoiceDetail}
-                onCreateRoom={(storeId) => {
-                    if (!user || !isBuyer) return;
-                    const buyerId = user.user_id ?? user.id;
-                    ensureRoom({ storeId, buyerId, user })
-                        .then(() => fetchChatRooms({ role: roleUpper, user }))
-                        .then((data) => {
-                            let roomsData = data || [];
-                            roomsData = roomsData.map((room) => ({
-                                ...room,
-                                logo: room.store_logo_path || room.buyer_avatar || null,
-                                dateLabel: formatRoomDateLabel(room.lastMessageAt),
-                            }));
-                            setRooms(roomsData);
-                            const target = roomsData.find(
-                                (r) => Number(r.store_id) === Number(storeId)
-                            );
-                            if (target) {
-                                setActiveRoomKey({
-                                    store_id: target.store_id,
-                                    buyer_id: target.buyer_id,
-                                });
-                            }
-                        })
-                        .catch((err) => {
-                            console.error('Failed to create room', err);
-                            alert(err.message || 'Gagal membuat room');
+                <ChatDetailLayout
+                    rooms={rooms}
+                    messages={messages}
+                    messagesLoading={messagesLoading}
+                    activeRoomKey={activeRoomKey}
+                    socket={socket}
+                    onSelectRoom={handleSelectRoom}
+                    onSendMessage={handleSendMessage}
+                    onTyping={() => {
+                        if (!socket || !activeRoom) return;
+                        const { store_id, buyer_id } = activeRoom;
+                        socket.emit('typing', {
+                            store_id,
+                            buyer_id,
+                            is_typing: true,
                         });
-                }}
-                onSendImage={handleSendImage}
-                onOpenProductPicker={() => setProductModalOpen(true)}
-                onOpenInvoicePicker={() => setInvoiceModalOpen(true)}
-                products={products}
-                productsLoading={productsLoading}
-                onProductSearch={setProductSearch}
-            />
+                    }}
+                    typingUser={typingUser}
+                    canCreateRoom={isBuyer}
+                    storeOptions={storeOptions}
+                    storesLoading={storesLoading}
+                    onOpenInvoice={handleOpenInvoiceDetail}
+                    onCreateRoom={(storeId) => {
+                        if (!user || !isBuyer) return;
+                        const buyerId = user.user_id ?? user.id;
+                        ensureRoom({ storeId, buyerId, user })
+                            .then(() => fetchChatRooms({ role: roleUpper, user }))
+                            .then((data) => {
+                                let roomsData = data || [];
+                                roomsData = roomsData.map((room) => ({
+                                    ...room,
+                                    logo: room.store_logo_path || room.buyer_avatar || null,
+                                    dateLabel: formatRoomDateLabel(room.lastMessageAt),
+                                }));
+                                setRooms(roomsData);
+                                const target = roomsData.find(
+                                    (r) => Number(r.store_id) === Number(storeId)
+                                );
+                                if (target) {
+                                    setActiveRoomKey({
+                                        store_id: target.store_id,
+                                        buyer_id: target.buyer_id,
+                                    });
+                                }
+                            })
+                            .catch((err) => {
+                                console.error('Failed to create room', err);
+                                alert(err.message || 'Gagal membuat room');
+                            });
+                    }}
+                    onSendImage={handleSendImage}
+                    onOpenProductPicker={() => setProductModalOpen(true)}
+                    onOpenInvoicePicker={() => setInvoiceModalOpen(true)}
+                    products={products}
+                    productsLoading={productsLoading}
+                    onProductSearch={setProductSearch}
+                />
 
-            <ProductAttachModal
-                isOpen={productModalOpen}
-                onClose={() => setProductModalOpen(false)}
-                storeName={activeRoom?.name || 'Nama Toko'}
-                products={products}
-                loading={productsLoading}
-                onSearch={setProductSearch}
-                onAttach={handleAttachProduct}
-            />
+                <ProductAttachModal
+                    isOpen={productModalOpen}
+                    onClose={() => setProductModalOpen(false)}
+                    storeName={activeRoom?.name || 'Nama Toko'}
+                    products={products}
+                    loading={productsLoading}
+                    onSearch={setProductSearch}
+                    onAttach={handleAttachProduct}
+                />
 
-            <InvoiceAttachModal
-                error={invoicesError}
-                isOpen={invoiceModalOpen}
-                onClose={() => setInvoiceModalOpen(false)}
-                storeName={activeRoom?.name || 'Nama Toko'}
-                invoices={invoices}
-                loading={invoicesLoading}
-                onAttach={(invoice) => {
-                    setInvoiceModalOpen(false);
-                    handleAttachInvoice(invoice);
-                }}
-            />
+                <InvoiceAttachModal
+                    error={invoicesError}
+                    isOpen={invoiceModalOpen}
+                    onClose={() => setInvoiceModalOpen(false)}
+                    storeName={activeRoom?.name || 'Nama Toko'}
+                    invoices={invoices}
+                    loading={invoicesLoading}
+                    onAttach={(invoice) => {
+                        setInvoiceModalOpen(false);
+                        handleAttachInvoice(invoice);
+                    }}
+                />
 
-            <InvoiceDetailModal
-                isOpen={invoiceDetailOpen}
-                onClose={() => setInvoiceDetailOpen(false)}
-                loading={invoiceDetailLoading}
-                data={invoiceDetail}
-            />
-        </div>
+                <InvoiceDetailModal
+                    isOpen={invoiceDetailOpen}
+                    onClose={() => setInvoiceDetailOpen(false)}
+                    loading={invoiceDetailLoading}
+                    data={invoiceDetail}
+                />
+            </div>
+            <Footer />
+        </>
     );
 }
