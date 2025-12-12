@@ -1,0 +1,526 @@
+.product-modal-backdrop {
+	position: fixed;
+	inset: 0;
+	background: rgba(15, 23, 42, 0.35);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	z-index: 999; /* di atas chat */
+}
+
+.product-modal {
+	width: 560px;
+	max-width: 100%;
+	max-height: 90vh;
+	background: #ffffff;
+	border-radius: 8px;
+	position: relative;
+	padding: 24px 24px 20px;
+	box-shadow: 0 10px 40px rgba(15, 23, 42, 0.2);
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+
+.product-modal__close-btn {
+	position: absolute;
+	top: 16px;
+	right: 16px;
+	width: 32px;
+	height: 32px;
+	border-radius: 999px;
+	border: none;
+	background: rgba(148, 163, 184, 0.15);
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.product-modal__close-btn:hover {
+	background: rgba(148, 163, 184, 0.25);
+}
+
+.product-modal__close-icon {
+	width: 16px;
+	height: 16px;
+	position: relative;
+}
+
+.product-modal__close-icon::before,
+.product-modal__close-icon::after {
+	content: "";
+	position: absolute;
+	inset: 7px 0;
+	border-top: 2px solid #111827;
+}
+
+.product-modal__close-icon::before {
+	transform: rotate(45deg);
+}
+
+.product-modal__close-icon::after {
+	transform: rotate(-45deg);
+}
+
+/* header */
+.product-modal__header {
+	text-align: center;
+	margin-bottom: 20px;
+}
+
+.product-modal__title {
+	margin: 24px 0 4px;
+	font-family: "Nunito Sans";
+	font-weight: 700;
+	font-size: 28px;
+	color: #111827;
+}
+
+.product-modal__store-name {
+	margin: 0;
+	font-family: "Nunito Sans";
+	font-weight: 600;
+	font-size: 18px;
+	color: #6b7280;
+}
+
+/* search */
+.product-modal__search {
+	position: relative;
+	height: 46px;
+	border-radius: 8px;
+	border: 1px solid #d1d5db;
+	margin: 8px 0 14px;
+	display: flex;
+	align-items: center;
+	padding: 0 12px 0 44px;
+}
+
+.product-modal__search-icon {
+	position: absolute;
+	left: 14px;
+	width: 24px;
+	height: 24px;
+}
+
+.product-modal__search-icon-inner {
+	position: absolute;
+	inset: 3px;
+	border-radius: 999px;
+	border: 2px solid #9ca3af;
+}
+
+.product-modal__search-icon-inner::after {
+	content: "";
+	position: absolute;
+	width: 6px;
+	height: 6px;
+	border-top: 2px solid #9ca3af;
+	border-right: 2px solid #9ca3af;
+	right: -1px;
+	bottom: -1px;
+	transform: rotate(45deg);
+}
+
+.product-modal__search-input {
+	width: 100%;
+	border: none;
+	outline: none;
+	font-family: "Nunito Sans";
+	font-size: 18px;
+	font-weight: 600;
+	color: #111827;
+}
+
+.product-modal__search-input::placeholder {
+	color: #FFFFFF;
+}
+
+/* list produk */
+.product-modal__list {
+	border-radius: 8px;
+	border: 1px solid #e5e7eb;
+	padding: 8px 0;
+	height: 380px;
+	max-height: 380px;
+	overflow-y: auto;
+	background: #ffffff;
+}
+
+.product-modal__empty {
+	padding: 16px 20px;
+	font-size: 14px;
+	color: #6b7280;
+}
+
+/* item produk */
+.product-item {
+	width: 100%;
+	border: none;
+	background: transparent;
+	padding: 8px 18px;
+	display: flex;
+	gap: 14px;
+	cursor: pointer;
+	position: relative;
+	height: 80px;
+}
+
+.product-item:hover {
+	background: #f9fafb;
+}
+
+.product-item--selected {
+	background: #fff7ed; /* orange-50 */
+}
+
+.product-item__thumb-wrapper {
+	width: 60px;
+	height: 60px;
+	border-radius: 4px;
+	overflow: hidden;
+	flex-shrink: 0;
+	background: #e5e7eb;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.product-item__thumb {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.product-item__thumb-fallback {
+	width: 100%;
+	height: 100%;
+	background: #6b7280;
+}
+
+.product-item__info {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 4px;
+	min-width: 0;
+}
+
+.product-item__name {
+	font-family: "Nunito Sans";
+	font-size: 16px;
+	font-weight: 700;
+	color: #111827;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	text-align: left;
+}
+
+.product-item__price {
+	font-family: "Nunito Sans";
+	font-size: 18px;
+	font-weight: 700;
+	color: #fca734;
+}
+
+/* footer + tombol lampirkan */
+.product-modal__footer {
+	margin-top: 16px;
+	display: flex;
+	justify-content: center;
+}
+
+.product-modal__attach-btn {
+	min-width: 140px;
+	height: 40px;
+	border-radius: 12px;
+	font-family: "Nunito Sans";
+	font-size: 16px;
+	font-weight: 700;
+	line-height: 20px;
+	border: 1px solid #f97316;
+	background: transparent;
+	color: #f97316;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-shadow: 0 2px 0 rgba(231, 235, 238, 0.2) inset;
+	cursor: pointer;
+}
+
+.product-modal__attach-btn--disabled {
+	opacity: 0.7;
+	cursor: not-allowed;
+}
+
+.product-modal__attach-btn--primary {
+	background: #fca734;
+	border-color: #fca734;
+	color: #ffffff;
+}
+
+.product-modal__attach-btn--primary:hover {
+	background: #f97316;
+	border-color: #f97316;
+}
+
+/* kartu produk di dalam chat bubble */
+
+.chat-product-card {
+	width: 100%;
+	max-width: 320px;
+	height: 80px;
+	background: --orange-50;
+	border-radius: 8px;
+	border: none;
+	display: flex;
+	padding: 10px 14px;
+	gap: 12px;
+	cursor: pointer;
+	text-align: left;
+}
+
+.chat-product-card:hover {
+	background: #ffedd5;
+}
+
+.chat-product-card__thumb-wrapper {
+	width: 60px;
+	height: 60px;
+	border-radius: 4px;
+	overflow: hidden;
+	flex-shrink: 0;
+	background: #e5e7eb;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.chat-product-card__thumb {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.chat-product-card__thumb-fallback {
+	width: 100%;
+	height: 100%;
+	background: #6b7280;
+}
+
+.chat-product-card__info {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 4px;
+	min-width: 0;
+}
+
+.chat-product-card__name {
+	font-family: "Nunito Sans";
+	font-size: 16px;
+	font-weight: 700;
+	color: #111827;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.chat-product-card__price {
+	font-family: "Nunito Sans";
+	font-size: 18px;
+	font-weight: 700;
+	color: #fca734;
+}
+
+.product-modal__empty {
+	padding: 18px 20px;
+	font-size: 14px;
+	color: #6b7280;
+	text-align: center;
+}
+
+.pam-backdrop {
+	position: fixed;
+	inset: 0;
+	background: rgba(0, 0, 0, 0.35);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	z-index: 9999;
+}
+
+.pam-card {
+	width: 600px;
+	max-width: calc(100vw - 24px);
+	height: 720px;
+	max-height: calc(100vh - 24px);
+	background: #fff;
+	border-radius: 8px;
+	position: relative;
+	padding: 24px;
+	overflow: hidden;
+	box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+	display: flex;
+	flex-direction: column;
+}
+
+.pam-close {
+	position: absolute;
+	top: 14px;
+	right: 16px;
+	width: 32px;
+	height: 32px;
+	border: 0;
+	background: transparent;
+	font-size: 26px;
+	cursor: pointer;
+	line-height: 32px;
+}
+
+.pam-title {
+	text-align: center;
+	font-family: "Nunito Sans", sans-serif;
+	font-weight: 700;
+	font-size: 32px;
+	margin-top: 12px;
+}
+
+.pam-subtitle {
+	text-align: center;
+	font-family: "Nunito Sans", sans-serif;
+	font-weight: 600;
+	font-size: 20px;
+	color: #6b7280;
+	margin-top: 8px;
+	margin-bottom: 16px;
+}
+
+.pam-search {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	border: 1px solid #d1d5db;
+	border-radius: 8px;
+	padding: 10px 12px;
+}
+
+.pam-search__icon {
+	color: #9ca3af;
+	font-size: 18px;
+}
+
+.pam-search__input {
+	border: 0;
+	outline: none;
+	width: 100%;
+	font-family: "Nunito Sans", sans-serif;
+	font-weight: 600;
+	font-size: 18px;
+	color: #111827;
+}
+
+.pam-list {
+	margin-top: 12px;
+	border: 1px solid #e5e7eb;
+	border-radius: 8px;
+	padding: 10px;
+	height: 420px;
+	overflow: auto;
+	background: #fff;
+}
+
+.pam-hint {
+	padding: 18px 12px;
+	text-align: center;
+	color: #6b7280;
+	font-family: "Nunito Sans", sans-serif;
+	font-weight: 600;
+	font-size: 16px;
+}
+
+.pam-item {
+	width: 100%;
+	border: 0;
+	background: rgba(107, 114, 128, 0.08);
+	border-radius: 8px;
+	padding: 10px 12px;
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	cursor: pointer;
+	text-align: left;
+	margin-bottom: 10px;
+}
+
+.pam-item--selected {
+	background: --orange-50;
+	outline: 1px solid #fca734;
+}
+
+.pam-item__thumb {
+	width: 60px;
+	height: 60px;
+	border-radius: 4px;
+	background: #6b7280;
+	overflow: hidden;
+	flex: 0 0 auto;
+}
+
+.pam-item__thumb img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+}
+
+.pam-item__info {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.pam-item__name {
+	font-family: "Nunito Sans", sans-serif;
+	font-weight: 700;
+	font-size: 16px;
+	color: #111827;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.pam-item__price {
+	font-family: "Nunito Sans", sans-serif;
+	font-weight: 700;
+	font-size: 20px;
+	color: #fca734;
+	margin-top: 4px;
+}
+
+.pam-actions {
+	margin-top: auto;
+	display: flex;
+	justify-content: center;
+	padding-top: 14px;
+}
+
+.pam-attach {
+	width: 134px;
+	height: 40px;
+	border-radius: 12px;
+	border: 1px solid #cbd5e1;
+	background: #fff;
+	color: #f97316;
+	font-family: "Nunito Sans", sans-serif;
+	font-weight: 700;
+	cursor: not-allowed;
+}
+
+.pam-attach--active {
+	background: #fca734;
+	border-color: #fca734;
+	color: #fff;
+	cursor: pointer;
+}

@@ -1,0 +1,222 @@
+.invoice-modal-backdrop {
+	position: fixed;
+	inset: 0;
+	background: rgba(0, 0, 0, 0.4);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	z-index: 9999;
+}
+
+.invoice-modal {
+	width: 600px;
+	height: 720px;
+	position: relative;
+	background: white;
+	border-radius: 8px;
+	overflow: hidden;
+	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+	padding: 24px 24px 16px 24px;
+}
+
+.invoice-modal__close-btn {
+	position: absolute;
+	top: 18px;
+	right: 18px;
+	width: 32px;
+	height: 32px;
+	border: none;
+	background: transparent;
+	cursor: pointer;
+}
+
+.invoice-modal__close-icon {
+	display: block;
+	width: 16px;
+	height: 16px;
+	margin: 8px;
+	border: 2px solid #111;
+	border-radius: 2px;
+	position: relative;
+}
+
+.invoice-modal__close-icon::before,
+.invoice-modal__close-icon::after {
+	content: '';
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 18px;
+	height: 2px;
+	background: #111;
+	transform-origin: center;
+}
+
+.invoice-modal__close-icon::before {
+	transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.invoice-modal__close-icon::after {
+	transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+.invoice-modal__title {
+	text-align: center;
+	font-family: 'Nunito Sans';
+	font-weight: 700;
+	font-size: 32px;
+	margin: 20px 0 20px;
+	color: #000;
+}
+
+.invoice-modal__list {
+	height: 500px;
+	border-radius: 8px;
+	border: 1px solid #E5E7EB;
+	overflow: auto;
+	padding: 12px;
+}
+
+.invoice-modal__empty {
+	padding: 18px 12px;
+	color: #6B7280;
+	font-family: 'Nunito Sans';
+	font-weight: 600;
+	font-size: 14px;
+	text-align: center;
+}
+
+.invoice-item {
+	width: 100%;
+	height: 93px;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	border-radius: 8px;
+	border: none;
+	background: transparent;
+	cursor: pointer;
+	padding: 10px;
+	text-align: left;
+}
+
+.invoice-item:hover {
+	background: rgba(249, 115, 22, 0.06);
+}
+
+.invoice-item--selected {
+	background: #FFEDD5; /* orange-100 */
+}
+
+.invoice-item__thumb {
+	width: 70px;
+	height: 70px;
+	border-radius: 4px;
+	overflow: hidden;
+	flex: 0 0 auto;
+	background: #6B7280;
+}
+
+.invoice-item__thumb-img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+}
+
+.invoice-item__thumb-fallback {
+	width: 100%;
+	height: 100%;
+	background: #6B7280;
+}
+
+.invoice-item__meta {
+	flex: 1;
+	min-width: 0;
+}
+
+.invoice-item__receipt {
+	font-family: 'Nunito Sans';
+	font-weight: 400;
+	font-size: 16px;
+	color: #000;
+	margin-bottom: 4px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.invoice-item__product {
+	font-family: 'Nunito Sans';
+	font-weight: 700;
+	font-size: 16px;
+	color: #000;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	margin-bottom: 6px;
+}
+
+.invoice-item__price {
+	font-family: 'Nunito Sans';
+	font-weight: 700;
+	font-size: 20px;
+	color: #FCA734;
+}
+
+.invoice-item__right {
+	width: 160px;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 8px;
+}
+
+.invoice-item__datetime {
+	font-family: 'Nunito Sans', sans-serif;
+	font-weight: 400;
+	font-size: 12px;
+	color: #000;
+	text-align: right;
+}
+
+.invoice-item__status-pill {
+	display: inline-block;
+	padding: 4px 10px;
+	border-radius: 4px;
+	background: #FED7AA; /* orange-200 */
+	color: #C2410C; /* orange-700 */
+	font-family: 'Nunito Sans', sans-serif;
+	font-weight: 700;
+	font-size: 12px;
+}
+
+.invoice-modal__footer {
+	margin-top: 16px;
+	display: flex;
+	justify-content: center;
+}
+
+.invoice-modal__attach-btn {
+	width: 134px;
+	height: 40px;
+	border-radius: 12px;
+	font-family: 'Nunito Sans', sans-serif;
+	font-weight: 700;
+	font-size: 16px;
+	cursor: pointer;
+}
+
+.invoice-modal__attach-btn--disabled {
+	background: transparent;
+	border: 1px solid #CBD5E1;
+	color: #F97316;
+	cursor: not-allowed;
+	opacity: 0.9;
+}
+
+.invoice-modal__attach-btn--primary {
+	background: #FCA734;
+	border: 1px solid #FCA734;
+	color: #fff;
+}
