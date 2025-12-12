@@ -12,14 +12,20 @@ async function sessionAuth(socket, next) {
         const cookies = socket.handshake.headers.cookie;
 
         if (!cookies) {
-            return next(new Error('No session cookie provided'));
+            socket.data.userId = null;
+            socket.data.role = 'GUEST';
+            socket.data.sessionId = null;
+            return next();
         }
 
         // Parse PHP session cookie (format: PHPSESSID=xxx)
         const sessionMatch = cookies.match(/PHPSESSID=([^;]+)/);
 
         if (!sessionMatch) {
-            return next(new Error('Invalid session cookie'));
+            socket.data.userId = null;
+            socket.data.role = 'GUEST';
+            socket.data.sessionId = null;
+            return next();
         }
 
         const sessionId = sessionMatch[1];
@@ -31,23 +37,31 @@ async function sessionAuth(socket, next) {
             sessionData = await getSessionById(sessionId);
         } catch (error) {
             console.error('Redis session read error:', error);
-            return next(new Error('Session read failed'));
+            socket.data.userId = null;
+            socket.data.role = 'GUEST';
+            socket.data.sessionId = null;
+            return next();
         }
 
         if (!sessionData) {
-            return next(new Error('Session not found or expired'));
+            socket.data.userId = null;
+            socket.data.role = 'GUEST';
+            socket.data.sessionId = null;
+            return next();
         }
 
         // Parse PHP session data using shared helper
         const parsed = parsePHPSession(sessionData);
         if (!parsed || !parsed.user || !parsed.user.user_id || !parsed.user.role) {
-            return next(new Error('User not logged in'));
+            socket.data.userId = null;
+            socket.data.role = 'GUEST';
+            socket.data.sessionId = null;
+            return next();
         }
 
         // Attach user data to socket
         socket.data.userId = parsed.user.user_id;
         socket.data.role = parsed.user.role;
-        socket.data.userName = parsed.user.name || parsed.user.username || 'Pengguna';
         socket.data.sessionId = sessionId;
 
         // Update session TTL (30 minutes = 1800 seconds)
@@ -56,7 +70,10 @@ async function sessionAuth(socket, next) {
         next();
     } catch (error) {
         console.error('Session authentication error:', error);
-        next(new Error('Authentication failed'));
+        socket.data.userId = null;
+        socket.data.role = 'GUEST';
+        socket.data.sessionId = null;
+        next();
     }
 }
 

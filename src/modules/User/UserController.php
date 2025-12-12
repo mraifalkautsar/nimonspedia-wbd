@@ -175,15 +175,9 @@ class UserController
             if ($store) {
                 $_SESSION['store_id'] = $store['store_id'];
                 $redirect = '/seller/dashboard'; 
-            } else {
-                $errors['form'] = ['Akun seller Anda tidak terkait dengan toko manapun.'];
-                if ($this->isAjax()) {
-                    $this->jsonResponse(['success' => false, 'errors' => $errors], 401);
-                    return;
-                }
-                $_SESSION['auth_errors'] = $errors;
-                header('Location: /login', true, 303);
-                exit;
+            } 
+            elseif ($role === 'ADMIN') {
+                $redirect = '/admin/reviews';
             }
         }
 

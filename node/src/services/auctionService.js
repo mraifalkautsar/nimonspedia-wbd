@@ -105,14 +105,20 @@ class AuctionService {
             const { rows: [user] } = await client.query(SQL.GET_USER_BALANCE_LOCK, [bidderId]);
             const balance = user?.balance || 0;
 
-            if (balance < bidAmount) throw new Error('Insufficient balance');
+            let amountToDeduct = bidAmount;
 
-            await client.query(SQL.DEDUCT_BALANCE, [bidAmount, bidderId]);
+            if (prevBid && prevBid.bidder_id === bidderId) {
+                amountToDeduct = bidAmount - prevBid.bid_amount;
+            }
+
+            if (balance < amountToDeduct) throw new Error('Insufficient balance');
+
+            await client.query(SQL.DEDUCT_BALANCE, [amountToDeduct, bidderId]);
 
             const bidResult = await client.query(SQL.INSERT_BID, [auctionId, bidderId, bidAmount]);
             await client.query(SQL.UPDATE_PRICE, [bidAmount, auctionId]);
 
-            if (prevBid) {
+            if (prevBid && prevBid.bidder_id !== bidderId) {
                 await client.query(SQL.REFUND_BALANCE, [prevBid.bid_amount, prevBid.bidder_id]);
             }
 
@@ -144,8 +150,16 @@ class AuctionService {
 
         const { rows: [user] } = await query(SQL.GET_USER_BALANCE, [bidderId]);
         const balance = parseFloat(user?.balance || 0);
-        if (balance < bidAmount) {
-            return { valid: false, error: `Insufficient balance. Required: ${bidAmount}, Available: ${balance}` };
+
+        const { rows: [prevBid] } = await query(SQL.GET_PREVIOUS_BID, [auctionId]);
+
+        let requiredBalance = bidAmount;
+        if (prevBid && prevBid.bidder_id === bidderId) {
+            requiredBalance = bidAmount - parseFloat(prevBid.bid_amount);
+        }
+
+        if (balance < requiredBalance) {
+            return { valid: false, error: `Insufficient balance. Required: ${requiredBalance}, Available: ${balance}` };
         }
 
         return { valid: true };
@@ -204,28 +218,13 @@ class AuctionService {
             const { rows: bidRows } = await trx.query(SQL.GET_WINNER, [auctionId]);
             const winner = bidRows[0];
 
-            await trx.query(SQL.END_AUCTION, [winner?.bidder_id || null, auctionId]);
-
-            let orderId = null;
             if (winner) {
-                const { rows: orderRows } = await trx.query(SQL.CREATE_ORDER, [
-                    winner.bidder_id,
-                    auction.store_id,
-                    winner.bid_amount
-                ]);
-
-                orderId = orderRows[0].order_id;
-
-                await trx.query(SQL.CREATE_ORDER_ITEM, [
-                    orderId,
-                    auction.product_id,
-                    auction.quantity,
-                    winner.bid_amount,
-                    winner.bid_amount
-                ]);
+                throw new Error('Cannot manually stop auction with bids. It will auto-end after 15 seconds.');
             }
 
-            return { winner, orderId, stopped_by: 'seller' };
+            await trx.query(SQL.END_AUCTION, [null, auctionId]);
+
+            return { winner: null, orderId: null, stopped_by: 'seller' };
         });
     }
 

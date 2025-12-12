@@ -45,13 +45,6 @@ try {
     <?php if (isset($_ENV['APP_ENV']) && $_ENV['APP_ENV'] === 'development'): ?>
     <script src="/assets/js/cart-badge-debug.js"></script>
     <?php endif; ?>
-
-    <?php $sessionUser = $_SESSION['user'] ?? null;?>
-    <script>
-    // objek ini yang nanti dibaca React
-    window.__APP_USER__ = <?php echo json_encode($sessionUser); ?>;
-    </script>
-
 </head>
 <body>
 

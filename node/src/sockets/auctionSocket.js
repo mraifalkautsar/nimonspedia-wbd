@@ -73,11 +73,6 @@ function auctionSocket(io, socket, timerManager) {
         try {
             const { auction_id, bid_amount } = validatePlaceBid(data);
 
-            const remaining = timerManager.getTimeRemaining(auction_id);
-            if (remaining <= 0) {
-                return socket.emit('bid_error', { message: 'Auction has ended' });
-            }
-
             // Validate bid
             const validation = await auctionService.validateBid(auction_id, userId, bid_amount);
 
@@ -87,7 +82,13 @@ function auctionSocket(io, socket, timerManager) {
 
             // Place bid (atomic transaction)
             const bid = await auctionService.placeBid(auction_id, userId, bid_amount);
-            timerManager.resetTimer(auction_id);
+
+            const bids = await auctionService.getCurrentBids(auction_id, 1);
+            if (bids.length === 1) {
+                timerManager.startTimer(auction_id, 15);
+            } else {
+                timerManager.resetTimer(auction_id);
+            }
 
             // Emit success to bidder
             socket.emit('bid_placed', {
@@ -165,14 +166,16 @@ function auctionSocket(io, socket, timerManager) {
             timerManager.stopTimer(auction_id);
 
             const roomName = `auction_${auction_id}`;
-            io.to(roomName).emit('auction_ended', {
+            const auctionEndedData = {
                 auction_id,
                 winner_id: result.winner?.bidder_id || null,
                 final_price: result.winner?.bid_amount || null,
                 order_id: result.orderId || null,
                 stopped_by: 'seller',
                 ended_at: new Date().toISOString()
-            });
+            };
+            io.to(roomName).emit('auction_ended', auctionEndedData);
+            io.to('auction_list_view').emit('auction_ended', auctionEndedData);
 
             socket.emit('auction_stopped', { success: true, ...result });
 

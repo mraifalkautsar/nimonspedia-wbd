@@ -63,7 +63,7 @@ export default function AuctionListPage() {
     }
 
     useEffect(() => {
-        setAuctions([])
+        // setAuctions([])
         setCursor(null)
         loadAuctions()
     }, [activeTab, debouncedSearch])

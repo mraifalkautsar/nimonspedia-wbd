@@ -56,14 +56,20 @@
                                                     "product_id"
                                                 ]; ?>">
                                                     <img src="<?php echo htmlspecialchars(
-                                                        $item["main_image_path"] ? str_replace(
-                                                            "public/",
-                                                            "/",
-                                                            $item["main_image_path"]
-                                                        ) : "/assets/images/placeholder-product.jpg",
+                                                        $item["main_image_path"]
+                                                            ? str_replace(
+                                                                "public/",
+                                                                "/",
+                                                                $item[
+                                                                    "main_image_path"
+                                                                ],
+                                                            )
+                                                            : "/assets/images/placeholder-product.jpg",
                                                     ); ?>"
                                                          alt="<?php echo htmlspecialchars(
-                                                             $item["product_name"],
+                                                             $item[
+                                                                 "product_name"
+                                                             ],
                                                          ); ?>">
                                                 </a>
                                             </div>
@@ -189,12 +195,14 @@
                                 <span><?php echo htmlspecialchars(
                                     $store["store_name"],
                                 ); ?></span>
-                                <span class="store-subtotal-amount" data-store-name="<?php echo htmlspecialchars($store["store_name"]); ?>">Rp <?php echo number_format(
-                                    $store["subtotal"],
-                                    0,
-                                    ",",
-                                    ".",
-                                ); ?></span>
+                                <span class="store-subtotal-amount" data-store-name="<?php echo htmlspecialchars(
+                                    $store["store_name"],
+                                ); ?>">Rp <?php echo number_format(
+    $store["subtotal"],
+    0,
+    ",",
+    ".",
+); ?></span>
                             </div>
                         <?php endforeach; ?>
 
@@ -210,7 +218,7 @@
                             ); ?></span>
                         </div>
                     </div>
-                    
+
                     <?php if ($checkoutEnabled ?? true): ?>
                         <div class="flex flex-col gap-3">
                             <a href="/checkout" class="component-button primary btn-block btn-checkout">
@@ -228,7 +236,10 @@
                                 </svg>
                                 <div>
                                     <strong>Checkout Tidak Tersedia</strong>
-                                    <p><?php echo htmlspecialchars($checkoutDisabledReason ?? 'Fitur checkout sedang dalam pemeliharaan'); ?></p>
+                                    <p><?php echo htmlspecialchars(
+                                        $checkoutDisabledReason ??
+                                            "Fitur checkout sedang dalam pemeliharaan",
+                                    ); ?></p>
                                 </div>
                             </div>
                             <a href="/products" class="component-button secondary btn-block" style="margin-top: var(--space-md);">
@@ -309,14 +320,13 @@
 </style>
 
 <!-- Feature Flag Client Script -->
-<?php if (class_exists('\Core\FeatureFlags')): ?>
-<?php echo \Core\FeatureFlags::getClientScript(); ?>
+<?php if (class_exists("\Core\FeatureFlags")): ?>
 
 <script>
 // Listen for checkout feature flag changes
 window.addEventListener('featureFlagChanged', function(e) {
     const { flagName, enabled, reason } = e.detail;
-    
+
     if (flagName === 'checkout_enabled') {
         if (!enabled) {
             // Checkout disabled - update UI
@@ -334,13 +344,13 @@ function disableCheckoutUI(reason) {
     if (checkoutBtn) {
         checkoutBtn.style.display = 'none';
     }
-    
+
     // Hide checkout note
     const checkoutNote = document.querySelector('.checkout-note');
     if (checkoutNote) {
         checkoutNote.style.display = 'none';
     }
-    
+
     // Show disabled notice
     const summaryCard = document.querySelector('.component-summary-card');
     if (summaryCard && !document.querySelector('.feature-disabled-notice')) {
@@ -364,14 +374,14 @@ function disableCheckoutUI(reason) {
         `;
         summaryCard.querySelector('.summary-details').insertAdjacentElement('afterend', notice);
     }
-    
+
     // Disable quantity controls and delete buttons
     document.querySelectorAll('.quantity-controls button, .delete-button').forEach(btn => {
         btn.style.opacity = '0.5';
         btn.style.cursor = 'not-allowed';
         btn.style.pointerEvents = 'none';
     });
-    
+
     // Show notification
     if (typeof showFlashPopup === 'function') {
         showFlashPopup('Checkout telah dinonaktifkan', 'warning');
@@ -384,26 +394,26 @@ function enableCheckoutUI() {
     if (notice) {
         notice.remove();
     }
-    
+
     // Show checkout button
     const checkoutBtn = document.querySelector('.btn-checkout');
     if (checkoutBtn) {
         checkoutBtn.style.display = 'block';
     }
-    
+
     // Show checkout note
     const checkoutNote = document.querySelector('.checkout-note');
     if (checkoutNote) {
         checkoutNote.style.display = 'block';
     }
-    
+
     // Re-enable quantity controls and delete buttons
     document.querySelectorAll('.quantity-controls button, .delete-button').forEach(btn => {
         btn.style.opacity = '1';
         btn.style.cursor = 'pointer';
         btn.style.pointerEvents = 'auto';
     });
-    
+
     // Show notification
     if (typeof showFlashPopup === 'function') {
         showFlashPopup('Checkout sekarang tersedia!', 'success');

@@ -34,22 +34,27 @@ class Product
         $this->created_at = $data["created_at"];
         $this->updated_at = $data["updated_at"];
         $this->deleted_at = $data["deleted_at"] ?? null;
+        $this->store_name = $data["store_name"] ?? null;
         $this->category_name = $data["category_name"] ?? null;
-        $this->average_rating = isset($data["average_rating"]) ? (float) $data["average_rating"] : 0.0;
-        $this->review_count = isset($data["review_count"]) ? (int) $data["review_count"] : 0;
+        $this->average_rating = isset($data["average_rating"])
+            ? (float) $data["average_rating"]
+            : 0.0;
+        $this->review_count = isset($data["review_count"])
+            ? (int) $data["review_count"]
+            : 0;
     }
 
     public static function findById(int $productId): ?Product
     {
         $pdo = Database::getInstance();
         $stmt = $pdo->prepare("
-            SELECT 
+            SELECT
                 p.*,
                 c.name as category_name
             FROM products p
             LEFT JOIN category_item ci ON p.product_id = ci.product_id
             LEFT JOIN categories c ON ci.category_id = c.category_id
-            WHERE p.product_id = :product_id 
+            WHERE p.product_id = :product_id
             AND p.deleted_at IS NULL
         ");
         $stmt->execute(["product_id" => $productId]);
@@ -83,8 +88,31 @@ class Product
         ?int $maxPrice,
         int $page,
         int $limit,
-        bool $advancedSearch = false
+        bool $advancedSearch = false,
     ): array {
+        try {
+            $redis = Database::getRedisInstance();
+            $cacheKey = "product_search:" . md5(json_encode(func_get_args()));
+
+            $cachedResult = $redis->get($cacheKey);
+
+            if ($cachedResult) {
+                $result = unserialize($cachedResult);
+                $products = [];
+                foreach ($result["data"] as $data) {
+                    $products[] = new self((array) $data);
+                }
+                $result["data"] = $products;
+                return $result;
+            }
+        } catch (\RedisException $e) {
+            error_log(
+                "Redis connection failed in Product::search: " .
+                    $e->getMessage(),
+            );
+            $redis = null;
+        }
+
         $pdo = Database::getInstance();
         $offset = ($page - 1) * $limit;
 
@@ -100,7 +128,8 @@ class Product
         ";
 
         if (!empty($categoryIds)) {
-            $joinClause = " JOIN category_item ci ON p.product_id = ci.product_id";
+            $joinClause =
+                " JOIN category_item ci ON p.product_id = ci.product_id";
             $sql .= $joinClause;
             $countSql .= $joinClause;
         }
@@ -129,9 +158,10 @@ class Product
             foreach ($categoryIds as $i => $id) {
                 $key = ":cat_id_" . $i;
                 $catPlaceholders[] = $key;
-                $params[$key] = (int)$id;
+                $params[$key] = (int) $id;
             }
-            $where[] = "ci.category_id IN (" . implode(', ', $catPlaceholders) . ")";
+            $where[] =
+                "ci.category_id IN (" . implode(", ", $catPlaceholders) . ")";
         }
         if ($minPrice !== null) {
             $where[] = "p.price >= :min_price";
@@ -147,7 +177,7 @@ class Product
             $sql .= $whereClause;
             $countSql .= $whereClause;
         }
-        
+
         $countStmt = $pdo->prepare($countSql);
         $countStmt->execute($params);
         $total = (int) $countStmt->fetchColumn();
@@ -162,21 +192,31 @@ class Product
 
         $products = [];
         foreach ($productsData as $data) {
-            $product = new self($data);
-            $product->store_name = $data["store_name"];
-            $products[] = $product;
+            $products[] = new self($data);
         }
 
-        return [
+        $result = [
             "data" => $products,
             "total" => $total,
             "page" => $page,
             "limit" => $limit,
         ];
+
+        if (isset($redis)) {
+            // Product objects can be heavy, so we serialize the raw data
+            $cacheableResult = $result;
+            $cacheableResult["data"] = $productsData; // Cache raw array data
+            $redis->setex($cacheKey, 300, serialize($cacheableResult)); // Cache for 5 minutes
+        }
+
+        return $result;
     }
 
-    public static function findByStoreId(int $storeId, int $page = 1, int $limit = 8): array
-    {
+    public static function findByStoreId(
+        int $storeId,
+        int $page = 1,
+        int $limit = 8,
+    ): array {
         $pdo = Database::getInstance();
         $offset = ($page - 1) * $limit;
 
@@ -193,23 +233,21 @@ class Product
         ";
 
         $countStmt = $pdo->prepare($countSql);
-        $countStmt->execute([':store_id' => $storeId]);
+        $countStmt->execute([":store_id" => $storeId]);
         $total = (int) $countStmt->fetchColumn();
 
         $sql .= " ORDER BY p.product_id DESC LIMIT :limit OFFSET :offset";
         $stmt = $pdo->prepare($sql);
         $stmt->execute([
-            ':store_id' => $storeId,
-            ':limit' => $limit,
-            ':offset' => $offset
+            ":store_id" => $storeId,
+            ":limit" => $limit,
+            ":offset" => $offset,
         ]);
         $productsData = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         $products = [];
         foreach ($productsData as $data) {
-            $product = new self($data);
-            $product->store_name = $data['store_name'];
-            $products[] = $product;
+            $products[] = new self($data);
         }
 
         return [

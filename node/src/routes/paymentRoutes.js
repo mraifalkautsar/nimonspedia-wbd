@@ -1,7 +1,6 @@
 const express = require('express');
 const router = express.Router();
 const paymentController = require('../controllers/paymentController');
-const { verifyToken } = require('../middleware/auth');
 
 //  Webhook - NO AUTH (verified by Midtrans signature)
 router.post('/notification', 
@@ -13,19 +12,16 @@ router.get('/health',
     paymentController.healthCheck.bind(paymentController)
 );
 
-//  Protected endpoints - REQUIRE JWT
+//  Protected endpoints
 router.post('/topup', 
-    verifyToken,
     paymentController.createTopup.bind(paymentController)
 );
 
 router.get('/my-topups', 
-    verifyToken,
     paymentController.getUserTopups.bind(paymentController)
 );
 
 router.get('/status/:orderId', 
-    verifyToken,
     paymentController.getPaymentStatus.bind(paymentController)
 );
 

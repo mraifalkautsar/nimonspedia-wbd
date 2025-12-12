@@ -1,15 +1,18 @@
 import { useCallback } from 'react'
 import toast from 'react-hot-toast'
 import { useNavigate } from 'react-router-dom'
-import useAuthStore from '../stores/authStore'
 
 /**
  * Custom hook for handling API errors consistently
  * Provides standardized error handling with toast notifications
  */
 export function useErrorHandler() {
+
   const navigate = useNavigate()
-  const clearAuth = useAuthStore((s) => s.clearAuth)
+  const clearAuth = useCallback(() => {
+    localStorage.removeItem('adminAccessToken')
+    localStorage.removeItem('adminUser')
+  }, [])
 
   const handleError = useCallback((error, customMessage = null) => {
     console.error('API Error:', error)
