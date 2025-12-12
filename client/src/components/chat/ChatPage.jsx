@@ -8,8 +8,14 @@ import {
     ensureRoom,
     fetchStoresForChat,
     uploadChatImage,
+    fetchInvoicesForRoom,
+    fetchOrderDetail,
 } from '../../api/chat';
 import { useChatSocket } from '../../hooks/useChatSocket';
+import { ProductAttachModal } from './ProductAttachModal';
+import { ProductMessageCard } from './ProductMessageCard';
+import { InvoiceAttachModal } from './InvoiceAttachModal';
+import { InvoiceDetailModal } from './InvoiceDetailModal';
 
 function formatRoomDateLabel(dateString) {
     if (!dateString) return '';
@@ -71,6 +77,19 @@ export function ChatPage() {
     const [storeOptions, setStoreOptions] = useState([]);
     const [storesLoading, setStoresLoading] = useState(false);
 
+    const [productModalOpen, setProductModalOpen] = useState(false);
+    const [products, setProducts] = useState([]);
+    const [productsLoading, setProductsLoading] = useState(false);
+    const [productSearch, setProductSearch] = useState('');
+
+    const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
+    const [invoices, setInvoices] = useState([]);
+    const [invoicesLoading, setInvoicesLoading] = useState(false);
+
+    const [invoiceDetailOpen, setInvoiceDetailOpen] = useState(false);
+    const [invoiceDetailLoading, setInvoiceDetailLoading] = useState(false);
+    const [invoiceDetail, setInvoiceDetail] = useState(null);
+
     const activeRoom = useMemo(
         () =>
             rooms.find(
@@ -107,9 +126,6 @@ export function ChatPage() {
         fetchChatRooms({ role: roleUpper, user })
             .then(async (data) => {
                 let roomsData = data || [];
-
-                // datang dari store detail & sebagai BUYER:
-                // pastikan room ada (ensureRoom), lalu reload rooms
                 if (storeIdFromUrl && isBuyer) {
                     const storeIdNum = Number(storeIdFromUrl);
                     const buyerId = user.user_id ?? user.id;
@@ -138,6 +154,12 @@ export function ChatPage() {
                     ...room,
                     dateLabel: formatRoomDateLabel(room.lastMessageAt),
                 }));
+
+                roomsData.sort((a, b) => {
+                    const aTime = a.lastMessageAt ? new Date(a.lastMessageAt).getTime() : 0;
+                    const bTime = b.lastMessageAt ? new Date(b.lastMessageAt).getTime() : 0;
+                    return bTime - aTime;
+                });
 
                 setRooms(roomsData);
 
@@ -177,6 +199,7 @@ export function ChatPage() {
         sendMessage: sendSocketMessage,
         messages,
         typingUser,
+        messagesLoading,
     } = useChatSocket(
         activeRoom
             ? {
@@ -219,7 +242,15 @@ export function ChatPage() {
 			}
 
 			updated.splice(index, 1);
-			return [room, ...updated];
+			updated.unshift(room);
+			
+			updated.sort((a, b) => {
+				const aTime = a.lastMessageAt ? new Date(a.lastMessageAt).getTime() : 0;
+				const bTime = b.lastMessageAt ? new Date(b.lastMessageAt).getTime() : 0;
+				return bTime - aTime; // DESC order
+			});
+			
+			return updated;
 		});
 	}
 
@@ -251,7 +282,6 @@ export function ChatPage() {
             buyer_id: room.buyer_id,
         });
 
-        // reset unread saat dibuka
         setRooms((prev) =>
             prev.map((r) =>
                 Number(r.store_id) === Number(room.store_id) &&
@@ -261,6 +291,58 @@ export function ChatPage() {
             )
         );
     };
+
+    useEffect(() => {
+        if (!productModalOpen || !activeRoom?.store_id) return;
+
+        const controller = new AbortController();
+
+        const fetchProducts = async () => {
+            try {
+                setProductsLoading(true);
+
+                const qs = new URLSearchParams({
+                    store_id: activeRoom.store_id,
+                    q: productSearch,
+                });
+
+                const res = await fetch(`/node/api/products?${qs.toString()}`, {
+                    signal: controller.signal,
+                });
+
+                const json = await res.json();
+                setProducts(json.data || []);
+            } catch (e) {
+                if (e.name !== 'AbortError') {
+                    console.error('fetch products error', e);
+                    setProducts([]);
+                }
+            } finally {
+                setProductsLoading(false);
+            }
+        };
+
+        fetchProducts();
+        return () => controller.abort();
+    }, [productModalOpen, activeRoom?.store_id, productSearch]);
+
+    useEffect(() => {
+        if (!invoiceModalOpen) return;
+        if (!activeRoom || !user) return;
+
+        setInvoicesLoading(true);
+        fetchInvoicesForRoom({
+            storeId: activeRoom.store_id,
+            buyerId: activeRoom.buyer_id,
+            user,
+        })
+            .then((data) => setInvoices(data || []))
+            .catch((err) => {
+                console.error(err);
+                setInvoices([]);
+            })
+            .finally(() => setInvoicesLoading(false));
+    }, [invoiceModalOpen, activeRoom, user]);
 
     const handleSendMessage = async (text) => {
         if (!text.trim() || !activeRoom || !user) return;
@@ -297,7 +379,6 @@ export function ChatPage() {
             }
 
             // 2) kirim message_type = 'image' via socket
-            // gunakan socket langsung supaya pakai skema yang sama dengan text
             if (socket) {
                 socket.emit('send_message', {
                     store_id,
@@ -311,6 +392,68 @@ export function ChatPage() {
             alert(err.message || 'Gagal mengirim gambar');
         }
     };
+
+    function handleAttachProduct(product) {
+        if (!socket || !connected || !activeRoom || !product) return;
+
+        const { store_id, buyer_id } = activeRoom;
+
+        socket.emit('send_message', {
+            store_id,
+            buyer_id,
+            message_type: 'item_preview',
+            product_id: product.id,
+            content: JSON.stringify({
+                kind: 'product',
+                product: {
+                    id: product.id,
+                    store_id: product.store_id,
+                    name: product.name,
+                    price: product.price,
+                    priceFormatted: product.priceFormatted,
+                    imageUrl: product.imageUrl,
+                    url: product.productUrl || product.url,
+                },
+            }),
+        });
+    }
+
+    function handleAttachInvoice(invoice) {
+        if (!socket || !connected || !activeRoom || !invoice) return;
+
+        const { store_id, buyer_id } = activeRoom;
+
+        socket.emit('send_message', {
+            store_id,
+            buyer_id,
+            message_type: 'item_preview',
+            content: JSON.stringify({
+                kind: 'invoice',
+                invoice,
+            }),
+        });
+    }
+
+    async function handleOpenInvoiceDetail(invoice) {
+        if (!invoice?.order_id || !user) return;
+
+        setInvoiceDetailOpen(true);
+        setInvoiceDetailLoading(true);
+        setInvoiceDetail(null);
+
+        try {
+            const detail = await fetchOrderDetail({
+                orderId: invoice.order_id,
+                user,
+            });
+            setInvoiceDetail(detail);
+        } catch (err) {
+            console.error(err);
+            setInvoiceDetail(null);
+        } finally {
+            setInvoiceDetailLoading(false);
+        }
+    }
 
     // 5. Loading / no user
     if (authLoading && !user) {
@@ -358,6 +501,7 @@ export function ChatPage() {
             <ChatDetailLayout
                 rooms={rooms}
                 messages={messages}
+                messagesLoading={messagesLoading}
                 activeRoomKey={activeRoomKey}
                 socket={socket}
                 onSelectRoom={handleSelectRoom}
@@ -375,6 +519,7 @@ export function ChatPage() {
                 canCreateRoom={isBuyer}
                 storeOptions={storeOptions}
                 storesLoading={storesLoading}
+                onOpenInvoice={handleOpenInvoiceDetail}
                 onCreateRoom={(storeId) => {
                     if (!user || !isBuyer) return;
                     const buyerId = user.user_id ?? user.id;
@@ -404,6 +549,40 @@ export function ChatPage() {
                         });
                 }}
                 onSendImage={handleSendImage}
+                onOpenProductPicker={() => setProductModalOpen(true)}
+                onOpenInvoicePicker={() => setInvoiceModalOpen(true)}
+                products={products}
+                productsLoading={productsLoading}
+                onProductSearch={setProductSearch}
+            />
+
+            <ProductAttachModal
+                isOpen={productModalOpen}
+                onClose={() => setProductModalOpen(false)}
+                storeName={activeRoom?.name || 'Nama Toko'}
+                products={products}
+                loading={productsLoading}
+                onSearch={setProductSearch}
+                onAttach={handleAttachProduct}
+            />
+
+            <InvoiceAttachModal
+                isOpen={invoiceModalOpen}
+                onClose={() => setInvoiceModalOpen(false)}
+                storeName={activeRoom?.name || 'Nama Toko'}
+                invoices={invoices}
+                loading={invoicesLoading}
+                onAttach={(invoice) => {
+                    setInvoiceModalOpen(false);
+                    handleAttachInvoice(invoice);
+                }}
+            />
+
+            <InvoiceDetailModal
+                isOpen={invoiceDetailOpen}
+                onClose={() => setInvoiceDetailOpen(false)}
+                loading={invoiceDetailLoading}
+                data={invoiceDetail}
             />
         </div>
     );

@@ -1,9 +1,14 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { ProductMessageCard } from './ProductMessageCard';
+import { InvoiceMessageCard } from './InvoiceMessageCard';
+import { InvoiceDetailModal } from './InvoiceDetailModal';
+
 import '../../styles/chat.css';
 
 export function ChatDetailLayout({
     rooms,
     messages,
+    messagesLoading = false,
     activeRoomKey,
     onSelectRoom,
     onSendMessage,
@@ -15,6 +20,12 @@ export function ChatDetailLayout({
     storesLoading = false,
     onCreateRoom,
     onSendImage,
+    onOpenInvoice,
+    onOpenInvoicePicker,
+    onOpenProductPicker,
+    products = [],
+    productsLoading = false,
+    onProductSearch,
 }) {
     const activeRoom =
         rooms.find(
@@ -43,6 +54,16 @@ export function ChatDetailLayout({
 
         return baseName.toLowerCase().includes(debouncedSearch.toLowerCase());
     });
+
+    // Sort filtered rooms by last_message_at DESC
+    const sortedFilteredRooms = [...filteredRooms].sort((a, b) => {
+        const aTime = a.lastMessageAt ? new Date(a.lastMessageAt).getTime() : 0;
+        const bTime = b.lastMessageAt ? new Date(b.lastMessageAt).getTime() : 0;
+        return bTime - aTime;
+    });
+
+    const hasNoRooms = rooms.length === 0;
+    const hasNoSearchResults = searchTerm.trim() && filteredRooms.length === 0;
 
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -122,16 +143,30 @@ export function ChatDetailLayout({
                         />
                     </div>
 
-                    {/* LIST ROOM – pakai filteredRooms, BUKAN rooms */}
+                    {/* LIST ROOM – pakai sortedFilteredRooms */}
                     <div className="chat-list">
-                        {filteredRooms.length === 0 ? (
+                        {hasNoRooms && canCreateRoom ? (
+                            <div className="chat-empty-state">
+                                <p style={{ color: '#6b7280', fontSize: '14px', textAlign: 'center', marginBottom: '12px' }}>
+                                    Belum ada percakapan
+                                </p>
+                                <button
+                                    type="button"
+                                    className="chat-create-room__button"
+                                    onClick={() => setShowCreateDropdown(true)}
+                                    style={{ margin: '0 auto', display: 'block' }}
+                                >
+                                    + Mulai Chat
+                                </button>
+                            </div>
+                        ) : hasNoSearchResults ? (
                             <div className="chat-empty-search">
                                 {canCreateRoom
                                     ? 'Tidak terdapat toko dengan kata kunci tersebut, silakan gunakan kata kunci lain.'
                                     : 'Tidak terdapat pembeli dengan kata kunci tersebut, silakan gunakan kata kunci lain.'}
                             </div>
                         ) : (
-                            filteredRooms.map((room) => (
+                            sortedFilteredRooms.map((room) => (
                                 <ChatListItem
                                     key={`${room.store_id}-${room.buyer_id}`}
                                     room={room}
@@ -150,7 +185,7 @@ export function ChatDetailLayout({
                 {/* PANEL KANAN */}
                 <section className="chat-popup__panel">
                     <ChatPanelHeader room={activeRoom} />
-                    <ChatThread messages={messages} activeRoom={activeRoom} socket={socket}/>
+                    <ChatThread messages={messages} messagesLoading={messagesLoading} activeRoom={activeRoom} socket={socket} onOpenInvoice={onOpenInvoice} typingUser={typingUser}/>
                     <ChatInput
                         disabled={!activeRoom}
                         onTyping={onTyping}
@@ -159,14 +194,9 @@ export function ChatDetailLayout({
                             onSendMessage?.(text);
                         }}
                         onSendImage={onSendImage}
+                        onOpenProductPicker={onOpenProductPicker}
+                        onOpenInvoicePicker={onOpenInvoicePicker}
                     />
-                    {typingUser && (
-                        <div className="chat-typing-indicator">
-                            <span style={{ fontStyle: 'italic', color: '#666', fontSize: '14px' }}>
-                                {activeRoom?.name || 'Pengguna'} sedang mengetik...
-                            </span>
-                        </div>
-                    )}
                 </section>
             </div>
         </div>
@@ -178,12 +208,12 @@ export function ChatDetailLayout({
 function ChatListItem({ room, selected, onClick }) {
     const { name, roleLabel, dateLabel, lastMessage, unreadCount } = room;
 
-    // Nama yang ditampilkan di LIST (sidebar) — dipotong pendek saja
+    // Nama yang ditampilkan di LIST (sidebar)
     const rawName = name || '';
     const displayName =
         rawName.length > 15 ? `${rawName.slice(0, 15)}…` : rawName;
 
-    // Batasi preview max 50 karakter (tetap seperti sebelumnya)
+    // Batasi preview max 50 karakter
     const rawPreview = lastMessage || '';
     const previewText =
         rawPreview.length > 50 ? `${rawPreview.slice(0, 50)}…` : rawPreview;
@@ -297,10 +327,25 @@ function ChatPanelHeader({ room }) {
     );
 }
 
-function ChatThread({ messages, activeRoom, socket }) {
+function handleAttachInvoice(invoice) {
+	if (!socket || !activeRoom || !user) return;
+
+	socket.emit('send_message', {
+		store_id: activeRoom.store_id,
+		buyer_id: activeRoom.buyer_id,
+		message_type: 'item_preview',
+		content: JSON.stringify({
+			kind: 'invoice',
+			invoice,
+		}),
+	});
+}
+
+function ChatThread({ messages, messagesLoading = false, activeRoom, socket, onOpenInvoice, typingUser }) {
 	const containerRef = useRef(null);
     const prevHeightRef = useRef(0);
     const wasAtBottomRef = useRef(true);
+    const didInitialScrollRef = useRef(false);
 
 	const handleScroll = () => {
 		const el = containerRef.current;
@@ -326,14 +371,19 @@ function ChatThread({ messages, activeRoom, socket }) {
 	useEffect(() => {
 		if (!containerRef.current) return;
 		const el = containerRef.current;
-        
-        // Only auto-scroll if user was at bottom or this is initial load
-        if (wasAtBottomRef.current || messages.length <= 1) {
+        if (wasAtBottomRef.current || !didInitialScrollRef.current) {
 		    el.scrollTop = el.scrollHeight;
+            if (messages.length > 0 && !didInitialScrollRef.current) {
+                didInitialScrollRef.current = true;
+            }
         }
 	}, [messages]);
 
-    // Setelah prepend pesan lama → pertahankan posisi scroll
+    useEffect(() => {
+        didInitialScrollRef.current = false;
+        wasAtBottomRef.current = true;
+    }, [activeRoom?.store_id, activeRoom?.buyer_id]);
+
     useEffect(() => {
         const el = containerRef.current;
         if (!el) return;
@@ -349,8 +399,17 @@ function ChatThread({ messages, activeRoom, socket }) {
     return (
         <div className="chat-thread" ref={containerRef} onScroll={handleScroll}>
             <div className="chat-thread__inner">
-                <div className="chat-thread__messages">
-                    {messages.map((msg, index) => {
+                {messagesLoading ? (
+                    <div className="chat-thread__loading">
+                        <div className="chat-loading-skeleton">
+                            <div className="chat-skeleton-bubble chat-skeleton-bubble--left"></div>
+                            <div className="chat-skeleton-bubble chat-skeleton-bubble--right"></div>
+                            <div className="chat-skeleton-bubble chat-skeleton-bubble--left"></div>
+                        </div>
+                    </div>
+                ) : (
+                    <div className="chat-thread__messages">
+                        {messages.map((msg, index) => {
                         const prev = index > 0 ? messages[index - 1] : null;
                         const showDate =
                             !prev || prev.dateKey !== msg.dateKey; // cuma kalau beda hari
@@ -374,12 +433,22 @@ function ChatThread({ messages, activeRoom, socket }) {
                                         status={msg.status}
                                         messageType={msg.messageType}
                                         imageUrl={msg.imageUrl}
+                                        content={msg.content}
+                                        onOpenInvoice={onOpenInvoice}
                                     />
                                 </div>
                             </React.Fragment>
                         );
                     })}
+                    {typingUser && (
+                        <div className="chat-typing-indicator" style={{ padding: '8px 12px' }}>
+                            <span style={{ fontStyle: 'italic', color: '#666', fontSize: '14px' }}>
+                                {typingUser} sedang mengetik...
+                            </span>
+                        </div>
+                    )}
                 </div>
+                )}
             </div>
         </div>
     );
@@ -387,66 +456,88 @@ function ChatThread({ messages, activeRoom, socket }) {
 
 
 /* bubble */
+function ChatMessageBubble({ side, text, time, status, messageType, imageUrl, content, onOpenInvoice }) {
+	const classes = [
+		'chat-bubble',
+		side === 'sender' ? 'chat-bubble--sender' : 'chat-bubble--receiver',
+	].join(' ');
 
-function ChatMessageBubble({ side, text, time, status, messageType, imageUrl }) {
-    const classes = [
-        'chat-bubble',
-        side === 'sender' ? 'chat-bubble--sender' : 'chat-bubble--receiver',
-    ].join(' ');
+	const isMine = side === 'receiver';
 
-    const isMine = side === 'receiver';
+	let statusText = '';
+	if (status === 'sent') statusText = '✓';
+	if (status === 'delivered') statusText = '✓✓';
+	if (status === 'read') statusText = '✓✓';
 
-    let statusText = '';
-    if (status === 'sent') statusText = '✓';
-    if (status === 'delivered') statusText = '✓✓';
-    if (status === 'read') statusText = '✓✓';
+	let preview = null;
+    let product = null;
+    let invoice = null;
+	if (messageType === 'item_preview' && content) {
+		try {
+			preview = JSON.parse(content);
+			if (preview?.kind === 'product') {
+				product = preview.product;
+			}
+		} catch (e) {}
+	}
 
-    return (
-        <div className={classes}>
-            <div className="chat-bubble__inner">
-                <div className="chat-bubble__text-wrap">
-                    {messageType === 'image' && imageUrl ? (
-                        <img
-                            src={imageUrl}
-                            alt="Chat image"
-                            style={{
-                                maxWidth: '250px',
-                                maxHeight: '250px',
-                                borderRadius: '8px',
-                                display: 'block',
-                            }}
-                            onError={(e) => {
-                                e.target.style.display = 'none';
-                                e.target.parentElement.innerHTML = '<p style="color: #999;">Gambar tidak dapat dimuat</p>';
-                            }}
-                        />
-                    ) : (
-                        <p className="chat-bubble__text">{text}</p>
-                    )}
-                </div>
-                    <div className="chat-bubble__meta">
-                    <span className="chat-bubble__time">{time}</span>
-                    {isMine && statusText && (
-                        <span
-                            className={
-                                'chat-bubble__status' +
-                                (status === 'read'
-                                    ? ' chat-bubble__status--read'
-                                    : '')
-                            }
-                        >
-                            {statusText}
-                        </span>
-                    )}
-                </div>
-            </div>
-        </div>
-    );
+	const kind = preview?.kind;
+    if ((messageType === 'invoice_preview' || messageType === 'invoice') && content) {
+		try {
+			const parsed = JSON.parse(content);
+			invoice = parsed?.invoice || parsed || null;
+		} catch (e) {}
+	}
+
+	return (
+		<div className={classes}>
+			<div className="chat-bubble__inner">
+				<div className="chat-bubble__text-wrap">
+					{messageType === 'image' && imageUrl ? (
+						<img
+							src={imageUrl}
+							alt="Chat image"
+							style={{
+								maxWidth: '250px',
+								maxHeight: '250px',
+								borderRadius: '8px',
+								display: 'block',
+							}}
+							onError={(e) => {
+								e.target.style.display = 'none';
+								e.target.parentElement.innerHTML =
+									'<p style="color: #999;">Gambar tidak dapat dimuat</p>';
+							}}
+						/>
+					) : messageType === 'item_preview' && product ? (
+						<ProductMessageCard product={product} />
+					) : (messageType === 'invoice_preview' || messageType === 'invoice') && invoice ? (
+						<InvoiceMessageCard invoice={invoice} onOpenInvoice={onOpenInvoice} />
+					) : (
+						<p className="chat-bubble__text">{text}</p>
+					)}
+				</div>
+
+				<div className="chat-bubble__meta">
+					<span className="chat-bubble__time">{time}</span>
+					{isMine && statusText && (
+						<span
+							className={
+								'chat-bubble__status' +
+								(status === 'read' ? ' chat-bubble__status--read' : '')
+							}
+						>
+							{statusText}
+						</span>
+					)}
+				</div>
+			</div>
+		</div>
+	);
 }
 
-/* === bagian bawah (input) === */
-
-function ChatInput({ disabled, onSend, onTyping, onSendImage }) {
+/* input */
+function ChatInput({ disabled, onSend, onTyping, onSendImage, onOpenProductPicker, onOpenInvoicePicker }) {
     const [value, setValue] = useState('');
     const [showAttachMenu, setShowAttachMenu] = useState(false);
     const typingTimeoutRef = useRef(null);
@@ -486,7 +577,18 @@ function ChatInput({ disabled, onSend, onTyping, onSendImage }) {
             return;
         }
 
-        // nanti kalau mau tambahin product / invoice bisa di-handle di sini
+        if (type === 'product') {
+            setShowAttachMenu(false);
+            onOpenProductPicker?.();
+            return;
+        }
+
+        if (type === 'invoice') {
+            setShowAttachMenu(false);
+            onOpenInvoicePicker?.();
+            return;
+        }
+
         console.log('Attach type:', type);
         setShowAttachMenu(false);
     };
@@ -512,7 +614,6 @@ function ChatInput({ disabled, onSend, onTyping, onSendImage }) {
                     onChange={(e) => {
                         setValue(e.target.value);
                         
-                        // Debounce typing event - only emit once per 500ms
                         if (onTyping && !disabled) {
                             if (typingTimeoutRef.current) {
                                 clearTimeout(typingTimeoutRef.current);
