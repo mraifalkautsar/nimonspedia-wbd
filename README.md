@@ -162,9 +162,9 @@ Untuk menjalankan aplikasi:
 | **Admin System**<br>JWT authentication, admin REST API, feature flags (user & global), proteksi endpoint | 13523011 | 13523011 |
 | **Admin Dashboard UI**<br>Login admin, user management, feature flags UI, global flags | 13523011 | 13523011 |
 | **Auction System**<br>Schema auction & bids, WebSocket bidding, timer logic, auto-create order saat auction selesai | 13523057 | 13523057 |
-| **Auction UI**<br>Auction list, auction detail, countdown real-time, bid history, seller control | — | 13523057 |
+| **Auction UI**<br>Auction list, auction detail, countdown real-time, bid history, seller control | 13523011 | 13523057 |
 | **Chat System**<br>Schema chat, WebSocket messaging, typing indicator, read receipt | 13523019 | 13523019 |
-| **Chat UI**<br>Chat sidebar, chat room UI, infinite scroll, unread badge, responsive layout | — | 13523019 |
+| **Chat UI**<br>Chat sidebar, chat room UI, infinite scroll, unread badge, responsive layout | 13523019 | 13523019 |
 | **Push Notification**<br>Push API, subscription handling, service worker, trigger notifikasi (chat, auction, order) | semua | semua |
 | **Product & Seller Management (Update M2)**<br>Integrasi auction ke produk, validasi produk sedang dilelang | 13523047 | 13523047 |
 | **Payment & Webhook (Bonus)**<br>Integrasi payment gateway (sandbox/mock), webhook, idempotency, update saldo & order | 13523047 | 13523047 |
