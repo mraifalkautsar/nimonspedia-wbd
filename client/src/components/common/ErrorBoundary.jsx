@@ -1,4 +1,4 @@
-import React from 'react'
+import React from "react";
 
 /**
  * Error Boundary Component
@@ -7,27 +7,27 @@ import React from 'react'
  */
 class ErrorBoundary extends React.Component {
   constructor(props) {
-    super(props)
+    super(props);
     this.state = {
       hasError: false,
       error: null,
-      errorInfo: null
-    }
+      errorInfo: null,
+    };
   }
 
   static getDerivedStateFromError(error) {
     // Update state so the next render will show the fallback UI
-    return { hasError: true }
+    return { hasError: true };
   }
 
   componentDidCatch(error, errorInfo) {
     // Log error details for debugging
-    console.error('ErrorBoundary caught an error:', error, errorInfo)
-    
+    console.error("ErrorBoundary caught an error:", error, errorInfo);
+
     this.setState({
       error,
-      errorInfo
-    })
+      errorInfo,
+    });
 
     // You can also log the error to an error reporting service here
     // e.g., Sentry, LogRocket, etc.
@@ -37,9 +37,9 @@ class ErrorBoundary extends React.Component {
     this.setState({
       hasError: false,
       error: null,
-      errorInfo: null
-    })
-  }
+      errorInfo: null,
+    });
+  };
 
   render() {
     if (this.state.hasError) {
@@ -89,7 +89,7 @@ class ErrorBoundary extends React.Component {
                   Try Again
                 </button>
                 <button
-                  onClick={() => (window.location.href = '/app/admin')}
+                  onClick={() => (window.location.href = "/app/admin")}
                   className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
                 >
                   Go to Dashboard
@@ -98,11 +98,11 @@ class ErrorBoundary extends React.Component {
             </div>
           </div>
         </div>
-      )
+      );
     }
 
-    return this.props.children
+    return this.props.children;
   }
 }
 
-export default ErrorBoundary
+export default ErrorBoundary;
