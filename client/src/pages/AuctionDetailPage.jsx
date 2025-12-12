@@ -87,8 +87,7 @@ export default function AuctionDetailPage() {
             setError(null)
 
             const [auctionRes, userRes] = await Promise.all([
-                fetch(`/api/auctions/${auctionId}`, { credentials: 'include' }),
-                fetch('/api/auth/me', { credentials: 'include' })
+                fetch(`/api/auctions/${auctionId}`, { credentials: 'include' })
             ])
 
             if (!auctionRes.ok) {
