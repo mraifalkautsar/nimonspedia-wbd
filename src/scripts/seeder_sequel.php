@@ -15,11 +15,11 @@
 require_once __DIR__ . '/../../config/config.php';
 
 if (!isset($pdo)) {
-    $dbHost = getenv('DB_HOST') ?: '127.0.0.1';
-    $dbName = getenv('DB_NAME') ?: 'app';
-    $dbUser = getenv('DB_USER') ?: 'postgres';
-    $dbPass = getenv('DB_PASS') ?: '';
-    $dbPort = getenv('DB_PORT') ?: '5432';
+    $dbHost = getenv('DB_HOST');
+    $dbName = getenv('DB_NAME');
+    $dbUser = getenv('DB_USER');
+    $dbPass = getenv('DB_PASSWORD');
+    $dbPort = getenv('DB_PORT');
     $dsn = "pgsql:host={$dbHost};port={$dbPort};dbname={$dbName}";
     try {
         $pdo = new PDO($dsn, $dbUser, $dbPass, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);

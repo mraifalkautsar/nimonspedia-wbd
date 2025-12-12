@@ -60,7 +60,7 @@ class JWTAuth {
      */
     public static function validateToken(string $jwt) {
         error_log(message: "Step 2.0");
-        $secret = getenv('JWT_ACCESS_SECRET') ?: null;
+        $secret = getenv('JWT_ACCESS_SECRET');
         if (!$secret) return null;
         error_log($jwt);
 

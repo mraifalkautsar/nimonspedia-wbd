@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-$host = getenv("DB_HOST") ?: "db";
-$db = getenv("DB_NAME") ?: "nimonspedia_db";
-$user = getenv("DB_USER") ?: "nimons_user";
-$pass = getenv("DB_PASSWORD") ?: "nimons_password";
-$port = getenv("DB_PORT") ?: "5432";
+$host = getenv("DB_HOST");
+$db = getenv("DB_NAME");
+$user = getenv("DB_USER");
+$pass = getenv("DB_PASSWORD");
+$port = getenv("DB_PORT");
 
 $dsn = "pgsql:host={$host};port={$port};dbname={$db};";
 
@@ -18,6 +18,6 @@ try {
     // Log the actual error to the container's error log
     error_log("DB connection failed: " . $e->getMessage());
     // Show a generic message to the user and halt execution
-    http_response_code(503); // Service Unavailable
+    http_response_code(503);
     die("Service is currently unavailable. Please try again later.");
 }

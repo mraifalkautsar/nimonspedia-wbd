@@ -1,5 +1,4 @@
 const Redis = require("ioredis");
-require("dotenv").config();
 
 /**
  * Redis client for general operations (caching, etc.)
