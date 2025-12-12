@@ -35,24 +35,23 @@ const adminFlagsRoutes = require("./routes/adminFlags");
 const adminCacheRoutes = require("./routes/adminCache");
 const featureFlagsRoutes = require("./routes/featureFlags");
 const sessionCheckRoutes = require("./routes/sessionCheck");
+const { router: internalRouter } = require('./routes/internal');
 const paymentRoutes = require("./routes/paymentRoutes");
 const chatRoutes = require("./routes/chat");
 
 // Mount routes (MOUNT DI SINI SETELAH ITU)
-app.use("/health", healthRoutes);
-app.use("/admin/auth", adminAuthRoutes);
-app.use("/admin/users", adminUsersRoutes);
-app.use("/admin/flags", adminFlagsRoutes);
-app.use("/admin/cache", adminCacheRoutes);
-app.use("/feature-flags", featureFlagsRoutes);
-app.use("/api/chat", chatRoutes);
-app.use("/api/payment", paymentRoutes);
-app.use("/session", sessionCheckRoutes);
-app.use(
-  "/uploads/chat",
-  express.static(path.join(__dirname, "../uploads/chat")),
-);
-app.use("/api/products", productsRoutes);
+app.use('/health', healthRoutes);
+app.use('/internal', internalRouter);
+app.use('/admin/auth', adminAuthRoutes);
+app.use('/admin/users', adminUsersRoutes);
+app.use('/admin/flags', adminFlagsRoutes);
+app.use('/admin/cache', adminCacheRoutes);
+app.use('/feature-flags', featureFlagsRoutes);
+app.use('/api/chat', chatRoutes);
+app.use('/api/payment', paymentRoutes);
+app.use('/session', sessionCheckRoutes);
+app.use('/uploads/chat', express.static(path.join(__dirname, '../uploads/chat')));
+app.use('/api/products', productsRoutes);
 
 // Root endpoint (buat dapetin metadata)
 app.get("/api", (req, res) => {
