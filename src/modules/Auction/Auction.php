@@ -62,7 +62,7 @@ class Auction
                 'starting_price' => (int)$row['starting_price'],
                 'current_price' => $row['current_price'] ? (int)$row['current_price'] : null,
                 'start_time' => gmdate('Y-m-d\TH:i:s\Z', strtotime($row['start_time'])),
-                'end_time' => gmdate('Y-m-d\TH:i:s\Z', strtotime($row['end_time'])),
+                'end_time' => !empty($row['end_time']) ? gmdate('Y-m-d\TH:i:s\Z', strtotime($row['end_time'])) : null,
                 'status' => $row['status'],
                 'product_name' => $row['product_name'],
                 'main_image_path' => $row['main_image_path'],

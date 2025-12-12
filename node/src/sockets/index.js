@@ -18,16 +18,18 @@ function initializeSocketHandlers(io) {
             console.log(`Found ${activeAuctions.length} active auctions, restoring timers...`);
 
             for (const auction of activeAuctions) {
-                const endTime = new Date(auction.end_time).getTime();
-                const now = Date.now();
-                const remaining = Math.ceil((endTime - now) / 1000);
+                if (auction.seconds_since_last_bid !== null) {
+                    const remaining = Math.max(0, 15 - auction.seconds_since_last_bid);
 
-                if (remaining > 0) {
-                    timerManager.startTimer(auction.auction_id, remaining);
-                    console.log(`Timer started for auction ${auction.auction_id}: ${remaining}s`);
+                    if (remaining > 0) {
+                        timerManager.startTimer(auction.auction_id, remaining);
+                        console.log(`Timer recovered for auction ${auction.auction_id}: ${remaining}s`);
+                    } else {
+                        console.log(`Auction ${auction.auction_id} timer expired, ending now...`);
+                        await auctionService.endAuction(auction.auction_id);
+                    }
                 } else {
-                    console.log(`Auction ${auction.auction_id} already ended, ending now...`);
-                    await auctionService.endAuction(auction.auction_id);
+                    console.log(`Auction ${auction.auction_id} has no bids, no timer needed`);
                 }
             }
 

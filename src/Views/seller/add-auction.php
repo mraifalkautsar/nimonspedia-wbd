@@ -122,11 +122,6 @@ if (!isset($product)) {
                                     <input type="datetime-local" id="start_time" name="start_time" class="form-control" required>
                                     <small class="help-text">Biarkan default untuk mulai sekarang.</small>
                                 </div>
-
-                                <div class="form-group">
-                                    <label for="end_time">Waktu Berakhir <span class="required">*</span></label>
-                                    <input type="datetime-local" id="end_time" name="end_time" class="form-control" required>
-                                </div>
                             </div>
 
                         </div>
