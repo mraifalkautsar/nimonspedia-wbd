@@ -1,4 +1,4 @@
-<img width="1919" height="921" alt="image" src="https://github.com/user-attachments/assets/2eee55e7-c029-41b9-b639-f8ff5d8a6fec" /># Nimonspedia Web Application
+# Nimonspedia Web Application
 ## Tugas Besar Milestone 2 IF3110 Web Based Development 2025/2026
 
 ## Deskripsi Aplikasi Web
