@@ -12,13 +12,6 @@ function startAuctionScheduler(io, timerManager) {
             console.log(`[Scheduler] ${rows.length} auction(s) started`);
 
             rows.forEach(auction => {
-                const endTime = new Date(auction.end_time).getTime();
-                const remaining = Math.ceil((endTime - Date.now()) / 1000);
-
-                if (remaining > 0) {
-                    timerManager.startTimer(auction.auction_id, remaining);
-                }
-
                 io.to('auction_list_view').emit('auction_started', {
                     auction_id: auction.auction_id,
                     auction: {
