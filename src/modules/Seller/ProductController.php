@@ -613,6 +613,21 @@ class ProductController {
             ]);
 
             $pdo->commit();
+
+            $nodeUrl = $_ENV['SOCKET_URL'] ?? 'http://nimonspedia-node:3000';
+            $triggerUrl = $nodeUrl . '/internal/trigger-scheduler';
+
+            try {
+                $ch = curl_init($triggerUrl);
+                curl_setopt($ch, CURLOPT_POST, true);
+                curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+                curl_setopt($ch, CURLOPT_TIMEOUT, 2);
+                curl_exec($ch);
+                curl_close($ch);
+            } catch (\Exception $e) {
+                error_log("Failed to trigger scheduler: " . $e->getMessage());
+            }
+
             header('Location: /seller/products?status=auction_created');
             exit;
 
