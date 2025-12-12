@@ -218,15 +218,12 @@ CREATE INDEX idx_push_subscriptions_user_id ON push_subscriptions(user_id);
 
 -- Milestone 2: Push notification preferences
 CREATE TABLE push_preferences (
-    preference_id SERIAL PRIMARY KEY,
-    user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
-    notification_type VARCHAR(50) NOT NULL, -- 'chat', 'auction_outbid', 'auction_win', 'order_status'
-    is_enabled BOOLEAN DEFAULT TRUE NOT NULL,
-    updated_at TIMESTAMP DEFAULT NOW(),
-    UNIQUE (user_id, notification_type)
+    user_id INT PRIMARY KEY NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    chat_enabled BOOLEAN DEFAULT TRUE NOT NULL,
+    auction_enabled BOOLEAN DEFAULT TRUE NOT NULL,
+    order_enabled BOOLEAN DEFAULT TRUE NOT NULL,
+    updated_at TIMESTAMP DEFAULT NOW()
 );
-
-CREATE INDEX idx_push_preferences_user_id ON push_preferences(user_id);
 
 -- Seed default feature flags
 INSERT INTO feature_flags (flag_name, is_enabled) VALUES
@@ -253,15 +250,15 @@ CREATE TABLE IF NOT EXISTS product_reviews (
     review_id SERIAL PRIMARY KEY,
     product_id INT NOT NULL,
     user_id INT NOT NULL,
-    order_id INT NOT NULL, 
+    order_id INT NOT NULL,
     rating INT NOT NULL CHECK (rating >= 1 AND rating <= 5),
     comment TEXT,
     is_hidden BOOLEAN DEFAULT FALSE, -- Untuk fitur Moderasi Admin
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    
+
     -- Constraint: Satu user hanya boleh review 1x per item di order yang sama
-    UNIQUE(order_id, product_id), 
-    
+    UNIQUE(order_id, product_id),
+
     FOREIGN KEY (product_id) REFERENCES products(product_id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
     FOREIGN KEY (order_id) REFERENCES orders(order_id) ON DELETE CASCADE
@@ -275,7 +272,7 @@ CREATE TABLE IF NOT EXISTS review_replies (
     user_id INT NOT NULL, -- ID User yang membalas (Bisa Seller atau Admin)
     reply_text TEXT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    
+
     FOREIGN KEY (review_id) REFERENCES product_reviews(review_id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
@@ -288,10 +285,10 @@ CREATE TABLE IF NOT EXISTS topups (
     payment_type VARCHAR(50),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    
-    CONSTRAINT topups_user_id_fkey 
-    FOREIGN KEY (user_id) 
-    REFERENCES users(user_id) 
+
+    CONSTRAINT topups_user_id_fkey
+    FOREIGN KEY (user_id)
+    REFERENCES users(user_id)
     ON DELETE CASCADE
 );
 
@@ -311,13 +308,13 @@ EXECUTE FUNCTION update_updated_at_column();
 -- Fungsi Penghitung
 CREATE OR REPLACE FUNCTION update_product_rating_stats() RETURNS TRIGGER AS $$
 BEGIN
-    UPDATE products 
-    SET 
+    UPDATE products
+    SET
         -- Hitung rata-rata hanya dari review yang TIDAK disembunyikan (is_hidden = FALSE)
         average_rating = COALESCE((SELECT AVG(rating) FROM product_reviews WHERE product_id = NEW.product_id AND is_hidden = FALSE), 0),
         review_count = COALESCE((SELECT COUNT(*) FROM product_reviews WHERE product_id = NEW.product_id AND is_hidden = FALSE), 0)
     WHERE product_id = NEW.product_id;
-    
+
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;

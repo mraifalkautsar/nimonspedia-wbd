@@ -56,6 +56,7 @@ $router->get('/logout', ['modules\\User\\UserController', 'logout']);
 $router->get('/profile', ['modules\\User\\UserController', 'showProfile']);
 $router->post('/profile/update', ['modules\\User\\UserController', 'updateProfile']);
 $router->post('/profile/change-password', ['modules\\User\\UserController', 'changePassword']);
+$router->post('/api/profile/push-prefs', ['modules\\User\\UserController', 'updatePushPreferences']);
 $router->post('/balance/topup', ['modules\\User\\BalanceController', 'topup']);
 
 

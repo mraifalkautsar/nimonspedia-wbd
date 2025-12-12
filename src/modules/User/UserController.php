@@ -52,10 +52,28 @@ class UserController
         $flash = $_SESSION['profile_flash'] ?? null;
         unset($_SESSION['profile_flash']);
 
+        $pdo = \Core\Database::getInstance();
+        $stmt = $pdo->prepare('SELECT * FROM push_preferences WHERE user_id = ?');
+        $stmt->execute([$_SESSION['user']['user_id']]);
+        $push_preferences = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        if (!$push_preferences) {
+            // Fallback for old users: create preferences if they don't exist
+            $stmt = $pdo->prepare('INSERT INTO push_preferences (user_id) VALUES (?)');
+            $stmt->execute([$_SESSION['user']['user_id']]);
+            $push_preferences = [
+                'user_id' => $_SESSION['user']['user_id'],
+                'chat_enabled' => true, 
+                'auction_enabled' => true, 
+                'order_enabled' => true
+            ];
+        }
+
         $this->render('auth/profile.php', [
             'csrf' => $csrf,
             'user' => $_SESSION['user'],
             'flash' => $flash,
+            'push_preferences' => $push_preferences,
         ]);
     }
 
@@ -335,6 +353,58 @@ class UserController
         $_SESSION['profile_flash'] = ['success' => true, 'message' => 'Password berhasil diubah.'];
         header('Location: /profile', true, 303);
         exit;
+    }
+
+    public function updatePushPreferences(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !$this->isAjax()) {
+            $this->jsonResponse(['success' => false, 'error' => 'Invalid request'], 400);
+            return;
+        }
+        if (empty($_SESSION['user'])) {
+            $this->jsonResponse(['success' => false, 'error' => 'Authentication required'], 401);
+            return;
+        }
+
+        $token = $this->getRequestCsrfToken();
+        if (!isset($_SESSION['csrf']) || !hash_equals((string)$_SESSION['csrf'], (string)$token)) {
+            $this->jsonResponse(['success' => false, 'error' => 'Security token mismatch'], 403);
+            return;
+        }
+        
+        $data = json_decode(file_get_contents('php://input'), true);
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            $this->jsonResponse(['success' => false, 'error' => 'Invalid JSON payload'], 400);
+            return;
+        }
+
+        $valid_keys = ['chat_enabled', 'auction_enabled', 'order_enabled'];
+        $updates = [];
+        $params = [];
+        foreach($valid_keys as $key) {
+            if (isset($data[$key]) && is_bool($data[$key])) {
+                $updates[] = "$key = :$key";
+                $params[$key] = $data[$key];
+            }
+        }
+
+        if (empty($updates)) {
+            $this->jsonResponse(['success' => false, 'error' => 'No valid preferences to update'], 400);
+            return;
+        }
+        
+        $params['user_id'] = $_SESSION['user']['user_id'];
+        $query = 'UPDATE push_preferences SET ' . implode(', ', $updates) . ' WHERE user_id = :user_id';
+
+        try {
+            $pdo = \Core\Database::getInstance();
+            $stmt = $pdo->prepare($query);
+            $stmt->execute($params);
+            $this->jsonResponse(['success' => true, 'message' => 'Preferences updated']);
+        } catch (\PDOException $e) {
+            error_log("Update push prefs error: " . $e->getMessage());
+            $this->jsonResponse(['success' => false, 'error' => 'Failed to update preferences'], 500);
+        }
     }
 
     public function logout(): void

@@ -105,6 +105,10 @@ class UserService
                 'name' => $name,
                 'address' => $address,
             ]);
+            
+            $stmt = $this->pdo->prepare('INSERT INTO push_preferences (user_id) VALUES (?)');
+            $stmt->execute([$user->user_id]);
+            
             return ['success' => true, 'user' => $user];
         } catch (PDOException $e) {
             if ($e->getCode() === '23505') {
@@ -163,6 +167,9 @@ class UserService
                 'name' => $name,
                 'address' => null, // Address is not required for sellers
             ]);
+            
+            $stmt = $this->pdo->prepare('INSERT INTO push_preferences (user_id) VALUES (?)');
+            $stmt->execute([$user->user_id]);
 
             $logoPath = null;
             if ($file && isset($file['tmp_name']) && is_uploaded_file($file['tmp_name'])) {

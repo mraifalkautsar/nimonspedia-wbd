@@ -218,15 +218,12 @@ CREATE INDEX idx_push_subscriptions_user_id ON push_subscriptions(user_id);
 
 -- Milestone 2: Push notification preferences
 CREATE TABLE push_preferences (
-    preference_id SERIAL PRIMARY KEY,
-    user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
-    notification_type VARCHAR(50) NOT NULL, -- 'chat', 'auction_outbid', 'auction_win', 'order_status'
-    is_enabled BOOLEAN DEFAULT TRUE NOT NULL,
-    updated_at TIMESTAMP DEFAULT NOW(),
-    UNIQUE (user_id, notification_type)
+    user_id INT PRIMARY KEY NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    chat_enabled BOOLEAN DEFAULT TRUE NOT NULL,
+    auction_enabled BOOLEAN DEFAULT TRUE NOT NULL,
+    order_enabled BOOLEAN DEFAULT TRUE NOT NULL,
+    updated_at TIMESTAMP DEFAULT NOW()
 );
-
-CREATE INDEX idx_push_preferences_user_id ON push_preferences(user_id);
 
 -- Seed default feature flags
 INSERT INTO feature_flags (flag_name, is_enabled) VALUES
