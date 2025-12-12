@@ -1,9 +1,10 @@
 const auctionService = require('../services/auctionService');
+const { setSchedulerCallback } = require('../routes/internal');
 
 function startAuctionScheduler(io, timerManager) {
     console.log('Auction scheduler started (60s interval)');
 
-    setInterval(async () => {
+    const checkAndStartAuctions = async () => {
         try {
             const rows = await auctionService.startScheduledAuctions();
 
@@ -27,7 +28,10 @@ function startAuctionScheduler(io, timerManager) {
         } catch (err) {
             console.error('[Scheduler] Failed to start auctions:', err.message);
         }
-    }, 60000);
+    };
+
+    setInterval(checkAndStartAuctions, 60000);
+    setSchedulerCallback(checkAndStartAuctions);
 }
 
 module.exports = startAuctionScheduler;
