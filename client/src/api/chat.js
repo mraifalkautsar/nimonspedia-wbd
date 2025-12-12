@@ -162,3 +162,28 @@ export async function fetchStoresForChat({ user }) {
 
     return handleJsonResponse(res, 'Failed to load stores');
 }
+
+export async function fetchInvoicesForRoom({ storeId, buyerId, user }) {
+    const params = new URLSearchParams({
+        store_id: String(storeId),
+        buyer_id: String(buyerId),
+    });
+
+    const res = await fetch(`${API_BASE}/invoices?${params.toString()}`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: buildAuthHeaders(user),
+    });
+
+    return handleJsonResponse(res, 'Failed to load invoices');
+}
+
+export async function fetchOrderDetail({ orderId, user }) {
+    const res = await fetch(`/node/api/orders/${orderId}`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: buildAuthHeaders(user),
+    });
+
+    return handleJsonResponse(res, 'Failed to load order details');
+}

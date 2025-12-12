@@ -3,6 +3,7 @@ const helmet = require('helmet');
 const cors = require('cors');
 const morgan = require('morgan');
 const path = require('path');
+const productsRoutes = require('./routes/product');
 require('dotenv').config();
 
 const app = express();
@@ -47,8 +48,9 @@ app.use('/feature-flags', featureFlagsRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/payment', paymentRoutes);
 app.use('/session', sessionCheckRoutes);
-// app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use('/uploads/chat', express.static(path.join(__dirname, '../uploads/chat')));
+app.use('/api/products', productsRoutes);
+
 // Root endpoint (buat dapetin metadata)
 app.get('/api', (req, res) => {
   res.json({

@@ -296,6 +296,83 @@ class ChatService {
 		);
 		return result.rows;
 	}
+
+	async getInvoicesForRoom({ storeId, buyerId }) {
+		const db = Database.getInstance();
+
+		const sql = `
+			SELECT
+				o.order_id,
+				o.store_id,
+				o.buyer_id,
+				o.total_price,
+				o.status,
+				o.created_at,
+				COALESCE(
+					json_agg(
+						json_build_object(
+							'product_id', oi.product_id,
+							'product_name', COALESCE(p.product_name, 'Produk tidak tersedia'),
+							'quantity', oi.quantity,
+							'price_at_order', oi.price_at_order,
+							'subtotal', oi.subtotal,
+							'image', p.main_image_path
+						)
+						ORDER BY oi.order_item_id ASC
+					) FILTER (WHERE oi.order_item_id IS NOT NULL),
+					'[]'::json
+				) AS items
+			FROM orders o
+			LEFT JOIN order_items oi ON oi.order_id = o.order_id
+			LEFT JOIN products p ON p.product_id = oi.product_id
+			WHERE o.store_id = $1
+				AND o.buyer_id = $2
+			GROUP BY o.order_id
+			ORDER BY o.created_at DESC;
+		`;
+
+		const rows = await db.query(sql, [storeId, buyerId]);
+
+		// format minimal sesuai kebutuhan UI
+		return (rows.rows || []).map((r) => ({
+			order_id: r.order_id,
+			store_id: r.store_id,
+			buyer_id: r.buyer_id,
+			total_price: Number(r.total_price || 0),
+			status: r.status,
+			created_at: r.created_at,
+			items: Array.isArray(r.items) ? r.items : [],
+		}));
+	}
+
+	// Get store name for typing indicator
+	async getStoreName(storeId) {
+		const result = await query(
+			`SELECT store_name FROM stores WHERE store_id = $1`,
+			[storeId]
+		);
+		return result.rows[0]?.store_name || null;
+	}
+
+	async fetchInvoicesForRoom({ storeId, buyerId, user }) {
+		const res = await fetch(
+			`/node/api/chat/invoices?store_id=${encodeURIComponent(storeId)}&buyer_id=${encodeURIComponent(buyerId)}`,
+			{
+				headers: {
+					'x-user-id': String(user.user_id ?? user.id),
+					'x-user-role': String(user.role || '').toUpperCase(),
+				},
+			}
+		);
+
+		const json = await res.json();
+		if (!res.ok || !json?.success) {
+			throw new Error(json?.error || 'Failed to fetch invoices');
+		}
+
+		return json.data || [];
+	}
+
 }
 
 module.exports = new ChatService();

@@ -47,6 +47,7 @@ async function sessionAuth(socket, next) {
         // Attach user data to socket
         socket.data.userId = parsed.user.user_id;
         socket.data.role = parsed.user.role;
+        socket.data.userName = parsed.user.name || parsed.user.username || 'Pengguna';
         socket.data.sessionId = sessionId;
 
         // Update session TTL (30 minutes = 1800 seconds)

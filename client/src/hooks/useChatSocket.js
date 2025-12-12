@@ -6,10 +6,15 @@ export function useChatSocket(activeRoom, currentUser) {
     const [connected, setConnected] = useState(false);
     const [messages, setMessages] = useState([]);
     const [typingUser, setTypingUser] = useState(null);
-
+    const [messagesLoading, setMessagesLoading] = useState(false);
     const typingTimerRef = useRef(null);
-
     const myId = currentUser?.user_id ?? null;
+
+    const activeTyping = typingUser && activeRoom &&
+        Number(typingUser.store_id) === Number(activeRoom.store_id) &&
+        Number(typingUser.buyer_id) === Number(activeRoom.buyer_id)
+        ? typingUser.name
+        : null;
 
     // 1. INIT SOCKET
     useEffect(() => {
@@ -46,6 +51,7 @@ export function useChatSocket(activeRoom, currentUser) {
               .map((m) => mapServerMessageToUi(m, myId))
               .filter(Boolean)
         );
+        setMessagesLoading(false);
     });
 
     // pesan baru
@@ -68,32 +74,37 @@ export function useChatSocket(activeRoom, currentUser) {
     // status: read
     s.on('message_read', (payload) => {
         console.log('MESSAGE_READ payload:', payload);
+        const { store_id, buyer_id } = payload || {};
+        
         setMessages((prev) =>
-            prev.map((m) =>
-              // side === 'receiver' = pesan yang saya kirim
-              m.side === 'receiver' ? { ...m, status: 'read' } : m
-            )
+            prev.map((m) => {
+                if (m.side === 'receiver') {
+                    return { ...m, status: 'read' };
+                }
+                return m;
+            })
         );
     });
 
     // typing indicator
     s.on('typing', (payload) => {
-        const { user_id, is_typing, store_id, buyer_id } = payload || {};
-
-        // jangan tampilkan typing dari diri sendiri
+        const { user_id, is_typing, store_id, buyer_id, user_name } = payload || {};
         if (!is_typing || (myId != null && user_id === myId)) {
             setTypingUser(null);
             return;
         }
-
-        setTypingUser('Sedang mengetik...');
+        setTypingUser({
+            name: user_name || 'Pengguna',
+            store_id,
+            buyer_id,
+        });
 
         if (typingTimerRef.current) {
             clearTimeout(typingTimerRef.current);
         }
         typingTimerRef.current = setTimeout(() => {
             setTypingUser(null);
-        }, 5000);
+        }, 3000);
     });
 
     s.on('older_messages', (payload) => {
@@ -112,6 +123,20 @@ export function useChatSocket(activeRoom, currentUser) {
         setMessages((prev) => [...mapped, ...prev]); // prepend di depan
     });
 
+    // Real-time read receipt update
+    s.on('messages_read_update', (payload) => {
+        const { store_id, buyer_id, reader_id } = payload || {};
+        
+        setMessages((prev) =>
+            prev.map((msg) => {
+                if (msg.side === 'receiver' && msg.status !== 'read') {
+                    return { ...msg, status: 'read' };
+                }
+                return msg;
+            })
+        );
+    });
+
     return () => {
         s.off('connect');
         s.off('disconnect');
@@ -120,6 +145,7 @@ export function useChatSocket(activeRoom, currentUser) {
         s.off('message_new');
         s.off('message_delivered');
         s.off('message_read');
+        s.off('messages_read_update');
         s.off('typing');
         s.off('older_messages');
         s.disconnect();
@@ -131,22 +157,23 @@ export function useChatSocket(activeRoom, currentUser) {
     }, [myId]);
 
     // 2. JOIN ROOM SAAT GANTI
+    const roomStoreId = activeRoom?.store_id;
+    const roomBuyerId = activeRoom?.buyer_id;
+
     useEffect(() => {
-    if (!socket || !connected || !activeRoom) return;
+    if (!socket || !connected) return;
+    if (!roomStoreId || !roomBuyerId) return;
 
-    const { store_id, buyer_id } = activeRoom;
-    if (!store_id || !buyer_id) return;
-
-    console.log('Join room', { store_id, buyer_id });
-    socket.emit('join_room', { store_id, buyer_id });
+    console.log('Join room', { store_id: roomStoreId, buyer_id: roomBuyerId });
+    setMessagesLoading(true);
+    socket.emit('join_room', { store_id: roomStoreId, buyer_id: roomBuyerId });
     
-    // Clear typing indicator when switching rooms
     setTypingUser(null);
     if (typingTimerRef.current) {
         clearTimeout(typingTimerRef.current);
         typingTimerRef.current = null;
     }
-    }, [socket, connected, activeRoom]);
+    }, [socket, connected, roomStoreId, roomBuyerId]);
 
     // 3. KIRIM PESAN
     const sendMessage = useCallback(
@@ -167,13 +194,42 @@ export function useChatSocket(activeRoom, currentUser) {
         [socket, connected, activeRoom]
     );
 
+    const sendProduct = useCallback(
+        (product) => {
+            if (!socket || !connected || !activeRoom || !product) return;
+
+            const { store_id, buyer_id } = activeRoom;
+
+            socket.emit('send_message', {
+                store_id,
+                buyer_id,
+                message_type: 'item_preview',
+                product_id: product.id,
+                content: JSON.stringify({
+                    kind: 'product',
+                    product: {
+                        id: product.id,
+                        store_id: product.store_id,
+                        name: product.name,
+                        price: product.price,
+                        priceFormatted: product.priceFormatted,
+                        imageUrl: product.imageUrl,
+                        productUrl: product.productUrl,
+                    },
+                }),
+            });
+        },
+        [socket, connected, activeRoom]
+    );
     return {
         socket,
         connected,
         messages,
         sendMessage,
         setMessages,
-        typingUser,
+        typingUser: activeTyping,
+        sendProduct,
+        messagesLoading,
     };
 }
 
@@ -183,7 +239,6 @@ function mapServerMessageToUi(m, myId) {
 
     const created = m.created_at ? new Date(m.created_at) : new Date();
 
-    // mapping: receiver = pesan saya (kanan)
     const side =
       myId != null && m.sender_id === myId ? 'receiver' : 'sender';
 
@@ -213,5 +268,7 @@ function mapServerMessageToUi(m, myId) {
         createdAt: m.created_at || created.toISOString(),
         messageType: m.message_type || 'text',
         imageUrl: m.message_type === 'image' ? m.content : null,
+        productId: m.product_id,
+        product: m.message_type === 'item_preview' && m.content ? JSON.parse(m.content).product : null,
     };
 }

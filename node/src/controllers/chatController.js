@@ -267,8 +267,8 @@ async function uploadImage(req, res, next) {
 		}
 
 		// misal kamu serve folder /uploads secara statis
-		// sehingga URL-nya bisa: /uploads/chat/<filename>
-		const fileUrl = `/uploads/chat/${req.file.filename}`;
+		// sehingga URL-nya bisa: /node/uploads/chat/<filename> (via nginx proxy)
+		const fileUrl = `/node/uploads/chat/${req.file.filename}`;
 
 		return res.json({
 			success: true,
@@ -280,6 +280,61 @@ async function uploadImage(req, res, next) {
 	}
 };
 
+async function listInvoicesForChat(req, res, next) {
+	try {
+		const user = getUserFromRequest(req);
+		if (!user) {
+			return res.status(401).json({
+				success: false,
+				error: 'Unauthorized',
+			});
+		}
+
+		const storeId = Number(req.query.store_id);
+		const buyerId = Number(req.query.buyer_id);
+
+		if (!storeId || !buyerId) {
+			return res.status(400).json({
+				success: false,
+				error: 'store_id and buyer_id are required',
+			});
+		}
+
+		if (user.role === 'BUYER' && Number(user.id) !== Number(buyerId)) {
+			return res.status(403).json({
+				success: false,
+				error: 'Forbidden',
+			});
+		}
+
+		const canJoin = await chatService.canUserJoinRoom(
+			user.id,
+			user.role,
+			storeId,
+			buyerId
+		);
+
+		if (!canJoin) {
+			return res.status(403).json({
+				success: false,
+				error: 'Forbidden',
+			});
+		}
+
+		const invoices = await chatService.getInvoicesForRoom({
+			storeId,
+			buyerId,
+		});
+
+		return res.json({
+			success: true,
+			data: invoices,
+		});
+	} catch (err) {
+		next(err);
+	}
+}
+
 module.exports = {
 	listStoresForChat,
 	getRooms,
@@ -288,4 +343,5 @@ module.exports = {
 	markAsRead,
 	ensureRoom,
 	uploadImage,
+	listInvoicesForChat,
 };

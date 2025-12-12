@@ -1,7 +1,7 @@
 const chatService = require('../services/chatService');
 
 function chatSocket(io, socket) {
-    const { userId, role } = socket.data;
+    const { userId, role, userName } = socket.data;
 
     function getRoomName(store_id, buyer_id) {
         return `chat_${store_id}_${buyer_id}`;
@@ -43,14 +43,16 @@ function chatSocket(io, socket) {
 
             // tandai semua pesan sebagai read ketika room dibuka
             try {
-                await chatService.markAllAsRead(store_id, buyer_id, userId);
+                await chatService.markMessagesAsRead(store_id, buyer_id, userId);
 
-                socket.to(roomName).emit('message_read', {
+                // Broadcast to other users in room that messages were read
+                socket.to(roomName).emit('messages_read_update', {
                     store_id,
                     buyer_id,
+                    reader_id: userId,
                 });
             } catch (err) {
-                console.error('markAllAsRead error:', err);
+                console.error('markMessagesAsRead error:', err);
             }
 
         } catch (error) {
@@ -76,6 +78,11 @@ function chatSocket(io, socket) {
                 });
             }
 
+            if (message_type === 'item_preview' && !product_id) {
+                socket.emit('error_message', { error: 'product_id is required for item_preview' });
+                return;
+            }            
+
             const allowedTypes = ['text', 'image', 'item_preview'];
             if (!allowedTypes.includes(message_type)) {
                 return socket.emit('chat_error', {
@@ -100,9 +107,9 @@ function chatSocket(io, socket) {
                 store_id,
                 buyer_id,
                 sender_id: userId,
-                message_type,
-                content,
-                product_id,
+                message_type: message_type || 'text',
+                content: content || '',
+                product_id: product_id || null,
             });
 
             const roomName = getRoomName(store_id, buyer_id);
@@ -165,17 +172,32 @@ function chatSocket(io, socket) {
     });
 
     // TYPING
-    socket.on('typing', (data) => {
+    socket.on('typing', async (data) => {
         try {
             const { store_id, buyer_id, is_typing } = data || {};
             if (!store_id || !buyer_id) return;
 
             const roomName = getRoomName(store_id, buyer_id);
 
+            // Determine display name based on role
+            let displayName = userName || 'Pengguna';
+            
+            if (role === 'SELLER') {
+                try {
+                    const storeResult = await chatService.getStoreName(store_id);
+                    displayName = storeResult || displayName;
+                } catch (err) {
+                    console.error('Failed to get store name:', err);
+                }
+            } else if (role === 'BUYER') {
+                displayName = userName || 'Pembeli';
+            }
+
             socket.to(roomName).emit('typing', {
                 store_id,
                 buyer_id,
                 user_id: userId,
+                user_name: displayName,
                 is_typing: !!is_typing,
             });
         } catch (error) {
