@@ -141,11 +141,10 @@ class UserController
             exit;
         }
 
-
-        if (!$user) {
-            $errors['form'] = ['Email atau password salah.'];
+        if (strtoupper($user->role) === 'ADMIN') {
+            $errors['form'] = ['Admin accounts must log in through the admin dashboard.'];
             if ($this->isAjax()) {
-                $this->jsonResponse(['success' => false, 'errors' => $errors], 401);
+                $this->jsonResponse(['success' => false, 'errors' => $errors], 403);
                 return;
             }
             $_SESSION['auth_errors'] = $errors;
@@ -175,9 +174,6 @@ class UserController
             if ($store) {
                 $_SESSION['store_id'] = $store['store_id'];
                 $redirect = '/seller/dashboard'; 
-            } 
-            elseif ($role === 'ADMIN') {
-                $redirect = '/admin/reviews';
             }
         }
 
