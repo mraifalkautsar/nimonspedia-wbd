@@ -9,9 +9,7 @@ class CartController
 {
     private const VIEWS_PATH = __DIR__ . "/../../Views/";
 
-    public function __construct()
-    {
-    }
+    public function __construct() {}
 
     private function render(string $viewFile, array $vars = []): void
     {
@@ -38,22 +36,12 @@ class CartController
         }
 
         $buyerId = $_SESSION["user"]["user_id"];
-        
+
         // Feature flag check: Allow viewing cart, but mark if checkout is disabled
-        $checkoutEnabled = true;
-        $checkoutDisabledReason = null;
-        
-        try {
-            $checkoutEnabled = FeatureFlags::isEnabled('checkout_enabled');
-            if (!$checkoutEnabled) {
-                $checkoutDisabledReason = FeatureFlags::getDisabledReason('checkout_enabled') 
-                    ?? 'Checkout is temporarily unavailable';
-            }
-        } catch (\Exception $e) {
-            error_log("Feature flag check failed in cart view: " . $e->getMessage());
-            // Fail open: allow viewing cart
-        }
-        
+        $flagResult = FeatureFlags::checkFeature($buyerId, "checkout_enabled");
+        $checkoutEnabled = $flagResult["enabled"];
+        $checkoutDisabledReason = $flagResult["reason"];
+
         $cartItems = CartItem::getByBuyerIdGroupedByStore($buyerId);
         $cartCount = CartItem::getCartCount($buyerId);
 
@@ -95,21 +83,24 @@ class CartController
             echo json_encode([
                 "success" => false,
                 "message" => "Please login to add items to cart",
-                "require_login" => true
+                "require_login" => true,
             ]);
             return;
         }
 
         // Feature flag check: checkout_enabled
         try {
-            FeatureFlags::requireFeature($_SESSION["user"]["user_id"], 'checkout_enabled');
+            FeatureFlags::requireFeature(
+                $_SESSION["user"]["user_id"],
+                "checkout_enabled",
+            );
         } catch (\Exception $e) {
             http_response_code(403);
             echo json_encode([
                 "success" => false,
                 "message" => $e->getMessage(),
                 "feature_disabled" => true,
-                "feature_name" => "checkout_enabled"
+                "feature_name" => "checkout_enabled",
             ]);
             return;
         }
@@ -174,14 +165,17 @@ class CartController
 
         // Feature flag check: checkout_enabled
         try {
-            FeatureFlags::requireFeature($_SESSION["user"]["user_id"], 'checkout_enabled');
+            FeatureFlags::requireFeature(
+                $_SESSION["user"]["user_id"],
+                "checkout_enabled",
+            );
         } catch (\Exception $e) {
             http_response_code(403);
             echo json_encode([
                 "success" => false,
                 "message" => $e->getMessage(),
                 "feature_disabled" => true,
-                "feature_name" => "checkout_enabled"
+                "feature_name" => "checkout_enabled",
             ]);
             return;
         }
@@ -241,7 +235,7 @@ class CartController
             return;
         }
 
-                if (
+        if (
             !isset($_SESSION["user"]) ||
             !isset($_SESSION["user"]["user_id"]) ||
             !isset($_SESSION["user"]["role"]) ||
@@ -308,10 +302,7 @@ class CartController
     {
         header("Content-Type: application/json");
 
-        if (
-            !isset($_SESSION["user"]) ||
-            !isset($_SESSION["user"]["user_id"])
-        ) {
+        if (!isset($_SESSION["user"]) || !isset($_SESSION["user"]["user_id"])) {
             echo json_encode([
                 "success" => false,
                 "message" => "Not logged in",

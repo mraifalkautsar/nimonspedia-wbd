@@ -1,10 +1,10 @@
 <?php require_once __DIR__ . "/../layouts/_header.php"; ?>
- 
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="/assets/css/style.css">
     <link rel="stylesheet" href="/assets/css/product-detail.css">
     <style>
@@ -15,7 +15,7 @@
         }
         .review-section-wrapper {
             max-width: 1200px;
-            margin: 0 auto; 
+            margin: 0 auto;
             padding: 0 20px;
         }
         .review-card {
@@ -46,10 +46,14 @@
 <div class="buyer-product-page">
 
   <div class="product-detail" style="min-height: auto; align-items: flex-start; padding-bottom: 30px;">
-      
+
       <div class="product-image">
         <?php if (!empty($product->main_image_path)): ?>
-          <img src="<?php echo str_replace("public/", "/", htmlspecialchars($product->main_image_path)); ?>"
+          <img src="<?php echo str_replace(
+              "public/",
+              "/",
+              htmlspecialchars($product->main_image_path),
+          ); ?>"
                alt="<?php echo htmlspecialchars($product->product_name); ?>">
         <?php else: ?>
           <img src="/assets/images/no-image.png" alt="No image available">
@@ -58,7 +62,9 @@
 
       <div class="product-info">
         <h1 class="product-title">
-          <?php echo htmlspecialchars($product->product_name ?? "Nama produk tidak tersedia"); ?>
+          <?php echo htmlspecialchars(
+              $product->product_name ?? "Nama produk tidak tersedia",
+          ); ?>
         </h1>
 
         <div class="product-price">
@@ -66,21 +72,32 @@
         </div>
 
         <div class="product-category">
-          Kategori: 
-          <?php if (!empty($product->category_name) && $product->category_name !== "Tidak ada kategori"): ?>
+          Kategori:
+          <?php if (
+              !empty($product->category_name) &&
+              $product->category_name !== "Tidak ada kategori"
+          ): ?>
             <?php
             $categoryId = null;
             if (!empty($product->category_name)) {
-              $pdo = \Core\Database::getInstance();
-              $stmt = $pdo->prepare("SELECT category_id FROM categories WHERE name = ?");
-              $stmt->execute([$product->category_name]);
-              $category = $stmt->fetch();
-              if ($category) $categoryId = $category['category_id'];
+                $pdo = \Core\Database::getInstance();
+                $stmt = $pdo->prepare(
+                    "SELECT category_id FROM categories WHERE name = ?",
+                );
+                $stmt->execute([$product->category_name]);
+                $category = $stmt->fetch();
+                if ($category) {
+                    $categoryId = $category["category_id"];
+                }
             }
             ?>
-            <a href="/search?categories[]=<?php echo htmlspecialchars($categoryId ?? ''); ?>" 
+            <a href="/search?categories[]=<?php echo htmlspecialchars(
+                $categoryId ?? "",
+            ); ?>"
                class="category-link"
-               title="Lihat produk lain dalam kategori <?php echo htmlspecialchars($product->category_name); ?>">
+               title="Lihat produk lain dalam kategori <?php echo htmlspecialchars(
+                   $product->category_name,
+               ); ?>">
               <?php echo htmlspecialchars($product->category_name); ?>
             </a>
           <?php else: ?>
@@ -89,7 +106,12 @@
         </div>
 
         <div class="product-description">
-          <?php echo nl2br(htmlspecialchars($product->description ?? "Tidak ada deskripsi untuk produk ini.")); ?>
+          <?php echo nl2br(
+              htmlspecialchars(
+                  $product->description ??
+                      "Tidak ada deskripsi untuk produk ini.",
+              ),
+          ); ?>
         </div>
 
         <?php if (is_object($store) && isset($store->store_id)): ?>
@@ -97,16 +119,28 @@
             <a href="/store/<?php echo htmlspecialchars($store->store_id); ?>">
               <?php if (!empty($store->store_logo_path)): ?>
                 <span class="store-logo-product-detail">
-                  <img src="<?php echo str_replace("public/", "/", htmlspecialchars($store->store_logo_path)); ?>"
-                       alt="<?php echo htmlspecialchars($store->store_name); ?> Logo">
+                  <img src="<?php echo str_replace(
+                      "public/",
+                      "/",
+                      htmlspecialchars($store->store_logo_path),
+                  ); ?>"
+                       alt="<?php echo htmlspecialchars(
+                           $store->store_name,
+                       ); ?> Logo">
                 </span>
               <?php else: ?>
                 <span class="store-logo-placeholder"></span>
               <?php endif; ?>
-              <?php echo htmlspecialchars(isset($store->store_name) ? $store->store_name : "Toko Tidak Diketahui"); ?>
+              <?php echo htmlspecialchars(
+                  isset($store->store_name)
+                      ? $store->store_name
+                      : "Toko Tidak Diketahui",
+              ); ?>
             </a>
             <form action="/chat/start" method="POST" style="margin-top: 10px;">
-                <input type="hidden" name="store_id" value="<?php echo htmlspecialchars($store->store_id); ?>">
+                <input type="hidden" name="store_id" value="<?php echo htmlspecialchars(
+                    $store->store_id,
+                ); ?>">
                 <button type="submit" style="display: inline-flex; align-items: center; gap: 6px; background-color: #3b82f6; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.9em; width: 100%; justify-content: center;">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
                     Chat Penjual
@@ -116,30 +150,47 @@
         <?php endif; ?>
       </div>
 
-      <div class="quantity-card<?php if (($product->stock ?? 0) <= 0) echo " disabled"; ?>">
+      <div class="quantity-card<?php if (($product->stock ?? 0) <= 0) {
+          echo " disabled";
+      } ?>">
         <div class="quantity-title">Atur jumlah</div>
 
         <form action="/cart/add" method="post" id="cart-form">
-          <input type="hidden" name="product_id" value="<?php echo htmlspecialchars($product->product_id ?? ""); ?>">
+          <input type="hidden" name="product_id" value="<?php echo htmlspecialchars(
+              $product->product_id ?? "",
+          ); ?>">
 
           <div class="item-controls">
             <div class="quantity-controls">
               <button type="button" class="quantity-control minus" id="decrease">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="3" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
               </button>
-              <span class="quantity-value" id="quantity-value"><?php echo $product->stock > 0 ? 1 : 0; ?></span>
+              <span class="quantity-value" id="quantity-value"><?php echo $product->stock >
+              0
+                  ? 1
+                  : 0; ?></span>
               <button type="button" class="quantity-control plus" id="increase">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="3" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
               </button>
             </div>
-            <input type="hidden" name="quantity" id="quantity-input" value="<?php echo $product->stock > 0 ? 1 : 0; ?>">
-            <div class="product-stock">Stok: <?php echo htmlspecialchars($product->stock ?? 0); ?></div>
+            <input type="hidden" name="quantity" id="quantity-input" value="<?php echo $product->stock >
+            0
+                ? 1
+                : 0; ?>">
+            <div class="product-stock">Stok: <?php echo htmlspecialchars(
+                $product->stock ?? 0,
+            ); ?></div>
           </div>
 
           <div class="subtotal">
             <div class="subtotal-label">Subtotal</div>
             <div class="subtotal-value" id="subtotal">
-              Rp<?php echo number_format($product->stock > 0 ? $product->price ?? 0 : 0, 0, ",", "."); ?>
+              Rp<?php echo number_format(
+                  $product->stock > 0 ? $product->price ?? 0 : 0,
+                  0,
+                  ",",
+                  ".",
+              ); ?>
             </div>
           </div>
 
@@ -147,14 +198,22 @@
             <?php if (!($checkoutEnabled ?? true)): ?>
               <div class="feature-disabled-alert" style="margin-bottom: var(--space-md);">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                <small><?php echo htmlspecialchars($checkoutDisabledReason ?? 'Add to cart saat ini tidak tersedia'); ?></small>
+                <small><?php echo htmlspecialchars(
+                    $checkoutDisabledReason ??
+                        "Add to cart saat ini tidak tersedia",
+                ); ?></small>
               </div>
               <button type="button" class="btn-cart" disabled style="opacity: 0.5; cursor: not-allowed;">
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
                 Keranjang (Tidak Tersedia)
               </button>
             <?php else: ?>
-              <button type="submit" class="btn-cart"<?php if (($product->stock ?? 0) <= 0) echo " disabled"; ?>>
+              <button type="submit" class="btn-cart"<?php if (
+                  ($product->stock ?? 0) <=
+                  0
+              ) {
+                  echo " disabled";
+              } ?>>
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus-icon lucide-plus"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
                 Keranjang
               </button>
@@ -178,7 +237,8 @@
                   <div style="color: #f59e0b; font-size: 1.2rem;">
                       <?php
                       $rating = round($product->average_rating ?? 0);
-                      echo str_repeat("★", $rating) . str_repeat("☆", 5 - $rating);
+                      echo str_repeat("★", $rating) .
+                          str_repeat("☆", 5 - $rating);
                       ?>
                   </div>
                   <div style="color: #6b7280; font-size: 0.9rem;">
@@ -191,8 +251,12 @@
           <div class="write-review-box" style="background: #f9fafb; padding: 20px; border-radius: 8px; margin-bottom: 30px; border: 1px dashed #d1d5db;">
               <h3 style="margin-top: 0; margin-bottom: 15px;">Tulis Ulasan Anda</h3>
               <form action="/review/submit" method="POST" enctype="multipart/form-data">
-                  <input type="hidden" name="product_id" value="<?php echo htmlspecialchars($product->product_id); ?>">
-                  <input type="hidden" name="order_id" value="<?php echo htmlspecialchars($validOrderId ?? ''); ?>">
+                  <input type="hidden" name="product_id" value="<?php echo htmlspecialchars(
+                      $product->product_id,
+                  ); ?>">
+                  <input type="hidden" name="order_id" value="<?php echo htmlspecialchars(
+                      $validOrderId ?? "",
+                  ); ?>">
 
                   <div class="star-rating-input" style="display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 5px; margin-bottom: 15px;">
                       <style>
@@ -224,31 +288,46 @@
           <div class="reviews-list" style="display: flex; flex-direction: column; gap: 20px;">
               <?php if (!empty($reviews)): ?>
                 <?php foreach ($reviews as $rev): ?>
-                <div class="review-item" style="border-bottom: 1px solid #f3f4f6; padding: 20px 0; opacity: <?= isset($rev['is_hidden']) && $rev['is_hidden'] ? '0.5' : '1' ?>;">
+                <div class="review-item" style="border-bottom: 1px solid #f3f4f6; padding: 20px 0; opacity: <?= isset(
+                    $rev["is_hidden"],
+                ) && $rev["is_hidden"]
+                    ? "0.5"
+                    : "1" ?>;">
                     <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
                         <div>
-                            <strong style="font-size: 1rem;"><?= htmlspecialchars($rev['user_name'] ?? 'Pengguna'); ?></strong>
+                            <strong style="font-size: 1rem;"><?= htmlspecialchars(
+                                $rev["user_name"] ?? "Pengguna",
+                            ) ?></strong>
                             <span style="font-size: 0.85rem; color: #9ca3af; margin-left: 10px;">
-                                <?= date('d M Y', strtotime($rev['created_at'])); ?>
+                                <?= date(
+                                    "d M Y",
+                                    strtotime($rev["created_at"]),
+                                ) ?>
                             </span>
-                            <?php if (isset($rev['is_hidden']) && $rev['is_hidden']): ?>
+                            <?php if (
+                                isset($rev["is_hidden"]) &&
+                                $rev["is_hidden"]
+                            ): ?>
                                 <span style="background: #ef4444; color: white; padding: 2px 6px; font-size: 10px; border-radius: 4px; margin-left: 10px;">DISEMBUNYIKAN ADMIN</span>
                             <?php endif; ?>
                         </div>
                     </div>
 
                     <div style="color: #f59e0b; margin-bottom: 10px;">
-                        <?= str_repeat("★", $rev['rating']); ?><?= str_repeat("☆", 5 - $rev['rating']); ?>
+                        <?= str_repeat("★", $rev["rating"]) .
+                            str_repeat("☆", 5 - $rev["rating"]) ?>
                     </div>
                     <p style="color: #374151; margin: 0 0 10px 0; font-style: italic;">
-                        "<?= nl2br(htmlspecialchars($rev['comment'])); ?>"
+                        "<?= nl2br(htmlspecialchars($rev["comment"])) ?>"
                     </p>
 
-                    <?php if (!empty($rev['reply_text'])): ?>
+                    <?php if (!empty($rev["reply_text"])): ?>
                         <div style="background: #f0fdf4; border-left: 3px solid #059669; padding: 10px 15px; margin-top: 10px; border-radius: 0 4px 4px 0;">
                             <strong style="color: #059669; font-size: 0.9em;">Respon Penjual:</strong>
                             <p style="margin: 5px 0 0 0; font-size: 0.95em; color: #333;">
-                                <?= nl2br(htmlspecialchars($rev['reply_text'])) ?>
+                                <?= nl2br(
+                                    htmlspecialchars($rev["reply_text"]),
+                                ) ?>
                             </p>
                         </div>
                     <?php endif; ?>
@@ -268,14 +347,18 @@
 
 <script>
   const isLoggedIn = <?php echo isset($_SESSION["user"]) ? "true" : "false"; ?>;
-  const checkoutEnabled = <?php echo ($checkoutEnabled ?? true) ? 'true' : 'false'; ?>;
+  const checkoutEnabled = <?php echo $checkoutEnabled ?? true
+      ? "true"
+      : "false"; ?>;
   const cartForm = document.getElementById('cart-form');
 
   if(cartForm) {
       cartForm.addEventListener('submit', function(event) {
         event.preventDefault();
         if (!checkoutEnabled) {
-          if (typeof showFlashPopup === 'function') showFlashPopup('<?php echo htmlspecialchars($checkoutDisabledReason ?? 'Add to cart saat ini tidak tersedia'); ?>', 'warning');
+          if (typeof showFlashPopup === 'function') showFlashPopup('<?php echo htmlspecialchars(
+              $checkoutDisabledReason ?? "Add to cart saat ini tidak tersedia",
+          ); ?>', 'warning');
           return;
         }
         if (!isLoggedIn) {
@@ -301,7 +384,7 @@
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/api/cart/add', true);
     xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
-    
+
     xhr.onload = function() {
       try {
         if (xhr.status >= 200 && xhr.status < 300) {
@@ -356,8 +439,7 @@
   }
 </script>
 
-<?php if (class_exists('\Core\FeatureFlags')): ?>
-<?php echo \Core\FeatureFlags::getClientScript(); ?>
+<?php if (class_exists("\Core\FeatureFlags")): ?>
 <script>
 window.addEventListener('featureFlagChanged', function(e) {
     if (e.detail.flagName === 'checkout_enabled') location.reload();

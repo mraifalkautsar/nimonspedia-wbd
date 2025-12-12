@@ -4,21 +4,22 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="/assets/css/style.css">
     <link rel="stylesheet" href="/assets/css/catalog.css">
     <link rel="stylesheet" href="/assets/css/loading.css">
 </head>
 
-<?php
-if (isset($_SESSION['user']) && ($_SESSION['user']['role'] ?? '') === 'BUYER') :
-?>
+<?php if (
+    isset($_SESSION["user"]) &&
+    ($_SESSION["user"]["role"] ?? "") === "BUYER"
+): ?>
 <a href="/chat" class="floating-chat-btn" aria-label="Buka Chat">
     <div class="floating-chat-btn__inner">
         <div class="floating-chat-btn__content">
             <div class="floating-chat-btn__icon">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" 
-                     viewBox="0 0 24 24" fill="none" stroke="currentColor" 
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                     viewBox="0 0 24 24" fill="none" stroke="currentColor"
                      stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
                      class="lucide lucide-message-square-text-icon">
                     <path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/>
@@ -34,9 +35,12 @@ if (isset($_SESSION['user']) && ($_SESSION['user']['role'] ?? '') === 'BUYER') :
 <?php endif; ?>
 
 <?php
-$isSearchOrFilter = !empty($_GET['keyword']) || !empty($_GET['categories']) || !empty($_GET['min_price']) || !empty($_GET['max_price']);
-if (!$isSearchOrFilter):
-?>
+$isSearchOrFilter =
+    !empty($_GET["keyword"]) ||
+    !empty($_GET["categories"]) ||
+    !empty($_GET["min_price"]) ||
+    !empty($_GET["max_price"]);
+if (!$isSearchOrFilter): ?>
 <div class="carousel" id="home-carousel">
   <div class="carousel-slide active">
     <img src="/assets/images/slide-1.svg" alt="Slide 1">
@@ -57,7 +61,8 @@ if (!$isSearchOrFilter):
     <span class="dot"></span>
   </div>
 </div>
-<?php endif; ?>
+<?php endif;
+?>
 
 <main class="catalog" id="product-grid">
   <?php if (empty($products)): ?>
@@ -66,24 +71,41 @@ if (!$isSearchOrFilter):
         <p>Coba gunakan kata kunci lain atau hapus filter.</p>
     </div>
   <?php else: ?>
-    <?php foreach ($products as $product) : ?>
-      <a href="/product/<?php echo $product->product_id; ?>" class="product-card-link">
-        <div class="product-card <?php echo ($product->stock <= 0) ? 'out-of-stock' : ''; ?>">
-          <div class="product-image">
-            <img src="<?php echo str_replace('public/', '/', htmlspecialchars($product->main_image_path)); ?>" alt="<?php echo htmlspecialchars($product->product_name); ?>">
-          </div>
-          <div class="product-info">
-            <div class="product-name"><?php echo htmlspecialchars($product->product_name); ?></div>
-            <div class="product-price">Rp<?php echo number_format($product->price, 0, ',', '.'); ?></div>
-            <div class="product-store">
-              <div class="store-icon">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-store-icon lucide-store"><path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"/><path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"/><path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"/>
-                  </svg>
+        <?php foreach ($products as $product): ?>
+          <a href="/product/<?php echo $product->product_id; ?>" class="product-card-link">
+            <div class="product-card <?php echo $product->stock <= 0
+                ? "out-of-stock"
+                : ""; ?>">
+              <div class="product-image">
+                <img src="<?php echo str_replace(
+                    "public/",
+                    "/",
+                    htmlspecialchars($product->main_image_path ?? ""),
+                ); ?>" alt="<?php echo htmlspecialchars(
+    $product->product_name ?? "",
+); ?>">
               </div>
-              <span><?php echo htmlspecialchars($product->store_name); ?></span>
-            </div>
-          </div>
-          <?php if ($product->stock <= 0) : ?>
+              <div class="product-info">
+                <div class="product-name"><?php echo htmlspecialchars(
+                    $product->product_name ?? "",
+                ); ?></div>
+                <div class="product-price">Rp<?php echo number_format(
+                    $product->price,
+                    0,
+                    ",",
+                    ".",
+                ); ?></div>
+                <div class="product-store">
+                  <div class="store-icon">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-store-icon lucide-store"><path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"/><path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"/><path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"/>
+                      </svg>
+                  </div>
+                  <span><?php echo htmlspecialchars(
+                      $product->store_name ?? "",
+                  ); ?></span>
+                </div>
+              </div>
+          <?php if ($product->stock <= 0): ?>
             <div class="overlay"><div class="sold-out-label">Stok Habis</div></div>
           <?php endif; ?>
         </div>
@@ -102,11 +124,13 @@ if (!$isSearchOrFilter):
   const limit = <?php echo $limit; ?>;
   let isLoading = false;
   let currentKeyword = <?php echo json_encode($keyword ?? null); ?>;
-  
+
   let currentCategories = <?php echo json_encode($selectedCategories ?? []); ?>;
   let currentMinPrice = <?php echo json_encode($minPrice ?? null); ?>;
   let currentMaxPrice = <?php echo json_encode($maxPrice ?? null); ?>;
-  let currentAdvancedSearch = <?php echo json_encode($advancedSearch ?? false); ?>;
+  let currentAdvancedSearch = <?php echo json_encode(
+      $advancedSearch ?? false,
+  ); ?>;
 
   // --- DOM ELEMENTS ---
   const productGrid = document.getElementById('product-grid');
@@ -117,7 +141,7 @@ if (!$isSearchOrFilter):
     let timeoutId;
     return function(...args) {
       clearTimeout(timeoutId);
-      timeoutId = setTimeout(() => 
+      timeoutId = setTimeout(() =>
       func.apply(this, args), delay);
     };
   }
@@ -130,7 +154,7 @@ if (!$isSearchOrFilter):
 
     const card = document.createElement('div');
     card.className = `product-card ${product.stock <= 0 ? 'out-of-stock' : ''} product-card--hidden`;
-    
+
     const imageDiv = document.createElement('div');
     imageDiv.className = 'product-image';
     const img = document.createElement('img');
@@ -177,7 +201,7 @@ if (!$isSearchOrFilter):
     }
 
     link.appendChild(card);
-    
+
     setTimeout(() => {
         card.classList.add('product-card--visible');
     }, 10);
@@ -206,7 +230,7 @@ if (!$isSearchOrFilter):
 
   function showLoadingSkeletons(count = limit) {
       console.log('Showing loading skeletons:', count); // Debug log
-      
+
       const fragment = document.createDocumentFragment();
       for (let i = 0; i < count; i++) {
           const wrapper = document.createElement('div');
@@ -214,17 +238,17 @@ if (!$isSearchOrFilter):
           fragment.appendChild(wrapper.firstElementChild);
       }
       productGrid.appendChild(fragment);
-      
+
       // Debug: check if skeletons were added
       console.log('Skeletons added. Current grid children:', productGrid.children.length);
   }
 
   function removeLoadingSkeletons() {
       console.log('Removing loading skeletons'); // Debug log
-      
+
       const skeletons = productGrid.querySelectorAll('.product-card--loading');
       console.log('Found skeletons to remove:', skeletons.length); // Debug log
-      
+
       skeletons.forEach(skeleton => {
           // Remove the parent link element, not just the card
           const parentLink = skeleton.closest('.product-card-link');
@@ -239,37 +263,37 @@ if (!$isSearchOrFilter):
   // --- DATA FETCHING FUNCTIONS ---
   function fetchProducts() {
       console.log('fetchProducts called'); // Debug log
-      
+
       if (isLoading || (productGrid.children.length >= totalProducts && totalProducts > 0)) {
           console.log('fetchProducts blocked:', { isLoading, children: productGrid.children.length, totalProducts });
           return;
       }
-      
+
       isLoading = true;
       currentPage++;
-      
+
       showLoadingSkeletons();
 
       const params = new URLSearchParams();
       params.append('page', currentPage);
       params.append('limit', limit);
-      
+
       if (currentKeyword) {
           params.append('keyword', currentKeyword);
       }
-      
+
       if (currentCategories && currentCategories.length > 0) {
           currentCategories.forEach(cat => params.append('categories[]', cat));
       }
-      
+
       if (currentMinPrice !== null) {
           params.append('min_price', currentMinPrice);
       }
-      
+
       if (currentMaxPrice !== null) {
           params.append('max_price', currentMaxPrice);
       }
-      
+
       if (currentAdvancedSearch) {
           params.append('advanced_search', '1');
       }
@@ -283,21 +307,21 @@ if (!$isSearchOrFilter):
           setTimeout(() => {
               removeLoadingSkeletons();
               isLoading = false;
-              
+
               if (xhr.status >= 200 && xhr.status < 300) {
                   try {
                       const response = JSON.parse(xhr.responseText);
                       console.log('API Response:', response); // Debug log
-                      
+
                       if (response && response.data) {
                           totalProducts = response.total || totalProducts;
-                          
+
                           const fragment = document.createDocumentFragment();
                           response.data.forEach(product => {
                               fragment.appendChild(createProductCard(product));
                           });
                           productGrid.appendChild(fragment);
-                          
+
                           console.log('Products added. Total in grid:', productGrid.children.length);
                       }
                   } catch (e) {
@@ -308,7 +332,7 @@ if (!$isSearchOrFilter):
               }
           }, 500); // Minimum 500ms delay
       };
-      
+
       xhr.onerror = function() {
           setTimeout(() => {
               removeLoadingSkeletons();
@@ -316,7 +340,7 @@ if (!$isSearchOrFilter):
               console.error('Network error loading products');
           }, 500);
       };
-      
+
       xhr.send();
   }
 
@@ -335,10 +359,10 @@ if (!$isSearchOrFilter):
     // Reset pagination state
     currentPage = 0;
     totalProducts = 0;
-    
+
     // Clear current products
     productGrid.innerHTML = '';
-    
+
     // Load first page with new filters
     fetchProducts();
   }
@@ -349,7 +373,7 @@ if (!$isSearchOrFilter):
     currentMinPrice = filters.min_price || null;
     currentMaxPrice = filters.max_price || null;
     currentAdvancedSearch = filters.advanced_search || false;
-    
+
     resetAndReload();
   }
 
@@ -361,7 +385,7 @@ if (!$isSearchOrFilter):
       debouncedSearch(e.target.value);
     });
   }
-  
+
   const searchForm = searchInput ? searchInput.closest('form') : null;
   if (searchForm) {
     searchForm.addEventListener('submit', function(e) {
@@ -396,7 +420,7 @@ if (!$isSearchOrFilter):
     const dots = carousel.querySelectorAll('.dot');
     const prevBtn = carousel.querySelector('.prev');
     const nextBtn = carousel.querySelector('.next');
-    
+
     let currentSlide = 0;
     let intervalId;
 
