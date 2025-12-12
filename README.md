@@ -1,4 +1,4 @@
-# Nimonspedia Web Application
+<img width="1919" height="921" alt="image" src="https://github.com/user-attachments/assets/2eee55e7-c029-41b9-b639-f8ff5d8a6fec" /># Nimonspedia Web Application
 ## Tugas Besar Milestone 2 IF3110 Web Based Development 2025/2026
 
 ## Deskripsi Aplikasi Web
@@ -151,9 +151,12 @@ Untuk menjalankan aplikasi:
 
 ## Screenshot Aplikasi
 <img width="1919" height="917" alt="image" src="https://github.com/user-attachments/assets/fb43fcd9-8b6e-498a-9094-fe1b5f163f44" />
-
-
-
+<img width="1890" height="928" alt="image" src="https://github.com/user-attachments/assets/bf388782-3fd3-4fa7-9bca-ef56de5666a3" />
+<img width="1911" height="938" alt="image" src="https://github.com/user-attachments/assets/f9131f7c-2b25-482d-8a46-5a712b39c982" />
+<img width="1919" height="908" alt="image" src="https://github.com/user-attachments/assets/9503e2a2-5f58-464a-ac4d-3359a396aaf1" />
+<img width="1919" height="911" alt="image" src="https://github.com/user-attachments/assets/f188f83b-3f23-46ca-ba0c-19bc8392afdf" />
+<img width="1919" height="917" alt="image" src="https://github.com/user-attachments/assets/a0f70b42-cf8d-4226-8c93-4c41cd4dd568" />
+<img width="1919" height="921" alt="image" src="https://github.com/user-attachments/assets/3727c21b-08a1-442d-a0a7-d733e3a0903b" />
 
 ## Pembagian Tugas
 
